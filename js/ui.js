@@ -496,6 +496,7 @@ function renderSide(root, pi, side) {
     <div class="cp-main">
       <div class="pname">${esc(p.name)}${pi === S.active ? '<span class="turnmark">TURN</span>' : ""}${acts ? '<span class="actmark" title="This player acts now">● acting</span>' : ""}${ui.bot && pi === ui.bot.seat && ui.botThinking ? '<span class="thinking">thinking…</span>' : ""}</div>
       <div class="cp-stats"><span class="st dmg${p.damage.length >= 5 ? " hot" : ""}" title="Damage"><small>Damage</small><b>${p.damage.length}/${p.maxDamage || 6}</b></span><span class="st" title="Cards in deck"><small>Deck</small><b>${p.deck.length}</b></span><span class="st" title="Cards in hand"><small>Hand</small><b>${p.hand.length}</b></span></div>
+      <div class="cp-dmg" title="Damage zone">${Array.from({ length: p.maxDamage || 6 }, (_, i) => `<i class="${i < p.damage.length ? (p.damage[i].down ? "d" : "u") : ""}"></i>`).join("")}</div>
       <div class="chips">${chip("Soul", p.soul.length, "", "soul")}${chip("CB", Game.faceUp(p), "cb", "", "Face-up damage you can Counter-Blast")}${p.useEnergy ? chip("Energy", p.energy, "en") : ""}${p.bind.length ? chip("Bind", p.bind.length, "", "bind") : ""}${p.removed && p.removed.length ? chip("Removed", p.removed.length, "", "removed") : ""}${(p.orderZone || []).length ? chip("Orders", p.orderZone.length, "oz", "orderZone") : ""}${(p.automod || []).length ? chip("AutoMOD", p.automod.length, "am", "automod") : ""}${Game.worldOf(pi) ? chip("World", esc(Game.worldOf(pi)), "world") : ""}${p.giftType ? chip("Gift", `${p.giftType[0].toUpperCase() + p.giftType.slice(1)} ${(p.giftVariant || {})[p.giftType] || ""}`, "gift") : ""}${(p.gDeck && p.gDeck.length) || (p.gUp && p.gUp.length) ? chip("G zone", `${(p.gDeck || []).length}·${(p.gUp || []).length}↑`, "gz", "gzone") : ""}</div>
     </div>`);
   P.plate.classList.toggle("acting", acts);
@@ -539,6 +540,7 @@ let bannerT;
 function showBanner(text, sub) {
   $("#bannerText").innerHTML = `${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ""}`;
   const b = $("#banner");
+  b.classList.toggle("theirs", /opponent/i.test(String(sub || "") + " " + String(text || "")));
   b.hidden = false; b.classList.remove("go"); void b.offsetWidth; b.classList.add("go");
   clearTimeout(bannerT); bannerT = setTimeout(() => (b.hidden = true), 1150);
 }
