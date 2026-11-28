@@ -4,8 +4,8 @@
 // so the field sits at the centre of the box and the two fields line up across the guardian circle.
 // slots = circle centres [x, y]; boxes = [left, top, right, bottom], all in % of the half-table box.
 const MAT_LAYOUT = {
-  slots: { fl: [32.6, 27.7], vc: [50, 27.7], fr: [67.4, 27.7], bl: [32.6, 69.2], bc: [50, 69.2], br: [67.4, 69.2] },
-  field: [23.0, 1.2, 77.0, 89.2],   // the frame around the six circles
+  slots: { fl: [32.6, 25.5], vc: [50, 25.5], fr: [67.4, 25.5], bl: [32.6, 72.5], bc: [50, 72.5], br: [67.4, 72.5] }, // v9: rows apart so cards can be 43% of the half (style.css "v9")
+  field: [23.0, 1.2, 77.0, 97.5],   // the frame around the six circles
   order: [11.3, 1.2, 22.6, 30.6],   // ORDER ZONE (set orders, Songs face down)
   damage: [11.3, 32.5, 22.6, 89.9], // DAMAGE ZONE: six sideways places stacked down the box
   dmgSlots: [0, 1, 2, 3, 4, 5].map((i) => [11 + i * 14.3, 11 + i * 14.3 + 27]), // [top, bottom] in % of the damage box; each card goes over the one before

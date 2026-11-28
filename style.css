@@ -871,8 +871,8 @@ body.hand-pick .hand .hc:not(.can-choose):not(.chosen) > .card { opacity: .5; }
 
 /* Dear Days 2 flow (2026-11-28): grade counter in the ride step, "Select the ability to resolve" buttons, a card the question is about */
 .pickbar .gcount { display: inline-flex; gap: 6px; margin-left: 8px; font-size: .78rem; opacity: .9; }
-.pickbar .gcount .gc { padding: 2px 6px; border-radius: 6px; background: #ffffff14; }
-.pickbar .gcount .gc b { color: #ffe08a; margin-right: 2px; }
+.pickbar .gcount .gcn { padding: 2px 6px; border-radius: 6px; background: #ffffff14; }
+.pickbar .gcount .gcn b { color: #ffe08a; margin-right: 2px; }
 .pickbar button.abopt { display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 380px; text-align: left; line-height: 1.25; white-space: normal; }
 .pickbar button.abopt small { font-weight: 400; opacity: .85; font-size: .74rem; }
 .card.asking, [data-uid].asking > .card { box-shadow: 0 0 0 3px #fff, 0 0 22px 6px #f2b94b; }
@@ -989,3 +989,11 @@ body.hand-pick .hand .hc:not(.can-choose):not(.chosen) > .card { opacity: .5; }
 .f-gold.foil-on .foil-l { opacity: .55; }
 .f-sheen.foil-on .foil-l { opacity: 1; }
 .f-gold .foil-l { mix-blend-mode: color-dodge; opacity: .2; } .f-gold.foil-on .foil-l { opacity: .4; }
+
+/* ---------- v9 bigger table (2026-11-28): cards fill more of their circles, like a real table seen up close ---------- */
+body.game { --ch: calc(var(--mh) * 0.43); --cw: calc(var(--ch) * 0.716); }
+/* landscape cards (Pics.wide: the picture is wider than tall) lie sideways: width and height swap, centred on their circle */
+.card.wide { width: calc(var(--ch) - 8px); height: calc(var(--cw) - 8px); background-size: cover; flex: none; }
+.card.wide.rest { transform: rotate(90deg) scale(.7); }
+.hand .hc .card.wide, .hand .card.wide { width: calc(var(--ch) - 8px); height: calc(var(--cw) - 8px); align-self: end; }
+.face img.wide, .pic img.wide, .be-card img.wide, .mc img.wide { object-fit: contain; background: #0b1528; }

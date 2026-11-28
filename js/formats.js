@@ -324,3 +324,11 @@ function rarityOptions(sel) {
   const extra = sel && !RARITIES.includes(sel) ? `<option selected>${e(sel)}</option>` : "";
   return extra + Object.entries(FOIL_GROUPS).map(([t, list]) => `<optgroup label="${FOIL_LABEL[t]}">${list.map((r) => `<option ${r === sel ? "selected" : ""}>${e(r)}</option>`).join("")}</optgroup>`).join("");
 }
+
+// Landscape card pictures (wider than tall) on any page get class "wide": grids show them whole instead of cropping them
+if (typeof document !== "undefined") {
+  document.addEventListener("load", (e) => {
+    const i = e.target;
+    if (i && i.tagName === "IMG" && i.naturalWidth > i.naturalHeight * 1.1) i.classList.add("wide");
+  }, true);
+}
