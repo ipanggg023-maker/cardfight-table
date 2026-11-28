@@ -876,3 +876,38 @@ body.hand-pick .hand .hc:not(.can-choose):not(.chosen) > .card { opacity: .5; }
 .pickbar button.abopt { display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 380px; text-align: left; line-height: 1.25; white-space: normal; }
 .pickbar button.abopt small { font-weight: 400; opacity: .85; font-size: .74rem; }
 .card.asking, [data-uid].asking > .card { box-shadow: 0 0 0 3px #fff, 0 0 22px 6px #f2b94b; }
+
+/* ---------- v7 cutscenes (js/cutscene.js): rays, band, card picture, stamped title; transform / opacity only ---------- */
+.cscene { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; --c1: #ffd86b; --c2: #ff9a2e; --glow: #ffcf5a; }
+.cscene.cs-violet { --c1: #c8a6ff; --c2: #6a3dff; --glow: #b48cff; }
+.cscene.cs-crimson { --c1: #ff8fa8; --c2: #c4002f; --glow: #ff4d6d; }
+.cscene.cs-ash { --c1: #b8c4d6; --c2: #3b4658; --glow: #8fa0b8; }
+.cscene.theirs:not(.cs-ash) { --c1: #ff9b9b; --c2: #d3203b; --glow: #ff5a6e; }
+.cs-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--c2) 45%, #000) 0%, #04070fe6 55%, #000d 100%); }
+.cs-rays { position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--c1) 55%, transparent) 0deg 3deg, transparent 3deg 11deg);
+  -webkit-mask: radial-gradient(circle, #000 0%, #0008 30%, transparent 62%); mask: radial-gradient(circle, #000 0%, #0008 30%, transparent 62%); }
+.cs-rays.b { background: repeating-conic-gradient(from 5deg, color-mix(in srgb, #fff 40%, transparent) 0deg 1deg, transparent 1deg 17deg); }
+.cs-band { position: absolute; left: 50%; top: 50%; width: 180vw; height: clamp(120px, 26vh, 260px);
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--c2) 80%, #000) 18%, color-mix(in srgb, var(--c2) 60%, #000) 82%, transparent);
+  box-shadow: 0 0 60px var(--glow); border-top: 3px solid var(--c1); border-bottom: 3px solid var(--c1); }
+.cs-art { position: absolute; left: 50%; top: 50%; height: min(78vh, 118vw); aspect-ratio: 0.686; border-radius: 4%;
+  box-shadow: 0 0 0 3px var(--c1), 0 0 80px 10px var(--glow); overflow: hidden; background: linear-gradient(160deg, #24426d, #0b1528); display: grid; place-items: center; }
+.cs-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cs-art span { font: 700 clamp(1.2rem, 3vw, 2rem) var(--display); color: #fff; text-align: center; padding: 1em; }
+.cs-sparks { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.cs-sparks em { position: absolute; left: 0; top: 0; width: 26px; height: 4px; margin: -2px 0 0 -13px; border-radius: 2px; transform-origin: 0 50%;
+  background: linear-gradient(90deg, transparent, #fff, var(--c1)); opacity: 0; }
+.cs-text { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); display: grid; justify-items: center; gap: 6px; text-align: center; padding: 0 16px; }
+.cs-title { display: flex; flex-wrap: wrap; justify-content: center; transform-origin: 50% 50%;
+  font: 900 clamp(2.6rem, 11vw, 9rem)/0.95 var(--display); letter-spacing: .04em; font-style: italic; }
+.cs-title i { display: inline-block; font-style: inherit; opacity: 0; color: #fff;
+  background: linear-gradient(180deg, #fff 20%, var(--c1) 55%, var(--c2) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 2px color-mix(in srgb, var(--c2) 60%, #000); filter: drop-shadow(0 0 18px var(--glow)) drop-shadow(0 6px 0 #0009); }
+.cs-name { font: 700 clamp(1.1rem, 3.2vw, 2.2rem) var(--display); color: #fff; text-shadow: 0 0 14px var(--glow), 0 3px 0 #000a; opacity: 0;
+  padding: 4px 22px; background: linear-gradient(90deg, transparent, #000a 20%, #000a 80%, transparent); }
+.cs-sub { font: 700 clamp(.8rem, 1.6vw, 1.1rem) var(--display); letter-spacing: .35em; color: var(--c1); text-transform: uppercase; opacity: 0; }
+.cs-flash { position: absolute; inset: 0; background: #fff; opacity: 0; mix-blend-mode: screen; }
+.cs-tint { position: fixed; inset: 0; z-index: 89; pointer-events: none; opacity: 0; }
+@media (max-width: 700px) { .cs-art { height: 62vh; } }
+@media (prefers-reduced-motion: reduce) { .cs-rays, .cs-sparks, .cs-band { display: none; } .cs-title i, .cs-name, .cs-sub { opacity: 1; } }
