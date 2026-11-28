@@ -1365,7 +1365,9 @@ function renderPickBar(S, v) {
   const multi = !(p.min === 1 && p.max === 1);
   const how = { units: "Click a glowing circle", hand: "Click glowing cards in your hand", row: "Click a card", buttons: "" }[mode];
   // "Activate · Card: [AUTO]…: text" (Select the ability to resolve) → the card name in bold, a short line of its text under it
-  const optLabel = (o) => { const m2 = String(o.label).match(/^(Activate|Don't use) · ([^:]+?)(?:: ([\s\S]*))?$/); return m2 ? `<b>${esc(m2[1])} · ${esc(m2[2])}</b>${m2[3] ? `<small>${esc(abLabel(m2[3]))}</small>` : ""}` : esc(o.label); };
+  // ability options carry a small picture of their card (o.uid), like the cards in Dear Days 2's ability list
+  const thumb = (o) => { const c = o.uid != null && cardByUid(S, o.uid), u = c && Pics.url(c); return u ? `<i class="abth" style="background-image:url('${esc(String(u).replace(/'/g, "%27"))}')"></i>` : ""; };
+  const optLabel = (o) => { const m2 = String(o.label).match(/^(Activate|Don't use) · ([^:]+?)(?:: ([\s\S]*))?$/); return m2 ? `${thumb(o)}<span class="abt"><b>${esc(m2[1])} · ${esc(m2[2])}</b>${m2[3] ? `<small>${esc(abLabel(m2[3]))}</small>` : ""}</span>` : esc(o.label); };
   const btns = mode === "buttons" ? p.options.map((o) => `<button class="${ui.pick.has(String(o.id)) ? "go" : /^Activate/.test(o.label) ? "go" : "ghost"}${/^(Activate|Don't use) · /.test(o.label) ? " abopt" : ""}" data-opt="${esc(o.id)}" title="${esc(o.label)}">${optLabel(o)}</button>`).join("") : "";
   // the cards the question is about glow on the table
   document.querySelectorAll(".asking[data-uid]").forEach((el) => el.classList.remove("asking"));

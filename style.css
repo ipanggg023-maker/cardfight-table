@@ -1126,3 +1126,41 @@ body.game .center .gc { height: calc(var(--gap) * 1.12); width: calc(var(--gap) 
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .skb.on { opacity: 1; }
 @media (orientation: landscape) and (max-height: 600px) { .skb { height: 26vh; padding: 0 6vw; } .skb.mine { top: 50%; } .skb.theirs { top: 10%; } .skb-text { -webkit-line-clamp: 2; } }
+
+/* ---------- v11 question bar and buttons (2026-11-29): a framed panel with a gold edge, chamfered buttons, card thumbnails ---------- */
+.pickbar { border-radius: 6px; border: 1px solid #f2b94b70; padding: 10px 18px 9px; gap: 8px 12px;
+  background: linear-gradient(180deg, #172c4cf7 0%, #0b1628f7 55%, #070e1cf7 100%);
+  box-shadow: 0 0 0 1px #000, 0 14px 34px #000c, inset 0 1px 0 #ffffff1f, 0 0 26px #f2b94b30; animation: pbIn .28s cubic-bezier(.2,.85,.25,1) both; }
+.pickbar::before { content: ""; position: absolute; left: 12px; right: 12px; top: -1px; height: 3px; border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, transparent, #f2b94b 18%, #fff3c4 50%, #f2b94b 82%, transparent); }
+.pickbar::after { content: ""; position: absolute; inset: 4px; border: 1px solid #ffffff10; border-radius: 3px; pointer-events: none; }
+@keyframes pbIn { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.pickbar .pb-q { font-weight: 800; letter-spacing: .03em; text-shadow: 0 2px 0 #000; display: inline-flex; align-items: center; gap: 8px; }
+.pickbar .pb-q::before { content: ""; width: 9px; height: 9px; transform: rotate(45deg); background: linear-gradient(135deg, #fff3c4, #f2b94b); box-shadow: 0 0 8px #f2b94b; flex: none; }
+.pickbar small { letter-spacing: .02em; }
+/* chamfered buttons: gold for the main answer, steel for the others */
+.pickbar button, .dock button, .cardrow + .pickbar button { position: relative; border-radius: 3px; border: 0;
+  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+  background: linear-gradient(180deg, #2f4a72, #1b2d4a); color: #e8f1ff; box-shadow: inset 0 0 0 1px #6f94c8aa, inset 0 1px 0 #ffffff30;
+  transition: filter .12s, transform .12s; }
+.pickbar button:hover, .dock button:hover { filter: brightness(1.18); transform: translateY(-1px); }
+.pickbar button.go, .dock button.go { background: linear-gradient(180deg, #ffe7a0 0%, #f2b94b 48%, #c98a1d 100%); color: #1d1404;
+  box-shadow: inset 0 0 0 1px #fff4c8cc, inset 0 -2px 0 #8a5a0a88; text-shadow: 0 1px 0 #fff6; }
+.pickbar button.ghost, .dock button.ghost { background: linear-gradient(180deg, #24364f, #141f31); color: #c9d6ea; }
+/* ability options: the card's picture beside its name and text */
+.pickbar button.abopt { flex-direction: row; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; max-width: 420px; }
+.pickbar button.abopt .abt { display: grid; gap: 2px; min-width: 0; }
+.pickbar button.abopt .abt small { color: inherit; }
+.pickbar .abth { flex: none; width: 34px; height: 48px; border-radius: 3px; background: center / cover no-repeat #24426d; box-shadow: 0 0 0 1px #000, 0 0 0 2px #ffffff55; }
+.pickbar button.go .abth { box-shadow: 0 0 0 1px #000, 0 0 0 2px #fff8d8; }
+/* cards to pick across the middle sit on a dark plate */
+.cardrow:not([hidden]) { padding: 16px 20px; border-radius: 8px; background: radial-gradient(ellipse at 50% 40%, #13243ff2, #060c18f2);
+  box-shadow: 0 0 0 1px #f2b94b66, 0 20px 50px #000d; animation: crIn .3s cubic-bezier(.2,.85,.25,1) both; }
+@keyframes crIn { from { opacity: 0; transform: translate(-50%, -46%) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .pickbar, .cardrow:not([hidden]) { animation: none; } }
+@media (orientation: landscape) and (max-height: 600px) { .pickbar .abth { width: 24px; height: 34px; } .pickbar button.abopt { max-width: 300px; } }
+.pickbar { max-width: min(820px, calc(100vw - 420px)); padding: 7px 16px 6px; gap: 5px 10px; }
+.pickbar button { padding: 5px 13px; white-space: nowrap; }
+.pickbar small { font-size: .72rem; }
+@media (max-width: 1100px) { .pickbar { max-width: min(640px, 92vw); } }
+.pickbar button.ghost, .dock button.ghost, .pickbar button, .dock button { height: auto; } /* pages.css (loaded later) gives button.ghost 48px */
