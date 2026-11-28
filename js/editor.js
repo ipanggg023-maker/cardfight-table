@@ -532,38 +532,48 @@ $("#newDeck").addEventListener("click", () => {
 // the "In this deck" list; the card pictures in "Your cards" are never rebuilt for that.
 function renderDeckForm() {
   const d = curDeck, root = $("#deckForm");
+  const tab = $("#tab-decks");
   if (!d) {
     root._deck = null;
+    tab.classList.remove("building");
     if (quick.open) return renderQuick();
-    root.innerHTML = `<p class="muted">Pick a deck, create one, or try ✨ Quick deck.</p>`;
+    root.innerHTML = deckTiles();
     return;
   }
+  tab.classList.add("building");
   const ids = byId();
   if (root._deck !== d || !root.querySelector("#dkPool")) { // new deck object (picked, created, built) → fresh form
     root._deck = d;
     root._poolKey = root._inKey = null;
-    root.innerHTML = `
-      <h2 id="dkTitle"></h2>
-      <div class="fgrid">
-        <label>Deck name <input type="text" id="deckName" value="${esc(d.name)}"></label>
-        <label>Format <select id="deckFormat">${Object.entries(FORMATS).map(([k, F]) => `<option value="${k}" title="${esc(F.sub)}" ${formatOf(d) === k ? "selected" : ""}>${esc(F.label)}</option>`).join("")}</select></label>
-        <label class="chk" id="deckGRow"><input type="checkbox" id="deckGUnlock" ${d.gUnlock ? "checked" : ""}> My ride deck unlocks a G deck (listed combinations only)</label>
-        <label class="chk" id="deckEnergyRow"><input type="checkbox" id="deckEnergy" ${d.energy ? "checked" : ""}> Energy Generator crest (5th ride deck card: +3 energy each ride phase, max 10)</label>
-      </div>
-      <h4 id="dkRideTitle">Ride deck</h4>
-      <div class="ridegrid" id="dkRide"></div>
-      <div id="dkStats"></div>
-      <div class="btnrow"><button id="saveDeck" class="go">Save deck</button><button id="delDeck" class="del">Delete deck</button></div>
-      <h4 id="dkInTitle"></h4>
-      <div class="pool deck" id="dkIn"></div>
-      <h4 id="dkPoolTitle"></h4>
-      <div class="tools">
-        <input id="poolQ" placeholder="Search name…" value="${esc(poolF.q)}">
-        <select id="poolG"><option value="">All grades</option>${["0", "1", "2", "3"].map((g) => `<option ${poolF.g === g ? "selected" : ""}>${g}</option>`).join("")}<option value="4" ${poolF.g === "4" ? "selected" : ""}>G units (4)</option><option value="o" ${poolF.g === "o" ? "selected" : ""}>Orders</option></select>
-        <select id="poolN" title="Clan / nation"></select>
-        <select id="poolR" title="Race"></select>
-      </div>
-      <div class="pool cards" id="dkPool"></div>`;
+    // three columns (DD2-style): card preview + deck data | the deck | your cards
+    root.innerHTML = `<div class="dkb">
+      <aside class="dkb-left"><div class="dkb-prev" id="dkPrev"><p class="muted">Point at a card to see it here.</p></div><div class="dkb-chart" id="dkChart"></div></aside>
+      <section class="dkb-mid">
+        <div class="dkb-head"><button type="button" id="dkBack" class="ghost" title="Back to all decks">◀ Decks</button><h2 id="dkTitle"></h2></div>
+        <details class="dkb-set" ${d.main.length ? "" : "open"}><summary>Deck settings</summary>
+        <div class="fgrid">
+          <label>Deck name <input type="text" id="deckName" value="${esc(d.name)}"></label>
+          <label>Format <select id="deckFormat">${Object.entries(FORMATS).map(([k, F]) => `<option value="${k}" title="${esc(F.sub)}" ${formatOf(d) === k ? "selected" : ""}>${esc(F.label)}</option>`).join("")}</select></label>
+          <label class="chk" id="deckGRow"><input type="checkbox" id="deckGUnlock" ${d.gUnlock ? "checked" : ""}> My ride deck unlocks a G deck (listed combinations only)</label>
+          <label class="chk" id="deckEnergyRow"><input type="checkbox" id="deckEnergy" ${d.energy ? "checked" : ""}> Energy Generator crest (5th ride deck card: +3 energy each ride phase, max 10)</label>
+        </div></details>
+        <h4 id="dkRideTitle">Ride deck</h4>
+        <div class="ridegrid" id="dkRide"></div>
+        <div id="dkStats"></div>
+        <div class="btnrow"><button id="saveDeck" class="go">Save deck</button><button id="delDeck" class="del">Delete deck</button></div>
+        <h4 id="dkInTitle"></h4>
+        <div class="pool deck" id="dkIn"></div>
+      </section>
+      <section class="dkb-right">
+        <h4 id="dkPoolTitle"></h4>
+        <div class="tools">
+          <input id="poolQ" placeholder="Search name…" value="${esc(poolF.q)}">
+          <select id="poolG"><option value="">All grades</option>${["0", "1", "2", "3"].map((g) => `<option ${poolF.g === g ? "selected" : ""}>${g}</option>`).join("")}<option value="4" ${poolF.g === "4" ? "selected" : ""}>G units (4)</option><option value="o" ${poolF.g === "o" ? "selected" : ""}>Orders</option></select>
+          <select id="poolN" title="Clan / nation"></select>
+          <select id="poolR" title="Race"></select>
+        </div>
+        <div class="pool cards" id="dkPool"></div>
+      </section></div>`;
   }
   const cnt = {};
   if (!d.g) d.g = [];
@@ -594,6 +604,7 @@ function renderDeckForm() {
       ${gOn || d.g.length ? `<span class="pile">G deck ${d.g.length}/16</span>` : ""}
     </div>
     ${errs.length ? `<ul class="errs">${errs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="okmsg">✓ Deck is legal</p>`}`);
+  setHTML($("#dkChart"), deckChart(statCards, mainCards));
   // In this deck: rebuilt only when a card is added or removed completely, otherwise counts are patched
   const inDeck = [...new Set([...d.main, ...d.g])].map((id) => ids[id]).filter(Boolean)
     .sort((a, b) => (a.type === "order") - (b.type === "order") || a.grade - b.grade || a.name.localeCompare(b.name));
@@ -618,11 +629,57 @@ function renderDeckForm() {
   }
   // Patch counts everywhere
   root.querySelectorAll(".tc[data-id]").forEach((t) => {
-    const n = cnt[t.dataset.id] || 0, b = t.querySelector(".tb b");
+    const n = cnt[t.dataset.id] || 0, b = t.querySelector(".tb b"), pips = t.querySelector(".pips");
     if (b && b.textContent !== String(n)) b.textContent = n;
+    const p = n > 4 ? "◆".repeat(n) : "◆".repeat(n) + "◇".repeat(4 - n); // copies in the deck, like four slots
+    if (pips && pips.textContent !== p) pips.textContent = p;
     t.classList.toggle("in", n > 0);
   });
 }
+// Deck data (DD2-style): a bar per grade, then counts per trigger type, sentinels and orders
+function deckChart(statCards, mainCards) {
+  const units = statCards.filter((c) => c.type !== "order");
+  const gr = [0, 1, 2, 3, 4].map((g) => units.filter((c) => Math.min(4, Math.max(0, +c.grade || 0)) === g).length);
+  const max = Math.max(1, ...gr);
+  const trig = ["crit", "draw", "front", "heal", "over", "stand"].map((t) => [t, statCards.filter((c) => c.trigger === t).length]).filter(([t, n]) => n || ["crit", "draw", "front", "heal"].includes(t));
+  return `<h4>Deck data</h4><div class="dch-bars">${gr.map((n, g) => `<div class="dch-b"><b>${n}</b><span class="dch-bar"><i style="--h:${(n / max).toFixed(3)}"></i></span><small>G${g}${g === 4 ? "+" : ""}</small></div>`).join("")}</div>
+    <div class="dch-t">${trig.map(([t, n]) => `<span class="t-${t}" title="${esc(TRIG[t].name)}">${TRIG[t].icon} <b>${n}</b></span>`).join("")}<span title="Sentinels">◆ <b>${statCards.filter((c) => c.sentinel).length}</b></span><span title="Orders">ORD <b>${mainCards.filter((c) => c.type === "order").length}</b></span></div>`;
+}
+// The deck list without an open deck: one tile per deck (key card, format ribbon, name, legal), "+" makes a new one
+function deckTiles() {
+  const ids = byId();
+  const keyCard = (d) => ids[(d.ride || [])[3]] || d.main.map((x) => ids[x]).find((c) => c && +c.grade === 3) || ids[d.starter] || ids[(d.ride || [])[0]] || ids[d.main[0]];
+  return `<div class="dtiles"><button type="button" class="dtile new" data-newdeck><span class="dt-plus">＋</span><span class="dt-name">New deck</span></button>${decks.map((d) => {
+    const k = keyCard(d), bad = validateDeck(d, ids).length, f = formatOf(d);
+    return `<button type="button" class="dtile" data-open="${esc(d.id)}"><span class="dt-fmt f-${esc(f)}">${esc(FORMATS[f].label)}</span><span class="dt-pic">${k ? face(k) : ""}</span><span class="dt-name">${esc(d.name)}</span><span class="dt-ok ${bad ? "warn" : "ok"}">${bad ? `⚠ ${d.main.length}/50` : "✓ Legal"}</span></button>`;
+  }).join("")}</div>`;
+}
+// the big card preview on the left of the builder: the card under the pointer
+let prevId = null;
+function showDeckPreview(c) {
+  const box = $("#dkPrev");
+  if (!box || !c) return;
+  const pic = c.image || (c.source && c.source.imageWeb) ? foilWrap(c, imgTag(c.image || c.source.imageWeb, c.source && c.source.imageWeb !== c.image ? c.source.imageWeb || "" : "", c.name), true) : face(c);
+  box.innerHTML = `${pic}<h3>${esc(c.name)}</h3><p class="statline">${esc(cardStatLine(c))}</p>${c.text ? `<p class="pre">${esc(c.text)}</p>` : ""}`;
+}
+$("#deckForm").addEventListener("mouseover", (e) => {
+  const t = e.target.closest(".tc[data-id]") || e.target.closest(".ridepick[data-ride]");
+  if (!t) return;
+  const id = t.dataset.id || (curDeck && (curDeck.ride || [])[+t.dataset.ride]);
+  if (!id || id === prevId) return;
+  prevId = id;
+  showDeckPreview(byId()[id]);
+});
+$("#deckForm").addEventListener("click", (e) => {
+  const open = e.target.closest("[data-open]"), nw = e.target.closest("[data-newdeck]"), back = e.target.closest("#dkBack");
+  if (open) { curDeck = JSON.parse(JSON.stringify(decks.find((d) => d.id === open.dataset.open))); prevId = null; return renderDecks(); }
+  if (nw) return $("#newDeck").click();
+  if (back) {
+    const saved = decks.find((d) => d.id === curDeck.id);
+    if ((!saved || JSON.stringify(saved) !== JSON.stringify(curDeck)) && !confirm("Leave this deck without saving your changes?")) return;
+    curDeck = null; prevId = null; renderDecks();
+  }
+});
 // Big lists are drawn 48 tiles per task so a frame never waits on hundreds of tiles at once.
 function fillChunked(box, items, html) {
   const t = (box._chunk = (box._chunk || 0) + 1), N = 48; // a newer fill of the same box cancels this one
@@ -658,6 +715,7 @@ const tile = (c, n) => `<div class="tc${n ? " in" : ""}" data-id="${esc(c.id)}" 
     <div class="face">${face(c)}${c.trigger ? `<span class="tg">${TRIG[c.trigger].icon}</span>` : ""}${c.sentinel ? `<span class="tg">◆</span>` : ""}</div>
     <div class="tn">${esc(c.name)}</div>
     <div class="tb"><button data-dk="-" data-id="${esc(c.id)}" aria-label="Remove one">−</button><b>${n || 0}</b><button data-dk="+" data-id="${esc(c.id)}" aria-label="Add one">+</button></div>
+    <div class="tpips"><span class="pips">${n > 4 ? "◆".repeat(n) : "◆".repeat(n || 0) + "◇".repeat(4 - (n || 0))}</span>${owned ? `<small class="own" title="Copies you own">own ×${owned[c.id] || 0}</small>` : ""}</div>
   </div>`;
 $("#deckForm").addEventListener("input", (e) => {
   if (!curDeck) return;

@@ -871,8 +871,8 @@ body.hand-pick .hand .hc:not(.can-choose):not(.chosen) > .card { opacity: .5; }
 
 /* Dear Days 2 flow (2026-11-28): grade counter in the ride step, "Select the ability to resolve" buttons, a card the question is about */
 .pickbar .gcount { display: inline-flex; gap: 6px; margin-left: 8px; font-size: .78rem; opacity: .9; }
-.pickbar .gcount .gc { padding: 2px 6px; border-radius: 6px; background: #ffffff14; }
-.pickbar .gcount .gc b { color: #ffe08a; margin-right: 2px; }
+.pickbar .gcount .gcn { padding: 2px 6px; border-radius: 6px; background: #ffffff14; }
+.pickbar .gcount .gcn b { color: #ffe08a; margin-right: 2px; }
 .pickbar button.abopt { display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 380px; text-align: left; line-height: 1.25; white-space: normal; }
 .pickbar button.abopt small { font-weight: 400; opacity: .85; font-size: .74rem; }
 .card.asking, [data-uid].asking > .card { box-shadow: 0 0 0 3px #fff, 0 0 22px 6px #f2b94b; }
@@ -989,3 +989,61 @@ body.hand-pick .hand .hc:not(.can-choose):not(.chosen) > .card { opacity: .5; }
 .f-gold.foil-on .foil-l { opacity: .55; }
 .f-sheen.foil-on .foil-l { opacity: 1; }
 .f-gold .foil-l { mix-blend-mode: color-dodge; opacity: .2; } .f-gold.foil-on .foil-l { opacity: .4; }
+
+/* ---------- v9 bigger table (2026-11-28): cards fill more of their circles, like a real table seen up close ---------- */
+body.game { --ch: calc(var(--mh) * 0.43); --cw: calc(var(--ch) * 0.716); }
+/* landscape cards (Pics.wide: the picture is wider than tall) lie sideways: width and height swap, centred on their circle */
+.card.wide { width: calc(var(--ch) - 8px); height: calc(var(--cw) - 8px); background-size: cover; flex: none; }
+.card.wide.rest { transform: rotate(90deg) scale(.7); }
+.hand .hc .card.wide, .hand .card.wide { width: calc(var(--ch) - 8px); height: calc(var(--cw) - 8px); align-self: end; }
+.face img.wide, .pic img.wide, .be-card img.wide, .mc img.wide { object-fit: contain; background: #0b1528; }
+
+/* ---------- v9 compact table: phones and small tablets held sideways (short screens) ----------
+   The table fills the screen like on a PC: no scrolling, the hand peeks from the bottom, plates / bars shrink,
+   and the card detail shows only for a card you point at or pin. */
+@media (orientation: landscape) and (max-height: 600px) {
+  body.game { --mw: min(calc(100vw - 200px), calc((100vh - 6px) / 2.1 / 0.3609)); }
+  body.game .table { padding: 3px 0 0 !important; grid-template-rows: none; min-height: 0; }
+  body.game .hand { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 5; max-width: calc(100vw - 210px);
+    padding: 0 4px; pointer-events: none; overflow: visible; justify-content: center; }
+  body.game .hand > * { pointer-events: auto; }
+  body.game .hand .hc { transform: translateY(62%); }
+  body.game .hand:hover .hc, body.game .hand:focus-within .hc { transform: translateY(12%); }
+  body.game .hand .hc.picked { transform: translateY(-4%); z-index: 3; }
+  body.game .plate, body.game.plate-out .plate { position: fixed !important; max-width: none; min-width: 0; padding: 4px 6px; gap: 3px; zoom: .72; }
+  body.game .plate .chips, body.game .plate .cp-chips { display: none; }
+  .cp-av { width: 24px; height: 24px; font-size: .8rem; }
+  .rail { position: fixed; top: 4px; left: 4px; right: auto; width: auto; display: block; max-width: 96px; }
+  .rail .ph-head, .rail .ph:not(.on) { display: none; }
+  .rail .ph.on span { font-size: .8rem; }
+  .rail .ph.on small, .rail .hint { display: none; }
+  .hud-tl { top: auto; bottom: 6px; left: 4px; transform: scale(.82); transform-origin: 0 100%; }
+  .pickbar { top: 4px; padding: 4px 10px; gap: 4px 8px; max-width: min(520px, 62vw); }
+  .pickbar .pb-q { font-size: .8rem; } .pickbar small { display: none; } .pickbar button { padding: 3px 9px; font-size: .74rem; }
+  .pickbar .gcount { font-size: .66rem; gap: 3px; margin-left: 2px; }
+  #info.info:has(.info-guide) { display: none !important; }
+  .dock .hint { display: none; }
+  body.game .info { position: fixed; left: 4px; top: 30px; bottom: auto; width: min(300px, 40vw); max-height: calc(100vh - 40px); overflow: auto; z-index: 30; }
+  body.game.info-dock .info img { max-height: 52vh; }
+  .dock, #actions.dock { transform: scale(.85); transform-origin: 100% 100%; }
+  .banner span { font-size: .85rem; }
+}
+/* phones held upright: the game screen asks to turn the phone (every other page works upright) */
+@media (orientation: portrait) and (max-width: 600px) {
+  body.game::after { content: "↻  Turn your phone sideways to play"; position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+    padding: 24px; text-align: center; background: #050b16; color: #fff; font: 700 1.1rem var(--display); letter-spacing: .04em; }
+}
+/* tablets and small laptops (900–1300 px wide): the table takes the width; the card detail shows over it instead of in a column */
+@media (min-width: 901px) and (max-width: 1300px) and (min-height: 601px) {
+  body.game { --mw: min(calc(100vw - 230px), calc((100vh - 20px) / 2.19 / 0.3609)); }
+  #info.info:has(.info-guide) { display: none !important; }
+}
+/* tablets held upright: the table uses the full width (there is plenty of height) */
+@media (orientation: portrait) and (min-width: 601px) {
+  body.game { --mw: min(calc(100vw - 20px), calc((100vh - 300px) / 2.19 / 0.3609)); }
+  #info.info:has(.info-guide) { display: none !important; }
+  body.game .table { padding-top: 116px !important; }
+  body.game .plate, body.game.plate-out .plate { position: fixed !important; max-width: 300px; zoom: .9; }
+  .rail { position: fixed; top: 54px; left: 10px; right: auto; display: flex; gap: 4px; }
+}
+.card.rest { opacity: .92; } /* v9: rested cards stay readable (DD2 keeps them in full colour) */

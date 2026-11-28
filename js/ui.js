@@ -27,7 +27,7 @@ const Pics = (() => {
     e = { img, ok: null, src: url, tries: 0 };
     e.p = new Promise((settle) => {
       img.onload = () => {
-        const done = () => { e.ok = true; e.src = img.src; settle(true); };
+        const done = () => { e.ok = true; e.src = img.src; settle(true); if (isWide(img)) changed(); }; // a landscape picture: redraw it sideways
         // decode() can stall in background tabs: never wait more than 1 s for it
         Promise.race([img.decode ? img.decode() : Promise.resolve(), new Promise((r) => setTimeout(r, 1000))]).then(done, done);
       };
@@ -59,7 +59,13 @@ const Pics = (() => {
     if (!all.length) { if (onProgress) onProgress(1); return Promise.resolve(); }
     return Promise.all(all.map((e) => e.p.then(() => { n++; if (onProgress) onProgress(n / all.length); })));
   }
-  return { url, load, settled, onRedraw: (f) => (redraw = f), get size() { return st.size; } };
+  // a landscape card (its picture is wider than tall: crests, tokens, some special cards) is drawn sideways
+  const isWide = (img) => img.naturalWidth > img.naturalHeight * 1.1;
+  function wide(c) {
+    const u = url(c), e = u && [...st.values()].find((x) => x.src === u);
+    return !!(e && e.ok && isWide(e.img));
+  }
+  return { url, load, settled, wide, onRedraw: (f) => (redraw = f), get size() { return st.size; } };
 })();
 // Loading screen while the table's pictures load (1–5 s, see loader.js), then the table appears complete
 async function loadingTable(msg) {
@@ -286,7 +292,7 @@ const view = () => (ui.online ? ui.online.seat : ui.bot ? 0 : Game.state().contr
 // ---------- card drawing ----------
 // A card is drawn in three parts so an existing card element can be updated in place
 // (no flicker, picture stays decoded): class, background picture, inner text.
-const cardClass = (src, s = {}, extra = "", c = null) => { const f = src && c ? foilOf(c) : ""; return `card${src ? " img" : ""}${s.rest ? " rest" : ""}${f ? ` foiled f-${f}` : ""}${extra}`; };
+const cardClass = (src, s = {}, extra = "", c = null) => { const f = src && c ? foilOf(c) : ""; return `card${src ? " img" : ""}${src && c && Pics.wide(c) ? " wide" : ""}${s.rest ? " rest" : ""}${f ? ` foiled f-${f}` : ""}${extra}`; };
 const cardBg = (src) => (src ? `linear-gradient(#0000 78%,#0007),url("${src.replace(/"/g, "%22")}")` : "");
 function cardInner(c, pi = null, key = null) {
   if (c.type === "locked") return `<div class="cn facedown">🔒 Locked</div>`;
@@ -1222,7 +1228,7 @@ function renderPickBar(S, v) {
   const ensureBar = () => { if (!bar) { bar = document.createElement("div"); bar.id = "pickbar"; bar.className = "pickbar"; document.body.appendChild(bar); } bar.hidden = false; row.hidden = true; };
   if (!mode && ui.confirmAsk) { ensureBar(); setHTML(bar, `<span class="pb-q">${esc(ui.confirmAsk.text)}</span><button class="ghost" data-cfm="no">No</button><button class="go" data-cfm="yes">Yes</button>`); return true; }
   // how many cards of each grade are in your hand (Dear Days 2 shows this while riding)
-  const gradeCount = () => { const n = [0, 0, 0, 0, 0]; S.players[v].hand.forEach((c) => { if (c.type !== "order") n[Math.min(4, Math.max(0, +c.grade || 0))]++; }); return n.map((k, g) => `<span class="gc"><b>G${g}${g === 4 ? "+" : ""}</b> ${k}</span>`).join(""); };
+  const gradeCount = () => { const n = [0, 0, 0, 0, 0]; S.players[v].hand.forEach((c) => { if (c.type !== "order") n[Math.min(4, Math.max(0, +c.grade || 0))]++; }); return n.map((k, g) => `<span class="gcn"><b>G${g}${g === 4 ? "+" : ""}</b> ${k}</span>`).join(""); };
   if (!mode && S.phase === "ride" && S.active === v && myMove() && !S.pending && !ui.sel) {
     ensureBar();
     if (ui.mode === "rideDiscard") { setHTML(bar, `<span class="pb-q">Select the cost</span><small>Discard 1 card from your hand · 0/1</small>${Game.rideAlt(v) ? `<button class="go" data-act="rideAlt">Soul-Blast ${Game.rideAlt(v)} instead</button>` : ""}<button class="ghost" data-act="cancel">Cancel</button><span class="gcount">${gradeCount()}</span>`); }

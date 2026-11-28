@@ -85,10 +85,53 @@ function renderShop() {
   const list = st.boxes.filter((b) => b.active || isAdmin());
   if (!list.length) { $("#boxGrid").innerHTML = `<p class="muted">Nothing in the Store yet.${isAdmin() ? " Make a product in Manage boxes." : ""}</p>`; return; }
   const boosters = list.filter((b) => kindOf(b) === "booster"), decks = list.filter((b) => kindOf(b) === "deck");
-  $("#boxGrid").innerHTML = `<section class="shop-sec"><h2>Booster packs <small class="muted">${boosters.length}</small></h2>
-      <div class="box-row">${boosters.map(boosterHTML).join("") || `<p class="muted">No booster packs yet.</p>`}</div></section>
-    <section class="shop-sec"><h2>Decks <small class="muted">${decks.length}</small></h2>
-      <div class="box-row">${decks.map(deckHTML).join("") || `<p class="muted">No decks for sale yet.</p>`}</div></section>`;
+  // one product opened: its card data (DD2 "pack preview") with the buy buttons
+  const open = st.detail && list.find((b) => b.id === st.detail);
+  if (open) return renderProduct(open);
+  if (!st.shopTab) st.shopTab = boosters.length ? "booster" : "deck";
+  const q = (st.shopQ || "").trim().toLowerCase();
+  const shown = (st.shopTab === "deck" ? decks : boosters).filter((b) => !q || [b.name, b.description].some((v) => v && v.toLowerCase().includes(q)));
+  $("#boxGrid").innerHTML = `<div class="shop-bar">
+      <div class="shop-tabs" role="tablist"><button role="tab" data-shoptab="booster" class="${st.shopTab === "booster" ? "on" : ""}">📦 Booster packs <small>${boosters.length}</small></button><button role="tab" data-shoptab="deck" class="${st.shopTab === "deck" ? "on" : ""}">🃏 Decks <small>${decks.length}</small></button></div>
+      <input id="shopQ" type="search" placeholder="Search the Store…" value="${esc(st.shopQ || "")}" autocomplete="off"></div>
+    <div class="shelf">${shown.map(productTile).join("") || `<p class="muted">${q ? "Nothing matches." : st.shopTab === "deck" ? "No decks for sale yet." : "No booster packs yet."}</p>`}</div>`;
+}
+// how much of a product you already have: different cards owned (boosters) or cards owned at the deck's count (decks)
+function progressOf(b) {
+  const cs = st.boxCards[b.id] || [];
+  const have = kindOf(b) === "deck" ? cs.filter((r) => (st.owned[r.card_id] || 0) >= (+r.qty || 1)).length : cs.filter((r) => st.owned[r.card_id]).length;
+  return { have, total: cs.length };
+}
+// a product on the shelf: tall cover, price strip, name, collection progress, buy buttons
+function productTile(b) {
+  const cs = st.boxCards[b.id] || [];
+  const isDeck = kindOf(b) === "deck";
+  const cover = b.cover && st.cards[b.cover] ? b.cover : (isDeck && b.deck && b.deck.ride && b.deck.ride[3]) || (cs[0] && cs[0].card_id);
+  const { have, total } = progressOf(b);
+  const pct = total ? Math.round((have / total) * 100) : 0;
+  return `<article class="prod${b.active ? "" : " off"}">
+      <button type="button" class="prod-cover" data-detail="${b.id}" title="See every card in it">${cover ? pic(cover) : `<span class="pic"><span class="noimg">${esc(b.name)}</span></span>`}
+        <span class="prod-price">◈ ${b.price.toLocaleString()}</span>${isDeck ? `<span class="tag deck">DECK</span>` : ""}${b.active ? "" : `<span class="tag">Hidden</span>`}</button>
+      <h3>${esc(b.name)}</h3>
+      <div class="prog" title="${isDeck ? "Cards you already own at the deck's count" : "Different cards you already own"}"><span><i style="--p:${(pct / 100).toFixed(3)}"></i></span><small>${have} / ${total}</small></div>
+      <div class="prod-buy">${isDeck
+        ? `<button class="go" data-buydeck="${b.id}" ${coins() < b.price || !cs.length ? "disabled" : ""}>Buy deck</button>`
+        : `<button class="go" data-open="${b.id}" data-n="1" ${coins() < b.price || !cs.length ? "disabled" : ""}>Open 1</button><button data-open="${b.id}" data-n="10" ${coins() < b.price * 10 || !cs.length ? "disabled" : ""}>Open 10</button>`}
+        <button class="ghost" data-detail="${b.id}">Cards</button></div>
+    </article>`;
+}
+// card data of one product: progress, rates / deck list, buy buttons, then every card large with owned / 4 and its foil
+function renderProduct(b) {
+  const cs = (st.boxCards[b.id] || []).slice();
+  const isDeck = kindOf(b) === "deck";
+  const { have, total } = progressOf(b);
+  const rank = (r) => (typeof rarityRank === "function" ? rarityRank(r.rarity) : 0);
+  cs.sort((a, c) => rank(c) - rank(a) || cardName(a.card_id).localeCompare(cardName(c.card_id)));
+  $("#boxGrid").innerHTML = `<div class="shop-bar"><button class="ghost" data-shopback>◀ Store</button><h2 class="pd-title">${esc(b.name)}</h2><span class="pd-prog">Collected <b>${have} / ${total}</b></span></div>
+    <div class="pd-head">${isDeck ? deckHTML(b) : boosterHTML(b)}</div>
+    <div class="pd-cards">${cs.map((r) => `<div class="pdc${st.owned[r.card_id] ? "" : " missing"}">${pic(r.card_id, false, isDeck ? "" : r.rarity)}
+      ${isDeck ? `<span class="pdn">${+r.qty || 1}×</span>` : `<span class="rar r-${esc(r.rarity)} rt-${foilOf(null, r.rarity) || "plain"}">${esc(r.rarity)}</span>`}
+      <span class="own">${Math.min(st.owned[r.card_id] || 0, 99)} / 4</span><small>${esc(cardName(r.card_id))}</small></div>`).join("") || `<p class="muted">No cards in it yet.</p>`}</div>`;
 }
 // a deck product: the whole deck at once (every card added to your collection, and the deck copied into your decks)
 function deckHTML(b) {
@@ -134,6 +177,19 @@ $("#boxGrid").addEventListener("click", (e) => {
   if (b) openPacks(+b.dataset.open, +b.dataset.n);
   const d = e.target.closest("[data-buydeck]");
   if (d) buyDeck(+d.dataset.buydeck);
+  const det = e.target.closest("[data-detail]");
+  if (det) { st.detail = +det.dataset.detail; renderShop(); window.scrollTo(0, 0); }
+  if (e.target.closest("[data-shopback]")) { st.detail = null; renderShop(); }
+  const tb = e.target.closest("[data-shoptab]");
+  if (tb) { st.shopTab = tb.dataset.shoptab; renderShop(); }
+});
+// search the Store (debounced, keeps the caret)
+let shopQT = 0;
+$("#boxGrid").addEventListener("input", (e) => {
+  if (e.target.id !== "shopQ") return;
+  st.shopQ = e.target.value;
+  clearTimeout(shopQT);
+  shopQT = setTimeout(() => { const pos = e.target.selectionStart; renderShop(); const i = $("#shopQ"); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }, 150);
 });
 async function buyDeck(boxId) {
   if (st.busy) return;
