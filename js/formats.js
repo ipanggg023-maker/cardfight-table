@@ -261,7 +261,7 @@ function deckFromLayout(layout, byId) {
 // Every rarity printed on Vanguard cards (all eras, English and Japanese), grouped by the finish of the real card:
 const FOIL_GROUPS = {
   // no foil
-  "": ["C", "TD", "T", "N", "TC", "-"],
+  "": ["C", "TD", "SD", "T", "N", "TC", "-"],
   // a light sheen (the plain rare)
   sheen: ["R", "TR", "CR"],
   // foil picture: holo over the art, frame and text plain
@@ -269,9 +269,9 @@ const FOIL_GROUPS = {
   // the whole card is foil, with glitter
   full: ["RRR", "RRR+", "GR", "HR", "TRRR", "RRRR", "EXRRR", "SGR+", "IR", "GRR"],
   // etched / textured foil, full-art specials
-  etched: ["SP", "ORR", "OR", "OR+", "VR", "VR+", "MSR", "ZR", "XR", "FFR", "DR", "IMR", "MR", "ER", "SPR", "TSP", "ZSP", "WR", "AR", "CHR", "BSR"],
+  etched: ["SP", "LSP", "MSP", "WO", "ORR", "ORRR", "OR", "OR+", "VR", "VR+", "MSR", "ZR", "XR", "FFR", "DR", "IMR", "MR", "ER", "SPR", "TSP", "ZSP", "WR", "AR", "CHR", "BSR"],
   // gold / secret / signed: gold textured foil
-  gold: ["SEC", "SEC+", "SCR", "SVR", "SGR", "LR", "LSR", "DSR", "GCR", "SSR", "SSP", "SP+", "UR", "GSR", "PSR", "SIGN", "SIR", "FFR+", "LGR", "ORR+", "XRR", "15thSP", "20thSP", "15thRRR", "15thSEC", "25thSP"],
+  gold: ["SEC", "SEC+", "SCR", "SVR", "SGR", "LR", "LSR", "DSR", "GCR", "SSR", "SSP", "SP+", "UR", "GSR", "PSR", "SIGN", "SIR", "FFR+", "LGR", "ORR+", "XRR", "SECV", "10thRRR", "10thSP", "10thSEC", "15thSP", "20thSP", "15thRRR", "15thSEC", "25thSP"],
 };
 const FOIL_OF = Object.fromEntries(Object.entries(FOIL_GROUPS).flatMap(([tier, list]) => list.map((r) => [r, tier])));
 // a rarity not in the list goes by how it is written: anniversary / secret / signed → gold, …SP → etched, RRR → full, RR / R+ → holo, R → sheen
