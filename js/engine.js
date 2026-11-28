@@ -829,7 +829,10 @@ const Game = (() => {
     if (ab.once === "unique") P(pi).uniqueUsed = true;
     if (card.regalis) P(pi).regalisUsed++;
     log(`✦ ${card.name}: ${describeAbility(ab)}`);
-    S.resolving = { pi, uid: card.uid, kind: ab.kind, n: ((S.resolving && S.resolving.n) || 0) + 1 }; // the screen plays a cut-in when n changes
+    // the big skills get a cutscene of their own (the screen shows S.resolving.special during the "skill" beat)
+    const special = ab.once === "divine" ? "DIVINE SKILL" : ab.once === "unique" ? "UNIQUE SKILL" : card.regalis ? "REGALIS PIECE" : "";
+    S.resolving = { pi, uid: card.uid, kind: ab.kind, n: ((S.resolving && S.resolving.n) || 0) + 1, ...(special ? { special } : {}) }; // the screen plays a cut-in when n changes
+    if (special) await beat("skill");
     depth++; // abilities triggered while this resolves wait for the next check timing
     try {
       for (const c of costsOf(pi, ab, ctx)) await pay(pi, c, ctx);
@@ -1846,7 +1849,7 @@ const Game = (() => {
     vs.heartMate = vs.mate || null; vs.mate = null; // a legion stays a legion as the heart
     vs.card = g;
     log(`⇧ ${p.name} strides ${g.name} (heart: ${vs.heart.name}) · discarded total grade ${total}`);
-    await beat("keyRide");
+    await beat("stride");
     collect(pi, "vc", "onStride");
     collectAll(pi, "allyPlacedVC", { from: "G", subject: g });
     await settle();
@@ -1927,7 +1930,9 @@ const Game = (() => {
     const kaiPersona = (card.personaFromKai && old.kai && +old.grade === 3 && old.name !== card.name)
       || (card.personaFromAichi && old.aichi && +old.grade === 3 && old.name !== card.name)
       || (old.personaFromName && old.name !== card.name && String(card.name).toLowerCase().includes(String(old.personaFromName).toLowerCase())); // "… a unit with "Thegrea" … on this unit also becomes a Persona Ride"
+    let personaNow = false;
     if (!opts.effect && fromHand && card.persona && ((old.persona && old.name === card.name) || kaiPersona)) {
+      personaNow = true;
       p.personaFront = true;
       p.personaThisTurn = true;
       draw(pi, 1);
@@ -1942,7 +1947,7 @@ const Game = (() => {
       p.soul.splice(p.soul.indexOf(old), 1);
       await callAnywhere(pi, old, "soul");
     }
-    await beat(+card.grade >= 3 || card.type === "g" ? "keyRide" : "ride"); // grade 3 / persona rides get the big moment
+    await beat(personaNow ? "personaRide" : +card.grade >= 3 || card.type === "g" ? "keyRide" : "ride"); // persona / grade 3 rides get a cutscene
     collect(pi, null, "riddenUpon", { card: old, zone: "VC", riderKey: "vc", subject: card, from });
     collect(pi, null, "replacedBy", { card: old, zone: "VC", subject: card, placedKey: "vc" }); // "when your other unit is placed on this unit's circle"
     collect(pi, "vc", "placedVC", { from, subject: card });

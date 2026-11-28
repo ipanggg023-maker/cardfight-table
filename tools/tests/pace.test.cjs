@@ -10,6 +10,6 @@ test("hidden tab waits 60 ms", () => assert.equal(Pace.ms("keyRide", { hidden: t
 test("test table waits 60 ms", () => assert.equal(Pace.ms("attack", { test: true }), 60));
 test("unknown moment waits 400 ms", () => assert.equal(Pace.ms("nope", {}), 400));
 test("every moment has its value", () => {
-  const want = { draw: 300, ride: 450, keyRide: 1000, call: 300, attack: 600, guardTotal: 900, result: 500, checkShow: 1200, checkTrigger: 700, checkMove: 400, finish: 600 };
+  const want = { draw: 300, ride: 450, keyRide: 1500, personaRide: 2200, stride: 2200, skill: 2500, call: 300, attack: 650, guardTotal: 900, result: 750, checkShow: 1200, checkTrigger: 900, checkMove: 400, finish: 1200 };
   for (const [k, v] of Object.entries(want)) assert.equal(Pace.ms(k, {}), v, k);
 });

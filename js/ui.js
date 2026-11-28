@@ -836,6 +836,7 @@ document.addEventListener("click", (e) => {
 
 // ---------- moments: the opponent's draw, key ride cut-in, SKILL strip ----------
 const MO = { oppHand: null, ride: "", resolveN: 0, logN: -1, beat: "", won: false };
+const TRIG_TINT = { crit: "#ffd23f", draw: "#5fd0ff", front: "#ff7a3d", heal: "#6dff9a", stand: "#c8a6ff", over: "#ffffff" };
 function renderMoments(S, v) {
   // a new game: the log counter starts again (the guest's state is a new object after every snapshot, so identity can't tell)
   const fresh = (S.logN || 0) < MO.logN || MO.logN < 0;
@@ -850,27 +851,45 @@ function renderMoments(S, v) {
   }
   MO.oppHand = oh;
   // key ride (grade 3+ / persona / stride): the name across the middle
-  if (S.beat === "keyRide") {
+  // grade 3 ride / persona ride / stride: a full-screen cutscene (Cutscene, js/cutscene.js); the engine's beat waits for it
+  const RIDE_SCENE = { keyRide: "ride", personaRide: "persona", stride: "stride" };
+  if (RIDE_SCENE[S.beat]) {
     const pi = S.active, vc = S.players[pi].slots.vc, key = `${S.turn}:${pi}:${vc && vc.card.uid}`;
     if (vc && key !== MO.ride) {
       MO.ride = key;
-      const kind = vc.heart ? "STRIDE" : S.players[pi].personaThisTurn ? "PERSONA RIDE" : "RIDE";
-      cutIn(vc.card, kind, pi === v);
+      const kind = vc.heart && S.beat !== "personaRide" ? "stride" : RIDE_SCENE[S.beat];
+      const g = +vc.card.grade;
+      Cutscene.play(kind, { card: vc.card, mine: pi === v, sub: kind === "ride" ? `Grade ${g}` : kind === "stride" && vc.card.ultimate ? "Ultimate · Grade 4" : undefined });
+      Sound.play(kind === "ride" ? "keyRide" : kind === "persona" ? "personaRide" : "stride");
     }
   }
-  // sounds for the moments (S.beat comes from the host, so both screens hear the same)
+  // sounds and hits (S.beat comes from the host, so both screens hear and see the same)
   const bk = S.beat ? `${S.beat}:${S.logN}:${S.checking ? S.checking.card.uid : ""}` : "";
   if (bk && bk !== MO.beat) {
-    const snd = { call: "call", attack: "attack", keyRide: "keyRide", checkTrigger: "trigger" }[S.beat] || (S.beat === "result" ? (S.lastHit && S.lastHit.hit ? "hit" : "guard") : "");
-    if (snd) Sound.play(snd, { trig: S.checking && S.checking.trig && S.checking.trig.type });
+    const hit = S.beat === "result" && S.lastHit && S.lastHit.hit;
+    const snd = { call: "call", attack: "attack", checkTrigger: "trigger", ride: "ride", finish: "finish" }[S.beat] || (S.beat === "result" ? (hit ? "hit" : "guard") : "");
+    const trig = S.checking && S.checking.trig && S.checking.trig.type;
+    if (snd) Sound.play(snd, { trig });
+    if (S.beat === "attack") Cutscene.shake(3);
+    if (hit) { Cutscene.shake(12); Cutscene.flash("#ff1f3d", 0.55, 420); }
+    if (S.beat === "result" && !hit) Cutscene.flash("#7fd2ff", 0.35, 360);
+    if (S.beat === "checkTrigger") Cutscene.flash(TRIG_TINT[trig] || "#ffd86b", 0.45, 500);
+    if (S.beat === "finish") { Cutscene.shake(18); Cutscene.flash("#ffffff", 0.7, 600); }
   }
   MO.beat = bk;
-  if (S.winner !== null && !MO.won) { MO.won = true; if (S.winner === v) Sound.play("win"); }
-  // an ability resolves: a short SKILL strip with the card's picture from its owner's corner
+  if (S.winner !== null && !MO.won) {
+    MO.won = true;
+    if (S.winner === v) { Sound.play("win"); Cutscene.play("win", { mine: true }); }
+    else if (S.winner >= 0) { Sound.play("lose"); Cutscene.play("lose", { mine: false }); }
+  }
+  // an ability resolves: a short SKILL strip with the card's picture from its owner's corner;
+  // Divine / Unique Skill and Regalis Piece get a full cutscene instead (engine beat "skill")
   const R = S.resolving;
   if (R && R.n !== MO.resolveN) {
     MO.resolveN = R.n;
-    if (R.kind === "AUTO" && !reduced) { const c = cardByUid(S, R.uid); if (c) skillStrip(c, R.pi === v); }
+    const c = cardByUid(S, R.uid);
+    if (R.special && c) { Cutscene.play("skill", { card: c, mine: R.pi === v, title: R.special, sub: "" }); Sound.play("skill"); }
+    else if (R.kind === "AUTO" && !reduced && c) skillStrip(c, R.pi === v);
   }
 }
 function cardByUid(S, uid) {
