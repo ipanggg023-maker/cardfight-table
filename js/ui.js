@@ -759,7 +759,7 @@ const FX = (() => {
         const fresh = S.log.slice(0, n).reverse();
         const ai = S.active;
         for (const line of fresh) {
-          if (/→ HIT!/.test(line) && S.battle) { const t = slotEl(1 - ai, S.battle.tgt); burst("HIT!", t, "#ff5f6d", true); shake(cardIn(t)); }
+          if (/→ HIT!/.test(line) && S.battle) { const t = slotEl(1 - ai, S.battle.tgt); burst("HIT!", t, "#ff5f6d", true); shake(cardIn(t)); slashAt(cardIn(t)); }
           else if (/→ guarded/.test(line)) burst("GUARD", $("#gc"), "#5fd0ff", true);
           else if (/Persona Ride!/.test(line)) { burst("PERSONA RIDE", slotEl(ai, "vc"), "#f2b94b", true); ring(slotEl(ai, "vc"), "#f2b94b"); }
           else if (/ rides /.test(line)) ring(slotEl(ai, "vc"), "#5fd0ff");
@@ -1088,7 +1088,7 @@ function renderCheckZoom(S, v) {
     seen.set(chk.card.uid, chk.card);
     box.className = `czoom ${chk.type === "Drive" ? "drive" : "damage"}${chk.pi === v ? " mine" : " theirs"}`;
     box.innerHTML = `<div class="czb a">${esc(label)}</div>
-      <div class="czc">${cardHTML(chk.card, {}, null, null, " czcard")}<div class="czt" hidden></div></div>`;
+      <div class="czrays"></div><div class="czc">${cardHTML(chk.card, {}, null, null, " czcard")}<div class="czt" hidden></div></div>`;
     box.hidden = false;
     void box.offsetWidth; // start the zoom-in transition from the small state
     box.classList.add("in");
@@ -1096,7 +1096,7 @@ function renderCheckZoom(S, v) {
   box.classList.toggle("aside", !!S.pending); // again: a new check resets the classes above
   const tag = box.querySelector(".czt");
   if (t && tag) {
-    tag.style.setProperty("--c", CZ_COLOR[t.type] || "#f2b94b");
+    tag.style.setProperty("--c", CZ_COLOR[t.type] || "#f2b94b"); box.style.setProperty("--tc", CZ_COLOR[t.type] || "#f2b94b");
     tag.innerHTML = `<small>GET TRIGGER</small><b>${esc(TRIG[t.type] ? TRIG[t.type].icon : "")} ${esc(tname)}</b>`;
     tag.hidden = false;
     box.classList.add("trig");
@@ -1109,10 +1109,35 @@ function renderCheckZoom(S, v) {
       pill.className = "tpill";
       pill.style.setProperty("--c", CZ_COLOR[t.type] || "#f2b94b");
       pill.textContent = `+${fmt(t.power)}${t.crit ? " ★+1" : ""}`;
-      el.appendChild(pill);
-      setTimeout(() => pill.remove(), 1600);
+      const col = CZ_COLOR[t.type] || "#f2b94b", src = box.querySelector(".czcard");
+      const land = () => { el.appendChild(pill); setTimeout(() => pill.remove(), 1600); if (FX.ring) FX.ring(el, col); };
+      if (src && !FX_FAST()) { powerOrb(src, el, col, land); } else land();
     }
   }
+}
+// a glowing orb that flies from the check card to a unit (trigger power), then calls done()
+function powerOrb(from, to, color, done) {
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+  const o = document.createElement("i");
+  o.className = "porb"; o.style.setProperty("--c", color);
+  o.style.left = a.left + a.width / 2 + "px"; o.style.top = a.top + a.height / 2 + "px";
+  document.body.appendChild(o);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  const an = o.animate([{ transform: "translate(-50%,-50%) scale(.4)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1.3)", opacity: 1, offset: 0.2 },
+    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.8)`, opacity: 1 }], { duration: 520, easing: "cubic-bezier(.5,0,.3,1)", fill: "both" });
+  const fin = () => { o.remove(); done(); };
+  an.onfinish = fin; an.oncancel = fin;
+}
+// a hit: two crossing slashes over the unit
+function slashAt(el, color = "#ff3d5a") {
+  if (!el || FX_FAST()) return;
+  const r = el.getBoundingClientRect();
+  const w = document.createElement("div");
+  w.className = "slash"; w.style.setProperty("--c", color);
+  Object.assign(w.style, { left: r.left + r.width / 2 + "px", top: r.top + r.height / 2 + "px", width: Math.max(r.width, r.height) * 1.5 + "px" });
+  w.innerHTML = "<i></i><i></i>";
+  document.body.appendChild(w);
+  setTimeout(() => w.remove(), 700);
 }
 // the check card leaves: it shrinks toward where it went (hand, damage zone or the plate for an over trigger)
 function checkZoomOut(box, v) {
@@ -1132,6 +1157,7 @@ function checkZoomOut(box, v) {
     const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
     try { card.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(.18)`, opacity: .2 }], { duration: 380, easing: "cubic-bezier(.4,0,.6,1)", fill: "forwards" }); } catch { /* old browser */ }
   }
+  if (last && last.type !== "Drive" && dest && !reduced) { setTimeout(() => { if (FX.ring) FX.ring(dest, "#ff3d5a"); Sound.play("damage"); }, 330); }
   box.classList.remove("in", "trig");
   setTimeout(() => { if (CZ.uid === null) { box.hidden = true; box.innerHTML = ""; } }, reduced ? 0 : 400);
 }

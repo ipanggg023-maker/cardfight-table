@@ -1205,3 +1205,40 @@ body.game .plate.acting { border-color: #6fd39a99; box-shadow: 0 0 0 1px #000, 0
   100% { opacity: 0; transform: scaleY(.3); } }
 @media (prefers-reduced-motion: reduce) { .banner.go span { animation: none; } }
 @media (orientation: landscape) and (max-height: 600px) { .banner span { padding: 6px 60px 8px; font-size: 1.3rem; } }
+
+/* ---------- v11 triggers and damage (2026-11-29) ---------- */
+/* the check card: the table dims, light rays turn behind the card, the card flips up; a trigger tints the rays */
+.czoom::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 48%, #0000 10%, #000a 70%); opacity: 0; transition: opacity .3s; }
+.czoom.in::before { opacity: 1; }
+.czoom.aside::before { opacity: 0; }
+.czrays { position: absolute; left: 50%; top: 48%; width: 120vmax; height: 120vmax; transform: translate(-50%, -50%); opacity: 0; transition: opacity .35s;
+  background: repeating-conic-gradient(from 0deg, #ffffff10 0deg 6deg, #0000 6deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 0%, #0000 45%); mask: radial-gradient(circle, #000 0%, #0000 45%); animation: czSpin 9s linear infinite; }
+.czoom.in .czrays { opacity: .9; }
+.czoom.trig .czrays { background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--tc, #f2b94b) 45%, transparent) 0deg 6deg, #0000 6deg 16deg); opacity: 1; animation-duration: 4s; }
+@keyframes czSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.czoom.in .card.czcard { animation: czFlip .45s cubic-bezier(.2,.85,.25,1) both; }
+@keyframes czFlip { from { transform: perspective(900px) rotateY(100deg) scale(.9); } to { transform: perspective(900px) rotateY(0) scale(1); } }
+.czoom.trig .card.czcard { animation: czPop .4s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes czPop { 0% { transform: scale(1); } 40% { transform: scale(1.08); } 100% { transform: scale(1); } }
+.czoom .czt { padding: 10px 26px; border-radius: 4px; transform-origin: 50% 0;
+  background: linear-gradient(180deg, #0f1d33f2, #060c18f2); border: 0; box-shadow: 0 0 0 2px var(--c), 0 0 30px color-mix(in srgb, var(--c) 60%, transparent), 0 12px 30px #000c; }
+.czoom .czt b { font-size: clamp(1.4rem, 3.4vh, 2.1rem); font-style: italic; letter-spacing: .06em; text-shadow: 0 2px 0 #000, 0 0 16px var(--c); }
+.czoom .czb { font-style: italic; font-weight: 900; text-shadow: 0 3px 0 #000; border-block: 2px solid #ffffff55; }
+/* trigger power orbs, the +power pill, the hit slash */
+.porb { position: fixed; z-index: 61; width: 26px; height: 26px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fff 0%, var(--c) 45%, transparent 72%); box-shadow: 0 0 18px 6px var(--c), 0 0 40px 10px color-mix(in srgb, var(--c) 50%, transparent); }
+.slot .tpill { font-size: .95rem; font-style: italic; padding: 3px 12px; border-radius: 4px; border: 0; box-shadow: 0 0 0 2px var(--c), 0 0 18px var(--c); text-shadow: 0 1px 0 #000; }
+.slash { position: fixed; z-index: 9; height: 0; pointer-events: none; transform: translate(-50%, -50%); }
+.slash i { position: absolute; left: 0; top: 0; width: 100%; height: 6px; border-radius: 6px; transform-origin: 0 50%;
+  background: linear-gradient(90deg, transparent, #fff 30%, var(--c) 60%, transparent); box-shadow: 0 0 16px 4px var(--c); animation: slashA .6s ease-out both; }
+.slash i:first-child { transform: translate(0, -50%) rotate(35deg) translateX(-50%); }
+.slash i:last-child { transform: translate(0, -50%) rotate(-35deg) translateX(-50%); animation-delay: .09s; }
+@keyframes slashA { 0% { clip-path: inset(0 100% 0 0); opacity: 1; } 35% { clip-path: inset(0 0 0 0); opacity: 1; } 100% { clip-path: inset(0 0 0 0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .czrays, .czoom.in .card.czcard, .czoom.trig .card.czcard { animation: none; } }
+.slash i { left: 50%; transform-origin: 50% 50%; }
+.slash i:first-child { transform: translate(-50%, -50%) rotate(35deg); }
+.slash i:last-child { transform: translate(-50%, -50%) rotate(-35deg); }
+.czrays { width: 90vmin; height: 90vmin; -webkit-mask: radial-gradient(circle, #000 8%, #0000 68%); mask: radial-gradient(circle, #000 8%, #0000 68%); }
+.czoom.trig .czrays { background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--tc, #f2b94b) 38%, transparent) 0deg 5deg, #0000 5deg 15deg); opacity: .95; }
+.slash i { height: 10px; border-radius: 10px; }
