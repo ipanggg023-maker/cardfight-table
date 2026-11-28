@@ -65,3 +65,25 @@ test("both mulligans done: the fight starts with its own beat before the first d
   assert.equal(beats[0], "fightStart", beats.join(","));
   assert.ok(beats.indexOf("draw") > 0);
 });
+
+test("an overDress pauses on the dress beat and names the scene in S.scene", async () => {
+  const t = table("main");
+  t.S.players[0].slots.fl = slot(unit(t.TP, "r", "Old Friend", 2));
+  const d = inst(unit(t.TP, "d", "Dressed Star", 2, "", { dress: true }));
+  t.S.players[0].hand.push(d);
+  const r = t.Game.overDress(d.uid, "fl"); await settle(t.Game); await r;
+  assert.ok(t.beats.includes("dress"), t.beats.join(","));
+  assert.equal(t.S.scene.kind, "overDress");
+  assert.equal(t.S.scene.uid, d.uid);
+});
+
+test("a Seek Mate legion pauses on the legion beat", async () => {
+  const t = table("main");
+  t.S.players[0].deck.push(inst(unit(t.TP, "mate", "Mate Wing", 3)));
+  const ab = t.TP.abilities("[ACT](VC):Draw a card.")[0];
+  ab.effects = [{ type: "seekMate", text: "Mate Wing" }];
+  t.S.players[0].slots.vc.card.abilities = [ab];
+  const r = t.Game.activate("vc", 0); await settle(t.Game); await r;
+  assert.ok(t.beats.includes("legion"), t.beats.join(","));
+  assert.equal(t.S.scene.kind, "legion");
+});

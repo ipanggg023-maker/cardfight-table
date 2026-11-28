@@ -870,13 +870,13 @@ document.addEventListener("click", (e) => {
 }, true);
 
 // ---------- moments: the opponent's draw, key ride cut-in, SKILL strip ----------
-const MO = { oppHand: null, ride: "", resolveN: 0, logN: -1, beat: "", won: false, fight: -1 };
+const MO = { oppHand: null, ride: "", resolveN: 0, logN: -1, beat: "", won: false, fight: -1, scene: 0 };
 const TRIG_TINT = { crit: "#ffd23f", draw: "#5fd0ff", front: "#ff7a3d", heal: "#6dff9a", stand: "#c8a6ff", over: "#ffffff" };
 function renderMoments(S, v) {
   // a new game: the log counter starts again (the guest's state is a new object after every snapshot, so identity can't tell)
   const fresh = (S.logN || 0) < MO.logN || MO.logN < 0;
   MO.logN = S.logN || 0;
-  if (fresh) { MO.won = false; MO.beat = ""; MO.oppHand = null; MO.ride = ""; MO.resolveN = (S.resolving && S.resolving.n) || 0; }
+  if (fresh) { MO.won = false; MO.beat = ""; MO.oppHand = null; MO.ride = ""; MO.resolveN = (S.resolving && S.resolving.n) || 0; MO.scene = (S.scene && S.scene.n) || 0; }
   const reduced = FX_FAST();
   // the opponent drew: a card back flies from their deck to their plate (their cards stay hidden)
   const oh = S.players[1 - v].hand.length;
@@ -910,6 +910,17 @@ function renderMoments(S, v) {
       try { el.animate([{ transform: "perspective(700px) rotateY(90deg) scale(1.15)" }, { transform: "perspective(700px) rotateY(0deg) scale(1.08)", offset: 0.6 }, { transform: "none" }], { duration: 520, delay: i * 120, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards", composite: "add" }); } catch { /* old browser */ }
       setTimeout(() => FX.ring && FX.ring(P.slots.vc, "#f2b94b"), 300 + i * 120);
     }), 1350);
+  }
+  // overDress / XoverDress / Legion (engine S.scene + beat "dress" / "legion"): a full-screen scene with the card
+  const SC = S.scene;
+  if (SC && SC.n !== MO.scene) {
+    MO.scene = SC.n;
+    const c = cardByUid(S, SC.uid), mate = SC.mate != null ? cardByUid(S, SC.mate) : null;
+    if (c && !fresh) {
+      const kind = SC.kind === "legion" ? "legion" : SC.kind === "XoverDress" ? "xover" : "dress";
+      Cutscene.play(kind, { card: c, mine: SC.pi === v, sub: kind === "legion" && mate ? `with ${mate.name}` : "" });
+      Sound.play(kind === "legion" ? "personaRide" : "stride");
+    }
   }
   // sounds and hits (S.beat comes from the host, so both screens hear and see the same)
   const bk = S.beat ? `${S.beat}:${S.logN}:${S.checking ? S.checking.card.uid : ""}` : "";
@@ -1011,12 +1022,18 @@ function nextSkillBanner() {
   el.className = "skb" + (mine ? " mine" : " theirs") + " k-" + String(kind).toLowerCase() + size;
   el.setAttribute("aria-hidden", "true");
   const label = kind === "ORDER" || kind === "BLITZ" ? "ORDER" : kind;
+  // special skill kinds get their own tag and colour: Generation Break, Limit Break, a labelled ability (Magia, Operate…)
+  const cond = ((ab && ab.conds) || []).find((c) => c.type === "genBreak" || c.type === "limitBreak");
+  const special = cond ? (cond.type === "genBreak" ? `GENERATION BREAK ${cond.n || ""}` : `LIMIT BREAK ${cond.n || ""}`) : ab && ab.keyword && ab.keyword !== "Stride" ? String(ab.keyword).toUpperCase() : "";
+  if (cond) el.classList.add(cond.type === "genBreak" ? "gb" : "lb");
+  else if (special) el.classList.add("kw");
   el.innerHTML = `<div class="skb-band"><i class="skb-shine"></i></div>
     <div class="skb-art">${src ? `<img src="${esc(src)}" alt="">` : `<span>${esc(card.name)}</span>`}<i class="skb-glint"></i></div>
-    <div class="skb-body"><div class="skb-head"><span class="skb-kind">${esc(label)}</span><span class="skb-who">${mine ? "YOUR SKILL" : "OPPONENT'S SKILL"}</span></div>
+    <div class="skb-body"><div class="skb-head"><span class="skb-kind">${esc(label)}</span>${special ? `<span class="skb-sp">${esc(special.trim())}</span>` : ""}<span class="skb-who">${mine ? "YOUR SKILL" : "OPPONENT'S SKILL"}</span></div>
     <b class="skb-name">${esc(card.name)}</b>${txt ? `<p class="skb-text">${esc(txt)}</p>` : ""}</div>`;
   document.body.appendChild(el);
   const T = Math.round((reduced ? 1200 : 1700) + Math.min(2600, Math.max(0, len - 120) * 7));
+  if (cond && !reduced) { Cutscene.flash(cond.type === "genBreak" ? "#b48cff" : "#ff7a3d", 0.45, 520); Cutscene.shake(6); }
   const done = () => { el.remove(); setTimeout(nextSkillBanner, 60); };
   if (reduced || !el.animate) { el.classList.add("on"); setTimeout(done, T); return; }
   const d = mine ? -1 : 1, k = (f) => f.map((x) => ({ easing: "cubic-bezier(.2,.85,.25,1)", ...x }));

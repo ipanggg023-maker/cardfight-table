@@ -1286,3 +1286,17 @@ body.game.hand-big::before { opacity: 1; -webkit-mask: none; mask: none; }
 /* card detail panel: framed, long texts scroll inside */
 body.game .info { border-radius: 6px; background: linear-gradient(180deg, #13243ff5, #070e1cf7); border: 1px solid #2c4a74; box-shadow: 0 0 0 1px #000, 0 12px 30px #000a, inset 0 1px 0 #ffffff1a; }
 body.game .info p.pre { font-size: .8rem; line-height: 1.5; white-space: pre-wrap; } /* the whole panel scrolls for long texts */
+.cscene.cs-teal { --c1: #9effe6; --c2: #009e8a; --glow: #3fffd2; }
+.cscene.cs-azure { --c1: #a8e4ff; --c2: #1e6fd9; --glow: #5fc4ff; }
+/* special skills on the banner: Generation Break (violet), Limit Break (orange-red), labelled abilities (teal); a stamped tag */
+.skb-sp { font: 900 italic .78rem var(--display); letter-spacing: .14em; padding: 3px 12px; color: #fff; border-radius: 3px;
+  background: linear-gradient(180deg, #4dd8c3, #0d8a7a); box-shadow: 0 0 14px #3fffd288; text-shadow: 0 1px 0 #000;
+  animation: spStamp .5s cubic-bezier(.3,1.6,.5,1) .3s both; }
+@keyframes spStamp { from { transform: scale(2.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.skb.gb .skb-sp { background: linear-gradient(180deg, #c8a6ff, #6a3dff); box-shadow: 0 0 18px #b48cffaa; }
+.skb.lb .skb-sp { background: linear-gradient(180deg, #ffb27a, #d63b1f); box-shadow: 0 0 18px #ff7a3daa; }
+.skb.gb .skb-band { border-color: #b48cff; box-shadow: 0 0 0 1px #000, 0 10px 40px #000c, inset 0 0 60px #b48cff55; }
+.skb.lb .skb-band { border-color: #ff7a3d; box-shadow: 0 0 0 1px #000, 0 10px 40px #000c, inset 0 0 60px #ff7a3d55; }
+.skb.gb .skb-art { border-color: #c8a6ff; box-shadow: 0 0 0 2px #000, 0 0 34px #b48cffcc, 0 14px 30px #000c; }
+.skb.lb .skb-art { border-color: #ffb27a; box-shadow: 0 0 0 2px #000, 0 0 34px #ff7a3dcc, 0 14px 30px #000c; }
+@media (prefers-reduced-motion: reduce) { .skb-sp { animation: none; } }

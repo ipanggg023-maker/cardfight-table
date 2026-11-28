@@ -22,6 +22,8 @@ const Game = (() => {
   // S.beat = the moment showing right now (display only: the guest's screen gets it in the snapshot)
   async function beat(kind) { if (!pace) return; S.beat = kind; onChange(); try { await pace(kind); } catch { /* never block the game */ } finally { S.beat = null; } }
 
+  // S.scene = the big moment showing now (dress / legion): the screen plays its cutscene when n changes
+  function sceneOf(pi, kind, card, mate) { S.scene = { pi, kind, uid: card.uid, mate: mate ? mate.uid : undefined, n: ((S.scene && S.scene.n) || 0) + 1 }; }
   const OK = { ok: true };
   const err = (msg) => ({ ok: false, msg });
   const inst = (def) => ({ ...JSON.parse(JSON.stringify(def)), uid: ++uidN, down: false });
@@ -1658,6 +1660,8 @@ const Game = (() => {
         vs.mate = m;
         p.legionUsed.push(vs.card.uid, m.uid);
         log(`⚭ ${p.name}: ${vs.card.name} and ${m.name} form a Legion`);
+        sceneOf(pi, "legion", vs.card, m);
+        await beat("legion");
         collectAll(pi, "legion", { subject: vs.card });
         break;
       }
@@ -2179,6 +2183,8 @@ const Game = (() => {
     const old = p.slots[key];
     p.slots[key] = { ...slot(card), rest: old ? old.rest : false, under };
     log(`👗 ${p.name}: ${card.name} ${card.xoverDress ? "XoverDress" : "overDress"} onto ${under.map((c) => c.name).join(" + ")}`);
+    sceneOf(pi, card.xoverDress ? "XoverDress" : "overDress", card);
+    await beat("dress"); // both screens play the dress scene
     collect(pi, key, "dressed");
     for (const u of under) collect(pi, null, "originalDress", { card: u, zone: "RC", subject: u });
     for (const k of unitsOf(pi)) if (k !== key && p.slots[k]) collect(pi, k, "allyPlacedRC", { placedKey: key });
