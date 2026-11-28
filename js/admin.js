@@ -291,7 +291,7 @@ async function renderPacks() {
     <tbody>${A.packs.map((p) => `<tr>
       <td class="muted">${when(p.at)}</td><td>${who(p.owner)}</td>
       <td>${esc(A.boxes[p.box_id] || "(deleted box)")}</td><td class="num">◈ ${p.cost}</td>
-      <td class="small">${(p.cards || []).map((c) => `<span class="rar r-${esc(c.rarity)}">${esc(c.rarity)}</span> ${esc(cardName(c.card))}`).join(" · ")}</td></tr>`).join("")
+      <td class="small">${(p.cards || []).map((c) => `<span class="rar r-${esc(c.rarity)} rt-${foilOf(null, esc(c.rarity)) || "plain"}">${esc(c.rarity)}</span> ${esc(cardName(c.card))}`).join(" · ")}</td></tr>`).join("")
     || `<tr><td colspan="5" class="muted">No packs opened yet.</td></tr>`}</tbody>`;
 }
 

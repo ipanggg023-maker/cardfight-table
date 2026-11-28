@@ -261,7 +261,7 @@ function deckFromLayout(layout, byId) {
 // Every rarity printed on Vanguard cards (all eras, English and Japanese), grouped by the finish of the real card:
 const FOIL_GROUPS = {
   // no foil
-  "": ["C", "TD", "T", "N", "TC", "-", "PR-N"],
+  "": ["C", "TD", "T", "N", "TC", "-"],
   // a light sheen (the plain rare)
   sheen: ["R", "TR", "CR"],
   // foil picture: holo over the art, frame and text plain
@@ -269,7 +269,7 @@ const FOIL_GROUPS = {
   // the whole card is foil, with glitter
   full: ["RRR", "RRR+", "GR", "HR", "TRRR", "RRRR", "EXRRR", "SGR+", "IR", "GRR"],
   // etched / textured foil, full-art specials
-  etched: ["SP", "ORR", "OR", "OR+", "VR", "VR+", "MSR", "ZR", "XR", "FFR", "DR", "DSR-N", "IMR", "MR", "ER", "SPR", "TSP", "ZSP", "SSP-N", "WR", "AR", "CHR", "BSR", "UR-N"],
+  etched: ["SP", "ORR", "OR", "OR+", "VR", "VR+", "MSR", "ZR", "XR", "FFR", "DR", "IMR", "MR", "ER", "SPR", "TSP", "ZSP", "WR", "AR", "CHR", "BSR"],
   // gold / secret / signed: gold textured foil
   gold: ["SEC", "SEC+", "SCR", "SVR", "SGR", "LR", "LSR", "DSR", "GCR", "SSR", "SSP", "SP+", "UR", "GSR", "PSR", "SIGN", "SIR", "FFR+", "LGR", "ORR+", "XRR", "15thSP", "20thSP", "15thRRR", "15thSEC", "25thSP"],
 };
@@ -309,4 +309,18 @@ if (typeof document !== "undefined") {
     el.classList.add("foil-on");
     set(el, Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)));
   }, { passive: true });
+}
+
+// Rarity order (low → high) for the Store's "last card is at least": by finish, the same order as FOIL_GROUPS
+// (no foil < R < holo < full holo < etched < gold). supabase/009_rarities.sql ranks them the same way.
+const FOIL_RANK = { "": 0, sheen: 1, holo: 2, full: 3, etched: 4, gold: 5 };
+const FOIL_LABEL = { "": "No foil", sheen: "Rare (shine)", holo: "Holo picture", full: "Full holo", etched: "Etched / special", gold: "Gold / secret" };
+const RARITIES = Object.values(FOIL_GROUPS).flat();
+const rarityRank = (r) => FOIL_RANK[foilOf(null, r)] || 0;
+const byRarity = (a, b) => rarityRank(a) - rarityRank(b) || (RARITIES.indexOf(a) + 1 || 999) - (RARITIES.indexOf(b) + 1 || 999);
+// <option>s for a rarity picker, grouped by finish (an unknown current value is kept at the top)
+function rarityOptions(sel) {
+  const e = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const extra = sel && !RARITIES.includes(sel) ? `<option selected>${e(sel)}</option>` : "";
+  return extra + Object.entries(FOIL_GROUPS).map(([t, list]) => `<optgroup label="${FOIL_LABEL[t]}">${list.map((r) => `<option ${r === sel ? "selected" : ""}>${e(r)}</option>`).join("")}</optgroup>`).join("");
 }
