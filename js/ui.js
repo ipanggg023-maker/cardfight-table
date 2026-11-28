@@ -935,7 +935,11 @@ function renderMoments(S, v) {
     MO.resolveN = R.n;
     const c = cardByUid(S, R.uid);
     if (R.special && c) { Cutscene.play("skill", { card: c, mine: R.pi === v, title: R.special, sub: "" }); Sound.play("skill"); }
-    else if (R.kind === "AUTO" && !reduced && c) skillStrip(c, R.pi === v);
+    else if (c && (R.kind === "AUTO" || R.kind === "ACT" || R.kind === "ORDER" || R.kind === "BLITZ")) {
+      const ab = Number.isInteger(R.i) && c.abilities ? c.abilities[R.i] : null;
+      skillBanner(c, R.pi === v, R.kind, ab, reduced);
+      Sound.play("skillSmall");
+    }
   }
 }
 function cardByUid(S, uid) {
@@ -971,15 +975,55 @@ function cutIn(card, kind, mine) {
   clearTimeout(el._t);
   el._t = setTimeout(() => { el.classList.remove("on"); setTimeout(() => (el.hidden = true), 300); }, 1000);
 }
-function skillStrip(card, mine) {
-  const el = document.createElement("div");
-  el.className = "skillstrip" + (mine ? " mine" : " theirs");
+// a resolved ability (Dear Days 2 feel, our own look): a framed band slides in from its owner's side with the card picture,
+// a kind badge (AUTO / ACT / ORDER), the card name and the ability text; one at a time (a short queue), ~1.7 s each
+// the card's own printed line for one of its abilities: the k-th "[AUTO]" / "[ACT]"… line of its text, where k counts
+// abilities of the same kind on the card (granted ones and split halves are skipped); null when the lines don't line up
+function printedLine(card, ab) {
+  const text = String(card.text || "");
+  if (!text || !ab || ab.granted || ab.part) return null;
+  const tag = ab.kind === "BLITZ" ? "ORDER" : ab.kind;
+  const own = (card.abilities || []).filter((a) => !a.granted && !a.part && (a.kind === "BLITZ" ? "ORDER" : a.kind) === tag);
+  const k = own.indexOf(ab);
+  const lines = text.split(/\n+/).map((l) => l.trim()).filter((l) => new RegExp("\\[" + tag + "\\]", "i").test(l.slice(0, 60)));
+  return k >= 0 && lines.length === own.length ? lines[k] : null;
+}
+const SB = { q: [], busy: false };
+function skillBanner(card, mine, kind, ab, reduced) {
+  if (SB.q.length >= 3) SB.q.shift(); // a burst of abilities: keep the latest few
+  SB.q.push({ card, mine, kind, ab, reduced });
+  if (!SB.busy) nextSkillBanner();
+}
+function nextSkillBanner() {
+  const it = SB.q.shift();
+  if (!it) { SB.busy = false; return; }
+  SB.busy = true;
+  const { card, mine, kind, ab, reduced } = it;
   const src = Pics.url(card);
-  el.innerHTML = `<span class="ssp"${src ? ` style="background-image:url('${esc(src.replace(/'/g, "%27"))}')"` : ""}></span><span class="sst"><small>SKILL</small><b>${esc(card.name)}</b></span>`;
+  let txt = "";
+  try { txt = ab ? printedLine(card, ab) || describeAbility(ab) : ""; } catch { txt = ""; }
+  txt = txt.replace(/^\[(AUTO|ACT|CONT|ORDER|BLITZ)\]\s*/i, "");
+  const el = document.createElement("div");
+  el.className = "skb" + (mine ? " mine" : " theirs") + " k-" + String(kind).toLowerCase();
+  el.setAttribute("aria-hidden", "true");
+  const label = kind === "ORDER" || kind === "BLITZ" ? "ORDER" : kind;
+  el.innerHTML = `<div class="skb-band"><i class="skb-shine"></i></div>
+    <div class="skb-art">${src ? `<img src="${esc(src)}" alt="">` : `<span>${esc(card.name)}</span>`}<i class="skb-glint"></i></div>
+    <div class="skb-body"><div class="skb-head"><span class="skb-kind">${esc(label)}</span><span class="skb-who">${mine ? "YOUR SKILL" : "OPPONENT'S SKILL"}</span></div>
+    <b class="skb-name">${esc(card.name)}</b>${txt ? `<p class="skb-text">${esc(txt)}</p>` : ""}</div>`;
   document.body.appendChild(el);
-  void el.offsetWidth;
-  el.classList.add("on");
-  setTimeout(() => { el.classList.remove("on"); setTimeout(() => el.remove(), 300); }, 900);
+  const T = reduced ? 1200 : 1700;
+  const done = () => { el.remove(); setTimeout(nextSkillBanner, 60); };
+  if (reduced || !el.animate) { el.classList.add("on"); setTimeout(done, T); return; }
+  const d = mine ? -1 : 1, k = (f) => f.map((x) => ({ easing: "cubic-bezier(.2,.85,.25,1)", ...x }));
+  const q = (c) => el.querySelector(c);
+  el.animate(k([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.86 }, { opacity: 0 }]), { duration: T, fill: "both" });
+  q(".skb-band").animate(k([{ transform: `translateX(${d * 110}%) skewX(-14deg)` }, { transform: "translateX(0) skewX(-14deg)", offset: 0.16 }, { transform: "translateX(0) skewX(-14deg)", offset: 0.84 }, { transform: `translateX(${-d * 40}%) skewX(-14deg) scaleY(.1)` }]), { duration: T, fill: "both" });
+  q(".skb-shine").animate([{ transform: "translateX(-120%) skewX(-20deg)" }, { transform: "translateX(-120%) skewX(-20deg)", offset: 0.18 }, { transform: "translateX(420%) skewX(-20deg)", offset: 0.5 }, { transform: "translateX(420%) skewX(-20deg)" }], { duration: T, fill: "both" });
+  q(".skb-art").animate(k([{ transform: `translateX(${d * 60}vw) rotate(${-d * 12}deg) scale(1.3)`, opacity: 0 }, { transform: `rotate(${-d * 4}deg) scale(1.04)`, opacity: 1, offset: 0.18 }, { transform: `rotate(${-d * 4}deg) scale(1)`, opacity: 1, offset: 0.84 }, { transform: `rotate(${-d * 4}deg) scale(.9)`, opacity: 0 }]), { duration: T, fill: "both" });
+  q(".skb-glint").animate([{ transform: "translateX(-150%) rotate(25deg)" }, { transform: "translateX(-150%) rotate(25deg)", offset: 0.2 }, { transform: "translateX(250%) rotate(25deg)", offset: 0.45 }, { transform: "translateX(250%) rotate(25deg)" }], { duration: T, fill: "both" });
+  q(".skb-body").animate(k([{ transform: `translateX(${d * 50}px)`, opacity: 0 }, { transform: `translateX(${d * 50}px)`, opacity: 0, offset: 0.12 }, { transform: "none", opacity: 1, offset: 0.26 }, { transform: "none", opacity: 1 }]), { duration: T, fill: "both" });
+  setTimeout(done, T + 20);
 }
 // call: a translucent preview of the picked hand card on the circle under the pointer
 document.addEventListener("mouseover", (e) => {

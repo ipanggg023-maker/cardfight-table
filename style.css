@@ -1089,3 +1089,40 @@ body.game .center .gc { height: calc(var(--gap) * 0.98); width: calc(var(--gap) 
 body.game .center .gc { background: url(assets/mat/gc.png) center / contain no-repeat; } /* always drawn (the old .skin-mat rule hid it) */
 body.game .center > #mid { grid-column: 1; } body.game .center > #gc { grid-column: 2; } body.game .center > #def { grid-column: 3; }
 body.game .center .gc { height: calc(var(--gap) * 1.12); width: calc(var(--gap) * 1.6); }
+
+/* ---------- v11 skill banner (2026-11-29, our own look in the Dear Days 2 spirit): every resolved ability ----------
+   A skewed band across the screen from its owner's side, the card picture tilted in a gold frame with a glint, a kind badge,
+   the card name and the ability text. Yours in the lower half from the left, the opponent's in the upper half from the right. */
+.skb { position: fixed; left: 0; right: 0; z-index: 58; pointer-events: none; display: flex; align-items: center; gap: clamp(12px, 2vw, 28px);
+  height: clamp(120px, 20vh, 190px); padding: 0 max(18px, 12vw); }
+.skb.mine { top: 54%; }
+.skb.theirs { top: 14%; flex-direction: row-reverse; text-align: right; }
+.skb-band { position: absolute; inset: 10% -8%; overflow: hidden; transform: skewX(-14deg);
+  background: linear-gradient(90deg, #04101fef 0%, #0b2446f2 30%, #123a6bf2 60%, #04101fe6 100%);
+  border-block: 2px solid #f2b94b; box-shadow: 0 0 0 1px #000, 0 10px 40px #000c, inset 0 0 40px #5fd0ff33; }
+.skb-band::before, .skb-band::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, #fff8, transparent); }
+.skb-band::before { top: 7px; } .skb-band::after { bottom: 7px; }
+.skb.theirs .skb-band { background: linear-gradient(270deg, #1a0409ef 0%, #3d0b18f2 30%, #6b1225f2 60%, #1a0409e6 100%); border-color: #ff5f6d; box-shadow: 0 0 0 1px #000, 0 10px 40px #000c, inset 0 0 40px #ff5f6d33; }
+.skb-shine { position: absolute; top: -20%; bottom: -20%; left: 0; width: 22%; background: linear-gradient(90deg, transparent, #ffffff55, transparent); }
+.skb-art { position: relative; flex: none; height: 118%; aspect-ratio: 0.716; border-radius: 8px; overflow: hidden; background: #24426d;
+  border: 3px solid #f2b94b; box-shadow: 0 0 0 2px #000, 0 0 26px #f2b94baa, 0 14px 30px #000c; }
+.skb.theirs .skb-art { border-color: #ff5f6d; box-shadow: 0 0 0 2px #000, 0 0 26px #ff5f6daa, 0 14px 30px #000c; }
+.skb-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.skb-art span { display: grid; place-items: center; height: 100%; padding: 6px; font: 700 .8rem var(--display); color: #fff; text-align: center; }
+.skb-glint { position: absolute; top: -30%; bottom: -30%; left: 0; width: 30%; background: linear-gradient(90deg, transparent, #fff9, transparent); mix-blend-mode: overlay; }
+.skb-body { position: relative; display: grid; gap: 4px; min-width: 0; max-width: min(640px, 60vw); }
+.skb-head { display: flex; gap: 8px; align-items: center; }
+.skb.theirs .skb-head { justify-content: flex-end; }
+.skb-kind { font: 800 .72rem var(--display); letter-spacing: .18em; padding: 3px 10px; border-radius: 4px; color: #06101e;
+  background: linear-gradient(180deg, #ffe08a, #f2b94b); box-shadow: 0 0 12px #f2b94b88; }
+.k-act .skb-kind { background: linear-gradient(180deg, #a8ffcf, #46c98a); box-shadow: 0 0 12px #46c98a88; }
+.k-order .skb-kind, .k-blitz .skb-kind { background: linear-gradient(180deg, #e2cfff, #a983ff); box-shadow: 0 0 12px #a983ff88; }
+.skb-who { font: 700 .68rem var(--display); letter-spacing: .32em; color: #f2b94b; }
+.skb.theirs .skb-who { color: #ff8a95; }
+.skb-name { font: 800 clamp(1.1rem, 2.8vh, 1.9rem) var(--display); color: #fff; letter-spacing: .02em; line-height: 1.1;
+  text-shadow: 0 2px 0 #000, 0 0 18px #5fd0ff88; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skb.theirs .skb-name { text-shadow: 0 2px 0 #000, 0 0 18px #ff5f6d88; }
+.skb-text { margin: 0; font: 500 clamp(.72rem, 1.6vh, .9rem)/1.35 var(--body, system-ui); color: #dbe6f5;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.skb.on { opacity: 1; }
+@media (orientation: landscape) and (max-height: 600px) { .skb { height: 26vh; padding: 0 6vw; } .skb.mine { top: 50%; } .skb.theirs { top: 10%; } .skb-text { -webkit-line-clamp: 2; } }

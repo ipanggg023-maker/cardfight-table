@@ -831,7 +831,7 @@ const Game = (() => {
     log(`✦ ${card.name}: ${describeAbility(ab)}`);
     // the big skills get a cutscene of their own (the screen shows S.resolving.special during the "skill" beat)
     const special = ab.once === "divine" ? "DIVINE SKILL" : ab.once === "unique" ? "UNIQUE SKILL" : card.regalis ? "REGALIS PIECE" : "";
-    S.resolving = { pi, uid: card.uid, kind: ab.kind, n: ((S.resolving && S.resolving.n) || 0) + 1, ...(special ? { special } : {}) }; // the screen plays a cut-in when n changes
+    S.resolving = { pi, uid: card.uid, kind: ab.kind, i, n: ((S.resolving && S.resolving.n) || 0) + 1, ...(special ? { special } : {}) }; // the screen plays a cut-in when n changes
     if (special) await beat("skill");
     depth++; // abilities triggered while this resolves wait for the next check timing
     try {
