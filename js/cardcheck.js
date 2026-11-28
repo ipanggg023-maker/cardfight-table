@@ -11,7 +11,7 @@ const CardCheck = (() => {
     manual: { icon: "✋", label: "Uses Manual" },
     gaps: { icon: "⚠", label: "Needs work" },
     none: { icon: "◻", label: "No blocks yet" },
-    vanilla: { icon: "·", label: "No abilities" },
+    vanilla: { icon: "✅", label: "No abilities (nothing to do)" },
   };
   // Patterns in card text that no block can do yet (from docs/abilities/catalogue.md). Remove a row when its block exists.
   // Covered since Ability Language v2 step 1–3: for each, if you did, choose one of the following, top/bottom of deck,
@@ -19,7 +19,7 @@ const CardCheck = (() => {
   const GAPS = [
     [/grade \+\d|is (also )?regarded as/, "grade change / regarded as"],
     [/deal \d+ damage|into (your|their|your opponent's) damage zone/, "deal damage"],
-    [/heart card|heart with/, "heart conditions"],
+    [/^(?!.*original \[power\]).*(heart card|heart with)/, "heart conditions"],
   ];
   const lower = (s) => String(s || "").toLowerCase().replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
   // "[AUTO]…draw a card. [CONT](RC):…" on one line → two abilities (same rule as the reader; never inside quotes)
@@ -55,6 +55,11 @@ const CardCheck = (() => {
     if (/^this card cannot be ridden\.?$/.test(l)) return c.cantBeRidden ? { ok: "Can't be ridden" } : { warn: "Paste the text again to set “cannot be ridden”" };
     if (/^this card can only be ridden from /.test(l)) return c.rideFrom ? { ok: "Ride only from (field)" } : { warn: "Paste the text again to set “can only be ridden from”" };
     if (/^sentinel\b/.test(l)) return c.sentinel ? { ok: "Sentinel box" } : { warn: "Tick “Sentinel”" };
+    if (/normal ride of this card from a grade 3 card with an aichi icon/.test(l)) return c.personaFromAichi ? { ok: "“Persona Ride from an Aichi grade 3” box" } : { warn: "Tick “Persona Ride from an Aichi grade 3”" };
+    if (/this card'?s \[auto\] ability can be resolved even if you have resolved a regalis piece ability/.test(l)) return c.regalisAgain ? { ok: "Regalis exception (card rule)" } : { warn: "Re-read the card text (Regalis exception)" };
+    if (/this card cannot be chosen or moved to other zones by any player'?s card abilities/.test(l)) return c.bindLocked ? { ok: "Can't be moved from the bind zone (card rule)" } : { warn: "Re-read the card text (bind zone rule)" };
+    if (/^this card cannot be bound other than for the cost of your <[^>]+> ability/.test(l)) return { ok: "only its own deck's costs bind it (nothing to do)" };
+    if (/while this card is revealed by an? [^,]+ card'?s ability, this card is regarded as an? /.test(l)) return c.alsoClan ? { ok: "Also counts as " + c.alsoClan.join(", ") + " (card rule)" } : { warn: "Re-read the card text (regarded as)" };
     if (/normal ride of this card from a grade 3 card with a kai icon/.test(l)) return c.personaFromKai ? { ok: "“Persona Ride from a Kai grade 3” box" } : { warn: "Tick “Persona Ride from a Kai grade 3”" };
     if (/^persona ride/.test(l)) return c.persona ? { ok: "Persona Ride box" } : { warn: "Tick “Persona Ride”" };
     if (/^regalis piece/.test(l)) return c.regalis ? { ok: "Regalis box" } : { warn: "Tick “Regalis Piece”" };
@@ -73,6 +78,7 @@ const CardCheck = (() => {
     if (/this card cannot be called/.test(l)) return c.cantBeCalled ? { ok: "Can't be called box" } : { warn: "Tick “Can't be called”" };
     return null;
   }
+  const energyGen = (c) => /put this card into the crest zone/i.test(c.text || "") && /up to ten energy/i.test(c.text || "");
   const kindOf = (l, c) => {
     l = l.replace(/^([^\[・•\n]{2,40}?)\s*[-–－]\s*(?=\[(auto|act|cont)\])/i, ""); // "magia-[auto]…": the label isn't part of the kind
     const m = l.match(/^\[(auto|act|cont)\]/);
@@ -84,15 +90,22 @@ const CardCheck = (() => {
   // numbers in the text vs numbers in the blocks
   const nums = (l, re) => [...l.matchAll(re)].map((m) => +m[1]);
   const sum = (a) => a.reduce((x, y) => x + y, 0);
-  const costTotal = (ab, type) => sum((ab.costs || []).filter((r) => r.type === type).map((r) => +r.n || 1));
+  const flatCosts = (list) => (list || []).flatMap((r) => (r.type === "oneOf" ? (r.options || []).flatMap(flatCosts) : [r]));
+  const costTotal = (ab, type, l = "") => {
+    const rows = flatCosts([...(ab.costs || []), ...(ab.effects || []).filter((e) => e.type === "payCost").flatMap((e) => e.costs || [])]);
+    let n = sum(rows.filter((r) => r.type === type).map((r) => +r.n || 1));
+    if (ab.costIf && ab.costIf.reduce && ab.costIf.reduce.type === type && /reduced by \[(counter|soul|energy)-?blast \d+\]/.test(l)) n += +ab.costIf.reduce.n || 1; // "this cost is reduced by [Counter-Blast 1]"
+    if (type === "SB") n += sum((ab.effects || []).filter((e) => e.type === "rideAltSB").map((e) => +e.n || 1)); // "ride with [Soul-Blast 1] instead"
+    return n;
+  };
   function compare(full, ab) {
     // numbers inside a quoted ability ("gets "[AUTO]…"") belong to the given ability, a block of its own
     const l = full.replace(/"\[(auto|act|cont)\][^"]*"/gi, "");
     const notes = [];
     const want = (label, textN, blockN) => { if (textN !== blockN) notes.push(`${label}: text ${textN}, blocks ${blockN}`); };
-    want("Counter-Blast", sum(nums(l, /counter-?blast\s*\(?(\d+)/g)), costTotal(ab, "CB"));
-    want("Soul-Blast", sum(nums(l, /soul-?blast\s*\(?(\d+)/g)), costTotal(ab, "SB"));
-    want("Energy-Blast", sum(nums(l, /energy-?blast\s*\(?(\d+)/g)), costTotal(ab, "EB"));
+    want("Counter-Blast", sum(nums(l, /counter-?blast\s*\(?(\d+)/g)), costTotal(ab, "CB", l));
+    want("Soul-Blast", sum(nums(l, /soul-?blast\s*\(?(\d+)/g)), costTotal(ab, "SB", l));
+    want("Energy-Blast", sum(nums(l, /energy-?blast\s*\(?(\d+)/g)), costTotal(ab, "EB", l));
     const eff = (type, key = "amount") => (ab.effects || []).filter((r) => r.type === type).map((r) => +r[key] || 0);
     for (const p of nums(l, /\[power\]\s*\+\s*(\d+)/g)) if (!eff("power").includes(p)) notes.push(`Power +${p} in the text, not in the blocks`);
     for (const p of nums(l, /\[critical\]\s*\+\s*(\d+)/g)) if (!eff("crit").includes(p)) notes.push(`Critical +${p} in the text, not in the blocks`);
@@ -133,6 +146,7 @@ const CardCheck = (() => {
       if (rawBody !== raw.trim() && /^[A-Z][A-Za-z!'‐-]{2,20}( \d+)?\.?$/.test(rawBody) && !/^(Sentinel|Lord|Forerunner|Resist|Harmony|Boost|Intercept)$/i.test(rawBody)) {
         items.push({ text: raw, kind: null, ab: null, state: "note", notes: [`keyword “${rawBody}”: its effect is in the other lines`] }); continue;
       }
+      if (energyGen(c)) { items.push({ text: raw, kind: null, ab: null, state: "flag", notes: ["Energy Generator (built into the game)"] }); continue; }
       const f = flagLine(l, c) || (body !== l ? flagLine(body, c) : null);
       if (f) { items.push({ text: raw, kind: null, ab: null, state: f.note ? "note" : f.ok ? "flag" : "warn", notes: [f.ok || f.warn || f.note] }); continue; }
       const kind = kindOf(l, c);
@@ -149,7 +163,8 @@ const CardCheck = (() => {
       // blocks marked "part" right after it belong to the same text line (effects written before a mid-sentence cost)
       const parts = [];
       for (let k = i + 1; k < abs.length && abs[k].part; k++) { parts.push(abs[k]); used.add(k); next = k + 1; }
-      const ab = parts.length ? { ...abs[i], costs: [...(abs[i].costs || []), ...parts.flatMap((x) => x.costs || [])], effects: [...(abs[i].effects || []), ...parts.flatMap((x) => x.effects || [])] } : abs[i];
+      if (/it gets all of the following/.test(l)) { const nb = (l.match(/・\s*\[(auto|act|cont)\]/g) || []).length; for (let k = i + 1; k < abs.length && parts.length < nb; k++) if (!used.has(k) && !abs[k].granted) { parts.push(abs[k]); used.add(k); next = k + 1; } }
+      const ab = parts.length ? { ...abs[i], once: abs[i].once || (parts.find((x) => x.once) || {}).once || "", costs: [...(abs[i].costs || []), ...parts.flatMap((x) => x.costs || [])], effects: [...(abs[i].effects || []), ...parts.flatMap((x) => x.effects || [])] } : abs[i];
       const notes = compare(l, ab);
       const manual = usesManual(ab);
       if (!manual) notes.push(...gapsIn(l).map((g) => "Needs a block the game doesn't have yet: " + g));

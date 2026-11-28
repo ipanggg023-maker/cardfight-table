@@ -1070,6 +1070,7 @@ const Game = (() => {
     const side = sideOf(pi, e.from), q = P(side), env = { pi, ctx };
     if (e.from === "self") return ctx.card ? [ctx.card] : [];
     if (e.fromPaid) { const z = q[ZONE_OF[e.from] || e.from] || []; return ((ctx.paid) || []).filter((c) => z.includes(c) && match(c, e.filter, env)); }
+    if (e.eventCards) { const z = q[ZONE_OF[e.from] || e.from] || []; return (ctx.eventCards || []).filter((c) => z.includes(c) && match(c, e.filter, env)); } // "one of the discarded cards" (all of them)
     if (e.eventCard) { const z = q[ZONE_OF[e.from] || e.from] || []; return ctx.subject && z.includes(ctx.subject) && match(ctx.subject, e.filter, env) ? [ctx.subject] : []; } // "one of the discarded cards": the card the timing is about
     if (e.fromLast && FIELD_FROM[e.from]) {
       const keys = { rc: rcOf(side), units: unitsOf(side), front: frontOf(side).filter((k) => k !== "vc"), back: BACK, column: rcOf(side).filter((k) => ctx.key && k !== ctx.key && COL[k] && COL[k] === COL[ctx.key]) }[FIELD_FROM[e.from]];
@@ -1213,6 +1214,8 @@ const Game = (() => {
       if (e.to === "drop" && (e.from === "hand" || e.from === "oppHand")) discarded(side, c);
     }
     if (!picked.length) log(`Move: no card (${zn(e.from)} → ${zn(e.to)})`);
+    // "When three or more of your cards are discarded from deck at the same time by your vanguard's ability"
+    if (picked.length && e.to === "drop" && /^(opp)?deck(top)?$/i.test(String(e.from || ""))) collectAll(side, "deckDiscarded", { n: picked.length, eventCards: picked.slice(), byPi: pi, byKey: ctx.key, subject: picked[0] });
     return { count: picked.length, cards: picked };
   }
   // units chosen by an effect also fire "when this unit is chosen by the ability of …" (event chosenBy)
