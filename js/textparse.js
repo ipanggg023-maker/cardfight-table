@@ -493,6 +493,7 @@ const TextParse = (() => {
     [/when your (?:vanguard|unit) (?:\[legion\]|legions)|when this unit (?:\[legion\]|legions)/i, "legion", "VC"],
     [/when this unit becomes in harmony|when this unit is put in harmony/i, "harmonized", "RC"],
     [/when this hollowed unit is retired(?: from \(rc\))?/i, "retired", "RC", { conds: [{ type: "wasHollowed" }] }],
+    [/when (\w+) or more of your cards are discarded from (?:the |your )?deck at the same time by your vanguard'?s ability/i, "deckDiscarded", null, { minGroup: 1, byVCPlain: true }],
     [/when this card is discarded from hand while riding from the ride deck during your turn/i, "discarded", "hand", { rideCost: true, conds: [{ type: "myTurn" }] }],
     [/when this card is discarded from hand while riding from the ride deck/i, "discarded", "hand", { rideCost: true }],
     [/when this unit is placed on \(vc\) by the <([^>]+)> ability/i, "placedVC", "VC", { kwGroup: 1 }],
@@ -612,6 +613,8 @@ const TextParse = (() => {
       if (extra.byCard && m[extra.byCard]) ab.whenByCard = filt(m[extra.byCard]) || {};
       if (extra.byAny) ab.whenByCard = {}; // "[Stand] by a card's ability": not the stand phase
       if (extra.rideCost) ab.whenRideCost = true;
+      if (extra.minGroup && m[extra.minGroup]) ab.whenMin = toNum(m[extra.minGroup]);
+      if (extra.byVCPlain) ab.whenByVC = true;
       if (extra.markerGroup && m[extra.markerGroup]) ab.conds.push({ type: "markers", name: m[extra.markerGroup].toLowerCase(), where: "self", op: "ge", n: 1 });
       if (extra.kwGroup && m[extra.kwGroup]) ab.conds.push({ type: "vcPlacedByKw", kw: m[extra.kwGroup] });
       if (extra.rodeFromGroup && m[extra.rodeFromGroup]) ab.conds.push({ type: "rodeFrom", filter: filt(m[extra.rodeFromGroup].replace(/^an? /i, "")) || {} });
@@ -1336,7 +1339,7 @@ const TextParse = (() => {
     if (ctx.pick && /^(reveal it,? and )?(put (it|them) into (your |the )?(hand|soul|drop)|call (it|them) to( an open| separate open| separate| open| an?)? \(rc\)|put (it|them) on the (top|bottom) of (your|the) deck|bind (it|them)|put (it|them) into (your |the )?damage zone|put (it|them) into (your |the )?order zone)/i.test(t)) {
       const P = ctx.pick; ctx.pick = null;
       const to = /order zone/i.test(t) ? "orderZone" : /hand/i.test(t) ? "hand" : /\(rc\)/i.test(t) ? "RC" : /soul/i.test(t) ? "soul" : /bottom/i.test(t) ? "deckBottom" : /top/i.test(t) ? "deckTop" : /bind/i.test(t) ? "bind" : /damage/i.test(t) ? "damageUp" : "drop";
-      return [{ type: "move", from: P.from, to, n: P.n, upTo: P.upTo, filter: P.filter, ...(P.fromLast ? { fromLast: true } : {}), ...(P.eventCard ? { eventCard: true } : {}) }];
+      return [{ type: "move", from: P.from, to, n: P.n, upTo: P.upTo, filter: P.filter, ...(P.fromLast ? { fromLast: true } : {}), ...(P.eventCard ? { eventCard: true } : {}), ...(P.eventCards ? { eventCards: true } : {}) }];
     }
     if (ctx.pick && /^(?:put (it|them) (?:into|in) (?:your |the )?order zone|call (it|them) to \(gc\)( as \[rest\])?)$/i.test(t)) { const P = ctx.pick; ctx.pick = null; return [{ type: "move", from: P.from, to: /\(gc\)/i.test(t) ? "GC" : "orderZone", n: P.n, upTo: P.upTo, filter: P.filter, ...(P.fromLast ? { fromLast: true } : {}) }]; }
     if (ctx.look && /^(?:put (it|them) (?:into|in) (?:your |the )?order zone|call (it|them) to \(gc\))$/i.test(t)) { const L = ctx.look; const e = { type: "move", from: "deckTop", look: L.n, ...(L.count ? { lookCount: L.count } : {}), n: L.pick || 1, upTo: L.upTo !== false, to: /\(gc\)/i.test(t) ? "GC" : "orderZone", filter: L.filter, rest: "shuffle" }; ctx.lookMove = e; return [e]; }
@@ -1386,7 +1389,14 @@ const TextParse = (() => {
     if (/^when your opponent'?s drive check would next reveal a <critical>$/i.test(t)) { ctx.nullify = true; return []; }
     if (ctx.nullify && /^choose one of those trigger effects$/i.test(t)) return [];
     if (ctx.nullify && /^nullify it$/i.test(t)) { ctx.nullify = false; return [{ type: "nullifyCrit" }]; }
+    if (/^choose a card from among the discarded cards$/i.test(t)) { ctx.pick = { from: "drop", n: 1, upTo: true, eventCards: true }; return []; }
+    if (ctx.pick && ctx.pick.eventCards && /^put it on the bottom of (?:the|your) deck$/i.test(t)) { ctx.pick = null; return [{ type: "move", from: "drop", eventCards: true, to: "deckBottom", n: 1, upTo: true }]; }
     if ((m = t.match(/^nullifygive "([^"]+)"$/i))) return [{ type: "nullifyGive", filter: { name: m[1] } }];
+    if ((m = t.match(/^bindtier "([^"]+)" (\d+) (\d+) (\d+)$/i))) { // +A to the front row with 1+ such cards in the bind zone, +B instead with N+
+      const f = { clan: m[1] }, n = +m[3];
+      return [{ type: "power", amount: +m[2], dur: "turn", target: "allFront", ifCond: { type: "all", of: [{ type: "count", what: "myBind", op: "ge", n: 1, filter: f }, { type: "count", what: "myBind", op: "lt", n, filter: f }] } },
+        { type: "power", amount: +m[4], dur: "turn", target: "allFront", ifCond: { type: "count", what: "myBind", op: "ge", n, filter: f } }];
+    }
     if ((m = t.match(rx(`^reveal up to one of the top ${N} cards of your deck$`)))) return [{ type: "revealLook", look: toNum(m[1]) }];
     if (/^shuffle (?:the|your) deck$/i.test(t) && ctx.revealedLook) return [{ type: "shuffleDeck" }];
     if ((m = t.match(/^choose an? ([A-Z][\w ]*?) from your order zone with a different card name from cards put into soul from the order zone this turn$/))) { ctx.pick = { from: "orderZone", n: 1, upTo: false, filter: { clan: m[1], notOzSouled: true } }; return []; }
@@ -1488,6 +1498,13 @@ const TextParse = (() => {
     raw = String(raw).replace(/, or up to one "/gi, ' or up to one "'); // "… from this card, or up to one "X" from among them": one choice
     // a looked-at card goes to (RC) or hand by what it is: the step reads as "… put it into hand" + toIf
     let toIf = null, restDOB = false;
+    // "Search your deck or drop for up to a total of two grade 3 or 4 unit cards with different card names and reveal them,
+    //  call all revealed grade 3 cards to (RC), and put all revealed grade 4 cards into hand": one search, each card goes by its grade
+    raw = String(raw).replace(/search your deck or drop for up to a total of (\w+) grade (\d) or (\d) unit cards(?: with different card names)? and reveal them, call all revealed grade (\d) cards to \(RC\), and put all revealed grade (\d) cards into (?:your )?hand/i,
+      (x, n, a, b, toRC) => { toIf = { filter: { gmin: +toRC, gmax: +toRC }, to: "RC" }; return `search your deck or drop for up to ${n} grade ${Math.min(+a, +b)} or greater unit cards, reveal them and put them into hand`; });
+    // 'You get "If your bind zone has one or more X cards, all of your front row units get [Power]+5000. If it has three or more X cards, they get [Power]+10000 instead of +5000." until end of turn.'
+    raw = String(raw).replace(/you get "if your bind zone has one or more ([\w ]+?) cards, all of your front row units get \[power\]\s*\+\s*(\d+)\. if it has (\w+) or more \1 cards, they get \[power\]\s*\+\s*(\d+) instead of \+\s*\2\.?" until end of turn\.?/i,
+      (x, kind, a, n, b) => `bindtier "${kind}" ${a} ${toNum(n)} ${b}.`);
     raw = String(raw)
       .replace(/choose and reveal (up to one .+? from among them), call it to \(RC\) if it is a unit card, and put it into hand if it is a normal order/i, (x, what) => { toIf = { filter: { ctype: "anyunit" }, to: "RC" }; return `choose ${what}, reveal it and put it into hand`; })
       .replace(/reveal it, put it into hand if it is a card with "([^"]+)" in its card name, and call it to \(RC\) if it is not/i, (x, nm) => { toIf = { filter: { nameNot: nm }, to: "RC" }; return "reveal it and put it into hand"; })
@@ -1822,7 +1839,8 @@ const TextParse = (() => {
     if (plantInstead) ab.effects.forEach((e) => { if (e.type === "token") e.toPlant = true; });
     if (costIf) ab.costIf = costIf;
     const lookStep = [...ab.effects].reverse().find((e) => e.type === "move" && e.look);
-    if (lookStep && toIf) lookStep.toIf = toIf;
+    const searchStep = !lookStep && [...ab.effects].reverse().find((e) => e.type === "move" && /deck/.test(String(e.from || "")) && e.to === "hand");
+    if ((lookStep || searchStep) && toIf) (lookStep || searchStep).toIf = toIf;
     if (lookStep && restDOB) lookStep.rest = "dropOrBottom";
     if (revealOpts) {
       const at = ab.effects.findIndex((e) => e.type === "revealLook");
@@ -1952,6 +1970,8 @@ const TextParse = (() => {
     const abs = rest ? abilities(rest, isOrder) : [];
     // a blitz order / ticket: its text is played while guarding (the stat line said so; the ability text doesn't)
     if (s.blitz || /blitz/i.test(hint.type || "")) abs.forEach((a) => { if (a.kind === "ORDER") a.kind = "BLITZ"; });
+    // a crest's abilities work from the crest zone (they have no zone of their own in the text)
+    if (s.type === "crest" || /crest/i.test(hint.type || "")) abs.forEach((a) => { if (!a.zone || a.zone === "VC") a.zone = "crest"; });
     delete s.blitz;
     return { ...s, abilities: abs };
   }
