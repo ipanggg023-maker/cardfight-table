@@ -760,32 +760,35 @@ function renderAura(S, v, usable) {
   ui.usable = usable;
   const P = $("#me") && $("#me")._parts;
   if (P) {
-    for (const [k, el] of Object.entries(P.slots)) el.classList.toggle("aura", usable.has(`slot:${k}`));
+    const ask = ui.abAsk ? ui.abAsk.key : ""; // the card whose choices are in the question bar
+    for (const [k, el] of Object.entries(P.slots)) { el.classList.toggle("aura", usable.has(`slot:${k}`)); el.classList.toggle("asking", ask === `slot:${k}`); }
+    P.drop.classList.toggle("asking", ask === "zone:drop");
+    P.order.querySelectorAll("[data-uid]").forEach((el) => el.classList.toggle("asking", ask === `uid:${el.dataset.uid}`));
     P.drop.classList.toggle("aura", usable.has("zone:drop"));
     const sb = P.slots.vc && P.slots.vc.querySelector(".soulb"); if (sb) sb.classList.toggle("aura", usable.has("zone:soul"));
     P.order.querySelectorAll("[data-uid]").forEach((el) => el.classList.toggle("aura", usable.has(`uid:${el.dataset.uid}`)));
   }
   if (!usable.size) closeAbMenu();
 }
-function closeAbMenu() { const m = $("#abmenu"); if (m) m.hidden = true; }
-// the small menu at a glowing card: its usable abilities, plus what a click would normally do
-function openAbMenu(anchor, entries) {
-  let m = $("#abmenu");
-  if (!m) { m = document.createElement("div"); m.id = "abmenu"; m.className = "domenu abmenu"; document.body.appendChild(m); }
-  m._entries = entries;
-  m.innerHTML = entries.map((e, i) => `<button class="${e.main ? "go" : ""}" data-ab="${i}">${esc(e.label)}</button>`).join("") + `<button class="ghost" data-ab="x">Cancel</button>`;
-  m.hidden = false;
-  const r = anchor.getBoundingClientRect(), w = Math.min(320, innerWidth - 16);
-  m.style.width = w + "px";
-  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
-  const h = m.getBoundingClientRect().height;
-  m.style.top = (r.top - h - 8 > 8 ? r.top - h - 8 : Math.min(innerHeight - h - 8, r.bottom + 8)) + "px";
+// No box over the cards (the user, 2026-11-28: no panels while playing). A glowing card with one thing to do uses it at once;
+// with more (two abilities, or an ability and attack / call) the choices are buttons in the question bar at the top.
+// "[ACT](VC)[1/Turn]: draw 1." → "Draw 1" (the card is highlighted, so its name and header are left out)
+const abLabel = (t) => {
+  let s2 = String(t || "").replace(/^[^:\[]*: (?=\[)/, "").replace(/^(\[[^\]]*\]|\([^)]*\))*\s*:?\s*/, "").replace(/\.$/, "");
+  s2 = s2.charAt(0).toUpperCase() + s2.slice(1);
+  return s2.length > 70 ? s2.slice(0, 68) + "…" : s2;
+};
+function closeAbMenu() { if (ui.abAsk) { ui.abAsk = null; render(); } }
+function openAbMenu(anchor, entries, key) {
+  if (entries.length === 1) { entries[0].run(); return; }
+  ui.abAsk = { key, entries };
+  render();
 }
 document.addEventListener("click", (e) => {
   const t = e.target;
-  const mb = t.closest && t.closest("#abmenu [data-ab]");
-  if (mb) { const m = $("#abmenu"), en = m._entries; closeAbMenu(); if (mb.dataset.ab !== "x") en[+mb.dataset.ab].run(); e.stopPropagation(); return; }
-  if (t.closest && !t.closest("#abmenu")) closeAbMenu();
+  const mb = t.closest && t.closest("#pickbar [data-abask]");
+  if (mb) { const en = ui.abAsk ? ui.abAsk.entries : []; const i = mb.dataset.abask; closeAbMenu(); if (i !== "x" && en[+i]) en[+i].run(); e.stopPropagation(); return; }
+  if (ui.abAsk && t.closest && !t.closest("#pickbar")) closeAbMenu();
   const S = Game.state(), v = S && view();
   if (!S || !ui.usable || !ui.usable.size || ui.attacker || ui.mode || choiceMode(S, v)) return;
   // which glowing thing was clicked
@@ -798,7 +801,7 @@ document.addEventListener("click", (e) => {
   else if (soul) { key = "zone:soul"; anchor = soul; normal = { label: "Look at the soul", run: () => showZone(soul.dataset.zone) }; }
   if (!key || !ui.usable.has(key)) return;
   e.stopPropagation(); e.preventDefault();
-  openAbMenu(anchor, [...ui.usable.get(key).map((x) => ({ ...x, main: true })), ...(normal ? [normal] : [])]);
+  openAbMenu(anchor, [...ui.usable.get(key).map((x) => ({ ...x, main: true })), ...(normal ? [normal] : [])], key);
 }, true);
 
 // ---------- moments: the opponent's draw, key ride cut-in, SKILL strip ----------
@@ -1167,6 +1170,12 @@ function renderPickBar(S, v) {
   document.body.classList.toggle("field-pick", mode === "units");
   document.body.classList.toggle("hand-pick", mode === "hand");
   if (!row) { row = document.createElement("div"); row.id = "cardrow"; row.className = "cardrow"; row.hidden = true; document.body.appendChild(row); }
+  if (!mode && ui.abAsk && ui.abAsk.entries.length) { // a glowing card with several things to do: pick one here
+    if (!bar) { bar = document.createElement("div"); bar.id = "pickbar"; bar.className = "pickbar"; document.body.appendChild(bar); }
+    bar.hidden = false; row.hidden = true;
+    setHTML(bar, `<span class="pb-q">What do you want to do?</span>${ui.abAsk.entries.map((x, i) => `<button class="${x.main ? "go" : "ghost"}" data-abask="${i}" title="${esc(x.label)}">${esc(abLabel(x.label))}</button>`).join("")}<button class="ghost" data-abask="x">Cancel</button>`);
+    return true;
+  }
   if (!mode) { if (bar) bar.hidden = true; row.hidden = true; return false; }
   if (!bar) { bar = document.createElement("div"); bar.id = "pickbar"; bar.className = "pickbar"; document.body.appendChild(bar); }
   bar.hidden = false;

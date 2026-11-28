@@ -852,8 +852,9 @@ body.game { --violet: #b896ff; }
   box-shadow: 0 0 0 2px #ffe08a, 0 0 18px 4px #f2b94bcc; animation: aura 1.6s ease-in-out infinite; cursor: pointer; }
 @keyframes aura { 50% { box-shadow: 0 0 0 2px #ffe08a, 0 0 28px 8px #f2b94b99; } }
 @media (prefers-reduced-motion: reduce) { .slot.aura > .card, .hand .hc.aura > .card, .mz.order .card.aura, .mz.drop.aura, .soulb.aura { animation: none; } }
-.abmenu { z-index: 70; }
-.abmenu button { text-align: left; white-space: normal; line-height: 1.3; font-size: .82rem; }
+/* the glowing card whose choices are in the question bar (no menu box) */
+.slot.asking > .card, .hand .hc.asking > .card, .mz.order .card.asking, .mz.drop.asking, .soulb.asking { box-shadow: 0 0 0 3px #fff, 0 0 22px 6px #f2b94b; animation: none; }
+.pickbar [data-abask] { max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hand .hc.can-choose > .card { box-shadow: 0 0 0 3px var(--cyan), 0 0 18px var(--cyan); cursor: pointer; }
 .hand .hc.chosen > .card { box-shadow: 0 0 0 3px var(--gold), 0 0 18px var(--gold); transform: translateY(-14%); }
 body.hand-pick .hand { transform: none; z-index: 30; }
