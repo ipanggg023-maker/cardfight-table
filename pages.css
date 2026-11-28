@@ -386,3 +386,9 @@ body.page.lobby { background:
 @media (prefers-reduced-motion: reduce) { .ft-pic { animation: none; } .lobby .tile::before, .lobby .hero-card::after { transition: none; } }
 .lobby .hero-card { background: linear-gradient(120deg, #ffd77a 0%, #f2b94b 40%, #c98a1d 72%, #7a5210 100%); }
 .feature::before { width: 100%; } body.page.lobby { overflow-x: clip; }
+/* admin: CP prices tab */
+.cp-top { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 8px; }
+.cp-top input { width: 80px; }
+.cp-t { margin: 6px 0 14px; } .cp-t input { width: 110px; } .cp-t tr.used td:first-child { font-weight: 700; }
+.cp-g summary { cursor: pointer; font: 700 .95rem var(--display); padding: 6px 0; }
+.atable td.cpc { color: #e2cfff; }

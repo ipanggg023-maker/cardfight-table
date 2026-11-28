@@ -24,6 +24,13 @@ const who = (id) => { const u = A.byId[id]; return `<span class="who-mini"><i st
 // ---------- loading ----------
 async function loadUsers() {
   A.users = await Cloud.rpc("admin_users");
+  try {
+    const cl = await Cloud.client();
+    const { data, error } = await cl.from("profiles").select("id, cp");
+    A.noCp = !!error;
+    const cp = Object.fromEntries((data || []).map((r) => [r.id, r.cp]));
+    A.users.forEach((u) => (u.cp = cp[u.id] || 0));
+  } catch { A.noCp = true; }
   A.byId = Object.fromEntries(A.users.map((u) => [u.id, u]));
 }
 async function rows(table, order, limit = 200) {
@@ -38,7 +45,7 @@ document.querySelectorAll("[data-atab]").forEach((b) => b.addEventListener("clic
 function showTab(t) {
   document.querySelectorAll("[data-atab]").forEach((x) => x.classList.toggle("on", x.dataset.atab === t));
   document.querySelectorAll(".atab").forEach((s) => (s.hidden = s.id !== "a-" + t));
-  ({ players: renderPlayers, matches: renderMatches, packs: renderPacks, log: renderLog, bosses: renderBosses })[t]();
+  ({ players: renderPlayers, matches: renderMatches, packs: renderPacks, log: renderLog, bosses: renderBosses, cp: renderCp })[t]();
 }
 
 // ---------- players ----------
@@ -47,12 +54,12 @@ function renderPlayers() {
   const list = A.users.filter((u) => (!q || u.name.toLowerCase().includes(q) || (u.email || "").toLowerCase().includes(q))
     && (!role || (role === "banned" ? u.banned : u.role === role && !u.banned)));
   $("#pCount").textContent = `${A.users.length} accounts · ${A.users.filter((u) => u.role === "admin").length} admins · ${A.users.filter((u) => u.banned).length} banned`;
-  $("#pTable").innerHTML = `<thead><tr><th>Player</th><th>Email</th><th>Role</th><th class="num">Coins</th><th class="num">Cards</th><th class="num">Matches</th><th class="num">Packs</th><th>Joined</th><th>Last sign-in</th></tr></thead>
+  $("#pTable").innerHTML = `<thead><tr><th>Player</th><th>Email</th><th>Role</th><th class="num">Coins</th>${A.noCp ? "" : '<th class="num">CP</th>'}<th class="num">Cards</th><th class="num">Matches</th><th class="num">Packs</th><th>Joined</th><th>Last sign-in</th></tr></thead>
     <tbody>${list.map((u) => `<tr data-uid="${u.id}" class="${A.sel === u.id ? "on" : ""}${u.banned ? " banned" : ""}">
       <td>${who(u.id)}${u.id === me.id ? ' <small class="muted">(you)</small>' : ""}</td>
       <td class="muted">${esc(u.email)}</td>
       <td><span class="role r-${u.banned ? "banned" : u.role}">${u.banned ? "Banned" : u.role === "admin" ? "Admin" : "Player"}</span></td>
-      <td class="num">◈ ${u.coins.toLocaleString()}</td>
+      <td class="num">◈ ${u.coins.toLocaleString()}</td>${A.noCp ? "" : `<td class="num cpc">${(u.cp || 0).toLocaleString()}</td>`}
       <td class="num">${u.cards} <small class="muted">(${u.copies})</small></td>
       <td class="num">${u.matches}</td><td class="num">${u.packs}</td>
       <td class="muted">${when(u.created_at)}</td><td class="muted">${when(u.last_sign_in_at)}</td></tr>`).join("")
@@ -99,6 +106,8 @@ function renderDetail() {
     <div class="give-row"><input id="adName" value="${esc(u.name)}" maxlength="20"><button data-do="rename">Rename</button></div>
     <h3>Coins: ◈ ${u.coins.toLocaleString()}</h3>
     <div class="give-row"><input type="number" id="adCoins" value="500" step="100"><button data-do="coins" data-sign="1">Give</button><button data-do="coins" data-sign="-1">Take</button></div>
+    ${A.noCp ? "" : `<h3>CP: ${(u.cp || 0).toLocaleString()}</h3>
+    <div class="give-row"><input type="number" id="adCp" value="100" step="10" min="0"><button data-do="cp" data-sign="1">Give CP</button><button data-do="cp" data-sign="-1">Take CP</button></div>`}
     <h3>Role</h3>
     <div class="give-row">${u.role === "admin"
       ? `<button data-do="role" data-role="player" ${self ? "disabled title=\"You can't remove your own admin role\"" : ""}>Make player</button>`
@@ -133,6 +142,11 @@ $("#pDetail").addEventListener("click", async (e) => {
       if (!n) return;
       await Cloud.rpc("admin_add_coins", { target: u.id, amount: n });
       toast(`${n > 0 ? "Gave" : "Took"} ◈ ${Math.abs(n).toLocaleString()}`);
+    } else if (b.dataset.do === "cp") {
+      const n = Math.abs(+$("#adCp").value | 0) * +b.dataset.sign;
+      if (!n) return;
+      const left = await Cloud.rpc("admin_add_cp", { target: u.id, amount: n });
+      toast(`${n > 0 ? "Gave" : "Took"} ${Math.abs(n).toLocaleString()} CP · now ${(+left || 0).toLocaleString()}`);
     } else if (b.dataset.do === "role") {
       if (b.dataset.role === "admin" && !window.confirm(`Make ${u.name} an admin? They will be able to change every card, box and player.`)) return;
       await Cloud.rpc("admin_set_role", { target: u.id, new_role: b.dataset.role });
@@ -301,6 +315,7 @@ function logText(l) {
   switch (l.action) {
     case "set_role": return `made ${who(l.target)} ${d.role === "admin" ? "an admin" : "a player"}`;
     case "add_coins": return `${d.amount >= 0 ? "gave" : "took"} ◈ ${Math.abs(d.amount).toLocaleString()} ${d.amount >= 0 ? "to" : "from"} ${who(l.target)} <span class="muted">(now ${d.now})</span>`;
+    case "add_cp": return `${d.amount >= 0 ? "gave" : "took"} ${Math.abs(d.amount).toLocaleString()} CP ${d.amount >= 0 ? "to" : "from"} ${who(l.target)} <span class="muted">(now ${d.now})</span>`;
     case "set_banned": return `${d.banned ? "banned" : "unbanned"} ${who(l.target)}`;
     case "give_card": return `${d.amount >= 0 ? "gave" : "took"} ${Math.abs(d.amount)} × ${esc(cardName(d.card))} ${d.amount >= 0 ? "to" : "from"} ${who(l.target)} <span class="muted">(now ${d.now})</span>`;
     case "rename": return `renamed a player to “${esc(d.name)}”`;
@@ -329,3 +344,56 @@ Loader.wait((async () => {
     $("#pTable").innerHTML = `<tbody><tr><td class="muted">Couldn't load: ${esc(e.message || e)}</td></tr></tbody>`;
   }
 })());
+
+// ---------- CP prices (013_cp_admin.sql) ----------
+// Every rarity, grouped by finish: CP for one extra copy (over the limit) and CP to craft one copy.
+// A rarity left blank uses its rank's default (the six rank rows at the top).
+const CP = { set: null };
+async function renderCp() {
+  const box = $("#cpBody");
+  try {
+    const cl = await Cloud.client();
+    const { data, error } = await cl.from("app_settings").select("*").eq("id", 1).maybeSingle();
+    if (error) throw error;
+    CP.set = data || {};
+  } catch (e) { box.innerHTML = `<p class="muted">Could not load the settings: ${esc(e.message || e)}</p>`; return; }
+  const s = CP.set;
+  if (!("cp_rarity" in s)) { box.innerHTML = `<p class="muted">Run <b>supabase/013_cp_admin.sql</b> in the Supabase SQL Editor first (after 011 and 012).</p>`; return; }
+  const used = new Set(Object.values(A.cards).map((c) => c.rarity).filter(Boolean));
+  const ranks = Object.keys(FOIL_GROUPS);
+  const give = s.cp_give || [], cost = s.cp_cost || [], own = s.cp_rarity || {};
+  const rankRow = (t, i) => `<tr><td><b>${esc(FOIL_LABEL[t])}</b> <small class="muted">rank ${i}</small></td>
+    <td><input type="number" min="0" data-rg="${i}" value="${+give[i] || 0}"></td><td><input type="number" min="0" data-rc="${i}" value="${+cost[i] || 0}"></td></tr>`;
+  const rarRow = (r, i) => { const o = own[r] || {}; return `<tr class="${used.has(r) ? "used" : ""}"><td><span class="rar rt-${foilOf(null, r) || "plain"}">${esc(r)}</span>${used.has(r) ? ' <small class="muted">in your cards</small>' : ""}</td>
+    <td><input type="number" min="0" data-g="${esc(r)}" value="${o.give ?? ""}" placeholder="${+give[i] || 0}"></td><td><input type="number" min="0" data-c="${esc(r)}" value="${o.cost ?? ""}" placeholder="${+cost[i] || 0}"></td></tr>`; };
+  // rarities found in your cards but missing from the lists still get a row
+  const extra = [...used].filter((r) => !RARITIES.includes(r));
+  box.innerHTML = `
+    <div class="cp-top"><label>Most copies a player keeps <input type="number" id="cpMax" min="1" max="50" value="${+s.max_copies || 4}"></label>
+      <button class="go" id="cpSave">Save CP prices</button><span class="muted">Blank = the rank default. Changes apply to every player at once.</span></div>
+    <h3>Rank defaults</h3>
+    <table class="atable cp-t"><thead><tr><th>Finish</th><th>CP per extra copy</th><th>CP to craft</th></tr></thead><tbody>${ranks.map(rankRow).join("")}</tbody></table>
+    <h3>Each rarity</h3>
+    ${ranks.map((t, i) => { const list = FOIL_GROUPS[t].concat(extra.filter((r) => (FOIL_RANK[foilOf(null, r)] || 0) === i));
+      return `<details class="cp-g" ${list.some((r) => used.has(r) || own[r]) ? "open" : ""}><summary>${esc(FOIL_LABEL[t])} <small class="muted">(${list.length})</small></summary>
+      <table class="atable cp-t"><thead><tr><th>Rarity</th><th>CP per extra copy</th><th>CP to craft</th></tr></thead><tbody>${list.map((r) => rarRow(r, i)).join("")}</tbody></table></details>`; }).join("")}`;
+}
+document.addEventListener("click", async (e) => {
+  if (!e.target.closest("#cpSave")) return;
+  const num = (v) => (v === "" || v == null ? null : Math.max(0, Math.round(+v) || 0));
+  const give = [...document.querySelectorAll("[data-rg]")].map((i) => num(i.value) ?? 0);
+  const cost = [...document.querySelectorAll("[data-rc]")].map((i) => num(i.value) ?? 0);
+  const own = {};
+  document.querySelectorAll("[data-g]").forEach((i) => {
+    const r = i.dataset.g, g = num(i.value), c = num(document.querySelector(`[data-c="${CSS.escape(r)}"]`).value);
+    if (g !== null || c !== null) own[r] = { ...(g !== null ? { give: g } : {}), ...(c !== null ? { cost: c } : {}) };
+  });
+  const row = { max_copies: Math.max(1, +$("#cpMax").value | 0), cp_give: give, cp_cost: cost, cp_rarity: own };
+  try {
+    const cl = await Cloud.client();
+    const { error } = await cl.from("app_settings").update(row).eq("id", 1);
+    if (error) throw error;
+    toast(`CP prices saved · ${Object.keys(own).length} rarities with their own price`);
+    renderCp();
+  } catch (err) { fail(err); }
+});

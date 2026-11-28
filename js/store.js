@@ -281,7 +281,7 @@ function cardActions(id) {
   if (!p.craftable) return [{ label: "Craft", cls: "ghost", disabled: true, note: "Only cards sold in the Store can be crafted" }];
   const full = have >= p.max, short = (st.cp || 0) < p.cost;
   return [{ label: `Craft · ${p.cost.toLocaleString()} CP`, cls: "go", disabled: full || short || st.busy,
-    note: full ? `You have ${p.max} already` : short ? `You have ${(st.cp || 0).toLocaleString()} CP` : `Copies over ${p.max} give ${p.give} CP each`,
+    note: (full ? `You have ${p.max} already` : short ? `You have ${(st.cp || 0).toLocaleString()} CP` : `Copies over ${p.max} give ${p.give} CP each`) + (p.rarity ? ` · priced as ${p.rarity}` : ""),
     run: () => craft(id) }];
 }
 async function craft(id) {
