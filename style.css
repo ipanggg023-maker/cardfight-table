@@ -976,3 +976,16 @@ body.hand-pick .hand .hc:not(.can-choose):not(.chosen) > .card { opacity: .5; }
 .foilwrap.tilt.foil-on { transform: perspective(700px) rotateX(calc((.5 - var(--py)) * 14deg)) rotateY(calc((var(--px) - .5) * 16deg)) scale(1.02); }
 @media (prefers-reduced-motion: reduce) { .foilwrap.tilt.foil-on { transform: none; } .foil-l::before, .foil-l::after, .foil-g::before { transform: none !important; } }
 .pic > .foilwrap { width: 100%; height: 100%; } .tc .face > .foilwrap { border-radius: 6px; } .info .foilwrap.tilt { width: fit-content; max-width: 100%; margin: 0 auto 6px; border-radius: 8px; } .info .foilwrap > img { margin: 0 !important; }
+/* v8.1 foil tuning: real full-foil cards keep the text box readable — the foil fades over the lower part */
+.f-full .foil-l { opacity: .32; -webkit-mask: linear-gradient(180deg, #000 0 58%, #0006 66%, #0006 100%); mask: linear-gradient(180deg, #000 0 58%, #0006 66%, #0006 100%); }
+.f-full.foil-on .foil-l { opacity: .5; }
+.f-etched .foil-l { opacity: .34;
+  -webkit-mask: repeating-linear-gradient(45deg, #000 0 1px, #0005 1px 3px), linear-gradient(180deg, #000 0 58%, #0005 66%, #0005 100%); -webkit-mask-composite: source-in;
+  mask: repeating-linear-gradient(45deg, #000 0 1px, #0005 1px 3px), linear-gradient(180deg, #000 0 58%, #0005 66%, #0005 100%); mask-composite: intersect; }
+.f-etched.foil-on .foil-l { opacity: .55; }
+.f-gold .foil-l { opacity: .3; mix-blend-mode: overlay;
+  -webkit-mask: repeating-linear-gradient(60deg, #000 0 1px, #0007 1px 2.5px), linear-gradient(180deg, #000 0 58%, #0006 66%, #0006 100%); -webkit-mask-composite: source-in;
+  mask: repeating-linear-gradient(60deg, #000 0 1px, #0007 1px 2.5px), linear-gradient(180deg, #000 0 58%, #0006 66%, #0006 100%); mask-composite: intersect; }
+.f-gold.foil-on .foil-l { opacity: .55; }
+.f-sheen.foil-on .foil-l { opacity: 1; }
+.f-gold .foil-l { mix-blend-mode: color-dodge; opacity: .2; } .f-gold.foil-on .foil-l { opacity: .4; }
