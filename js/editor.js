@@ -711,8 +711,15 @@ const hueOf = (s) => [...String(s || "x")].reduce((h, ch) => (h * 31 + ch.charCo
 const face = (c) => c.image
   ? foilWrap(c, imgTag(c.image, c.source && c.source.imageWeb !== c.image ? c.source.imageWeb || "" : "", c.name))
   : `<div class="ph" style="--h:${hueOf(c.nation)}"><b>${c.type === "order" ? "ORDER" : "G" + c.grade}</b><span>${esc(c.name)}</span>${c.type !== "order" ? `<small>${(c.power || 0).toLocaleString("en-US")}</small>` : ""}</div>`;
+// card details window (js/cardinfo.js): the ⓘ button on a deck builder tile, or right-click a tile
+function showCardInfo(id) {
+  const c = (typeof allCards !== "undefined" && allCards.find ? allCards.find((x) => x.id === id) : null) || cards.find((x) => x.id === id);
+  if (c && typeof CardInfo !== "undefined") CardInfo.open(c, { rarity: c.rarity, owned: owned ? owned[c.id] || 0 : null, max: owned ? 4 : 0 });
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-ciid]"); if (b) { e.stopPropagation(); e.preventDefault(); showCardInfo(b.dataset.ciid); } }, true);
+document.addEventListener("contextmenu", (e) => { const t = e.target.closest("#tab-decks .tc[data-id]"); if (t) { e.preventDefault(); showCardInfo(t.dataset.id); } });
 const tile = (c, n) => `<div class="tc${n ? " in" : ""}" data-id="${esc(c.id)}" title="${esc(c.name)}${c.nation ? " · " + esc(c.nation) : ""}">
-    <div class="face">${face(c)}${c.trigger ? `<span class="tg">${TRIG[c.trigger].icon}</span>` : ""}${c.sentinel ? `<span class="tg">◆</span>` : ""}</div>
+    <div class="face">${face(c)}${c.trigger ? `<span class="tg">${TRIG[c.trigger].icon}</span>` : ""}${c.sentinel ? `<span class="tg">◆</span>` : ""}<button class="ci-open" data-ciid="${esc(c.id)}" title="Card details" aria-label="Card details">i</button></div>
     <div class="tn">${esc(c.name)}</div>
     <div class="tb"><button data-dk="-" data-id="${esc(c.id)}" aria-label="Remove one">−</button><b>${n || 0}</b><button data-dk="+" data-id="${esc(c.id)}" aria-label="Add one">+</button></div>
     <div class="tpips"><span class="pips">${n > 4 ? "◆".repeat(n) : "◆".repeat(n || 0) + "◇".repeat(4 - (n || 0))}</span>${owned ? `<small class="own" title="Copies you own">own ×${owned[c.id] || 0}</small>` : ""}</div>

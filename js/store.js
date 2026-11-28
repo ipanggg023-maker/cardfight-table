@@ -129,7 +129,7 @@ function renderProduct(b) {
   cs.sort((a, c) => rank(c) - rank(a) || cardName(a.card_id).localeCompare(cardName(c.card_id)));
   $("#boxGrid").innerHTML = `<div class="shop-bar"><button class="ghost" data-shopback>◀ Store</button><h2 class="pd-title">${esc(b.name)}</h2><span class="pd-prog">Collected <b>${have} / ${total}</b></span></div>
     <div class="pd-head">${isDeck ? deckHTML(b) : boosterHTML(b)}</div>
-    <div class="pd-cards">${cs.map((r) => `<div class="pdc${st.owned[r.card_id] ? "" : " missing"}">${pic(r.card_id, false, isDeck ? "" : r.rarity)}
+    <div class="pd-cards">${cs.map((r) => `<div class="pdc${st.owned[r.card_id] ? "" : " missing"}" data-ci="${esc(r.card_id)}" data-cr="${esc(isDeck ? "" : r.rarity)}" title="Card details">${pic(r.card_id, false, isDeck ? "" : r.rarity)}
       ${isDeck ? `<span class="pdn">${+r.qty || 1}×</span>` : `<span class="rar r-${esc(r.rarity)} rt-${foilOf(null, r.rarity) || "plain"}">${esc(r.rarity)}</span>`}
       <span class="own">${Math.min(st.owned[r.card_id] || 0, 99)} / 4</span><small>${esc(cardName(r.card_id))}</small></div>`).join("") || `<p class="muted">No cards in it yet.</p>`}</div>`;
 }
@@ -244,6 +244,17 @@ $("#openAgain").addEventListener("click", () => { $("#opening").hidden = true; i
 $("#openDone").addEventListener("click", () => { $("#opening").hidden = true; });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#opening").hidden) $("#opening").hidden = true; });
 
+// ---------- card details window (js/cardinfo.js): click a card in a product or in your collection ----------
+function showCard(id, rar) {
+  const card = st.cards[id];
+  if (!card || typeof CardInfo === "undefined") return;
+  CardInfo.open(card, { rarity: rar || card.rarity, owned: account ? st.owned[id] || 0 : null, max: 4, actions: typeof cardActions === "function" ? cardActions(id, rar) : [] });
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-ci]");
+  if (t && !e.target.closest("button")) showCard(t.dataset.ci, t.dataset.cr);
+});
+
 // ---------- My collection ----------
 let mineT;
 function renderMine() {
@@ -264,7 +275,7 @@ function renderMine() {
   let i = 0;
   clearTimeout(mineT);
   (function chunk() { // draw in chunks so long lists stay smooth
-    const html = ids.slice(i, i + 48).map((id) => `<div class="mc${st.owned[id] ? "" : " missing"}">${pic(id, false, rarOf[id])}<b>${esc(cardName(id))}</b><span class="cnt">×${st.owned[id] || 0}</span>${rarOf[id] ? `<span class="rar r-${rarOf[id]} rt-${foilOf(null, rarOf[id]) || "plain"}">${rarOf[id]}</span>` : ""}</div>`).join("");
+    const html = ids.slice(i, i + 48).map((id) => `<div class="mc${st.owned[id] ? "" : " missing"}" data-ci="${esc(id)}" data-cr="${esc(rarOf[id] || "")}" title="Card details">${pic(id, false, rarOf[id])}<b>${esc(cardName(id))}</b><span class="cnt">×${st.owned[id] || 0}</span>${rarOf[id] ? `<span class="rar r-${rarOf[id]} rt-${foilOf(null, rarOf[id]) || "plain"}">${rarOf[id]}</span>` : ""}</div>`).join("");
     grid.insertAdjacentHTML("beforeend", html);
     i += 48;
     if (i < ids.length) mineT = setTimeout(chunk, 0);
