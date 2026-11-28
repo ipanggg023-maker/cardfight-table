@@ -92,7 +92,7 @@ const Net = (() => {
     extras.forEach((c) => c.image && (images[c.id] = c.image));
     match = { id: newMatchId(), uids };
     decks.forEach(collectImages);
-    Game.newGame(names, decks, { extras: game.extras || [] });
+    Game.newGame(names, decks, { extras: game.extras || [], rps: true });
     pushStart();
   }
   function pushStart() {

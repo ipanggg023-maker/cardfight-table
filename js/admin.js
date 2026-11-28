@@ -214,7 +214,7 @@ function renderBossForm() {
     <label>Name <input id="bName" maxlength="60" value="${esc(b.name || "")}"></label>
     <label>One line <input id="bBlurb" maxlength="140" value="${esc(b.blurb || "")}"></label>
     <label>Boss deck <select id="bDeck"><option value="">${b.deck ? "Keep: " + esc(b.deck.name || "saved deck") : "Pick one of your decks"}</option>${deckOpts}</select></label>
-    <label>Bot level <select id="bLevel"><option value="normal">Normal</option><option value="easy" ${b.level === "easy" ? "selected" : ""}>Easy</option></select></label>
+    <label>Bot level <select id="bLevel"><option value="normal">Hard</option><option value="easy" ${b.level === "easy" ? "selected" : ""}>Easy</option></select></label>
     <fieldset><legend>Advantages</legend>
       <label class="chk"><input type="checkbox" id="bA7" ${adv.maxDamage > 6 ? "checked" : ""}> Loses at 7 damage</label>
       <label class="chk"><input type="checkbox" id="bA1" ${adv.extraDraw ? "checked" : ""}> +1 card at the start</label>

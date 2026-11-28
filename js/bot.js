@@ -3,7 +3,7 @@
 // public helpers (power, canAttack, boosterFor, attack / defense power, actList) read the open table.
 // Never stuck: after 3 refused moves in one decision it takes a safe fallback and logs it.
 const Bot = (() => {
-  const LEVELS = ["easy", "normal"];
+  const LEVELS = ["easy", "normal", "veryhard"]; // shown as Easy / Hard / Very Hard (Dear Days 2 has Hard and Very Hard)
   const THINK_MS = 600;
   const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -53,6 +53,7 @@ const Bot = (() => {
   function answerMoves(view, seat, level) {
     const P = view.pending, ids = P.options.map((o) => o.id), me = view.players[seat];
     if (ids.includes("skip") && view.judge) return [{ fn: "answer", args: [["skip"]] }]; // a card step the bot can't do by hand
+    if (ids.includes("rock") && ids.includes("paper")) return [{ fn: "answer", args: [[ids[Math.floor(Math.random() * ids.length)]]] }]; // who goes first: a random throw
     if (ids.length === 2 && ids.includes("yes") && ids.includes("no")) return [{ fn: "answer", args: [[me.hand.length <= 1 ? "no" : "yes"]] }];
     const n = Math.max(P.min, Math.min(1, P.max));
     // trigger power / critical: to the attacker still to come, else the vanguard
@@ -202,6 +203,7 @@ const Bot = (() => {
     const byVc = B.att === "vc";
     let guard;
     if (level === "easy") guard = dmg >= 4 && onVc;
+    else if (level === "veryhard") guard = onVc ? (dmg >= 3 || (dmg >= 1 && !!one)) : dmg >= 2 && !!one; // guards earlier
     else if (!onVc) guard = dmg >= 3 && !!one;
     else if (dmg >= 4) guard = true;
     else if (dmg === 3) guard = byVc || !!one;
@@ -215,7 +217,7 @@ const Bot = (() => {
     }
     if (one) out.push({ fn: "guard", args: [one.uid] });
     else if (total >= need) out.push({ fn: "guard", args: [cards[cards.length - 1].uid] }); // the biggest first; the next decision adds more
-    else if (dmg >= 5 && onVc && level !== "easy") {
+    else if (onVc && ((dmg >= 5 && level !== "easy") || (dmg >= 4 && level === "veryhard"))) { // sentinel: at 5, or at 4 on Very Hard
       const sent = me.hand.find((c) => c.sentinel);
       if (sent) out.push({ fn: "guard", args: [sent.uid] });
     }
