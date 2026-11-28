@@ -59,6 +59,7 @@
   </section>
 
   <aside class="lobby-side">
+    <div id="feature" class="feature" hidden></div>
     <div class="side-head"><h2>Your decks</h2><a href="editor.html#decks">+ New deck</a></div>
     <div id="deckList" class="deck-list"><p class="muted">Loading decks…</p></div>
     <div class="backup-note">
@@ -107,13 +108,24 @@
     const box = document.getElementById("deckList");
     if (!decks.length) { box.innerHTML = `<p class="muted">No decks yet. Build one in the deck builder.</p>`; return; }
     box.innerHTML = "";
+    // featured card (like a game's main menu): the key card of one of your decks, large, with its foil
+    const keys = decks.map((d) => byId[(d.ride || [])[3]] || byId[d.starter]).filter((c) => c && (c.image || (c.source && c.source.imageWeb)));
+    const pick = keys[Math.floor(Math.random() * keys.length)];
+    if (pick) {
+      const f = document.getElementById("feature"), src = pick.image || pick.source.imageWeb;
+      const img = `<img src="${String(src).replace(/"/g, "&quot;")}" alt="">`;
+      f.innerHTML = `<div class="ft-pic">${typeof foilWrap === "function" ? foilWrap(pick, img, true) : img}</div><div class="ft-cap"><small>FEATURED</small><b></b></div>`;
+      f.querySelector("b").textContent = pick.name;
+      f.hidden = false;
+    }
     for (const d of decks) {
       const errs = validateDeck(d, byId);
       const lead = byId[(d.ride || [])[3]] || byId[d.starter] || byId[(d.ride || [])[0]] || {};
       const row = document.createElement("a");
       row.className = "deck-row";
       row.href = "index.html";
-      row.innerHTML = `<span class="deck-art" style="--h:${hue(lead.nation)}"></span>
+      const art = lead.image || (lead.source && lead.source.imageWeb) || "";
+      row.innerHTML = `<span class="deck-art" style="--h:${hue(lead.nation)}${art ? `;background-image:url('${String(art).replace(/'/g, "%27")}')` : ""}"></span>
         <span class="deck-info"><b></b><small class="muted"></small></span>
         <span class="badge ${errs.length ? "warn" : "ok"}"></span>`;
       row.querySelector("b").textContent = d.name;
