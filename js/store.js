@@ -25,12 +25,13 @@ document.addEventListener("error", (e) => {
   if (img.dataset.alt) { img.src = img.dataset.alt; img.dataset.alt = ""; return; }
   img.replaceWith(Object.assign(document.createElement("span"), { className: "noimg", textContent: img.alt || "No image" }));
 }, true);
-function pic(id) {
+function pic(id, tilt = false) {
   const c = st.cards[id];
   if (!c) return `<span class="pic"><span class="noimg">Deleted card</span></span>`;
   const alt = c.source && c.source.imageWeb && c.source.imageWeb !== c.image ? c.source.imageWeb : "";
   const src = c.image || alt;
-  return `<span class="pic">${src ? `<img src="${esc(src)}" data-alt="${esc(src === alt ? "" : alt)}" alt="${esc(c.name)}" decoding="async">` : `<span class="noimg">${esc(c.name)}</span>`}</span>`;
+  const img = `<img src="${esc(src)}" data-alt="${esc(src === alt ? "" : alt)}" alt="${esc(c.name)}" decoding="async">`;
+  return `<span class="pic">${src ? foilWrap(c, img, tilt) : `<span class="noimg">${esc(c.name)}</span>`}</span>`;
 }
 const cardName = (id) => (st.cards[id] ? st.cards[id].name : "Deleted card");
 
@@ -174,7 +175,7 @@ async function openPacks(boxId, n) {
 function showOpening(box, flat) {
   $("#openTitle").textContent = `${box.name} · ${flat.length} cards`;
   $("#openCards").innerHTML = flat.map((c, i) => `<button class="pk r-${c.rarity}" data-i="${i}" style="--d:${i % 10}">
-      <span class="pk-in"><span class="pk-back"></span><span class="pk-front">${pic(c.card)}<span class="rar r-${c.rarity}">${c.rarity}</span>${c.isNew ? '<span class="new">NEW</span>' : ""}<small>${esc(cardName(c.card))}</small></span></span></button>`).join("");
+      <span class="pk-in"><span class="pk-back"></span><span class="pk-front">${pic(c.card, true)}<span class="rar r-${c.rarity}">${c.rarity}</span>${c.isNew ? '<span class="new">NEW</span>' : ""}<small>${esc(cardName(c.card))}</small></span></span></button>`).join("");
   $("#openAgain").disabled = coins() < box.price * st.last.n;
   $("#openAgain").textContent = `Open ${st.last.n} more · ◈ ${(box.price * st.last.n).toLocaleString()}`;
   $("#opening").hidden = false;

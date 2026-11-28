@@ -253,3 +253,47 @@ function deckFromLayout(layout, byId) {
   };
   return { deck, missing };
 }
+
+// ---------- Foil (by the card's printed rarity) ----------
+// Each rarity gets the finish its real printing has: C / TD / T plain; R a light sheen; R+ / RR / TDR / PR holo picture;
+// RRR full-card holo with glitter; ORR / SP / VR / OR… etched texture foil; 15thSP / SEC / gold rarities gold textured foil.
+// Rarities not listed: the ending decides (…R+ holo, …SP / …SEC gold), otherwise plain.
+const FOIL_OF = {
+  C: "", TD: "", T: "", N: "",
+  R: "sheen",
+  "R+": "holo", RR: "holo", TDR: "holo", PR: "holo", SR: "holo", H: "holo", FR: "holo",
+  RRR: "full", GR: "full", RRR_SP: "full", "RRR+": "full",
+  ORR: "etched", OR: "etched", VR: "etched", SP: "etched", FFR: "etched", XR: "etched", ZR: "etched", ER: "etched", DR: "etched", WO: "etched",
+  SEC: "gold", "15thSP": "gold", LSR: "gold", DSR: "gold", SGR: "gold", LR: "gold", SCR: "gold", GCR: "gold", FFR_SP: "gold", SSR: "gold", "SP+": "gold",
+};
+function foilOf(card) {
+  const r = String((card && card.rarity) || "").trim();
+  if (!r || (card && (card.type === "locked" || card.type === "deleted"))) return "";
+  if (r in FOIL_OF) return FOIL_OF[r];
+  if (/SEC|SP$|GOLD|15th|LSR|DSR/i.test(r)) return "gold";
+  if (/RRR|GR$/.test(r)) return "full";
+  if (/R\+$|RR$/.test(r)) return "holo";
+  return "";
+}
+// the two layers a foiled face carries (rainbow foil + light glare); the face needs class "foiled f-<tier>"
+const foilLayers = (tier) => (tier ? `<i class="foil-l" aria-hidden="true"></i><i class="foil-g" aria-hidden="true"></i>` : "");
+// a picture wrapped with its foil (editor grids, store, card detail): tilt = leans toward the pointer
+const foilWrap = (card, inner, tilt = false) => {
+  const t = foilOf(card);
+  return t ? `<span class="foilwrap foiled f-${t}${tilt ? " tilt" : ""}">${inner}${foilLayers(t)}</span>` : inner;
+};
+// the pointer moves the foil and the glare (CSS variables --px / --py 0..1; only transforms use them)
+if (typeof document !== "undefined") {
+  let cur = null;
+  const set = (el, x, y) => { el.style.setProperty("--px", x.toFixed(3)); el.style.setProperty("--py", y.toFixed(3)); };
+  document.addEventListener("pointermove", (e) => {
+    const el = e.target && e.target.closest ? e.target.closest(".foiled") : null;
+    if (cur && cur !== el) { cur.classList.remove("foil-on"); cur.style.removeProperty("--px"); cur.style.removeProperty("--py"); }
+    cur = el;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (!r.width) return;
+    el.classList.add("foil-on");
+    set(el, Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)));
+  }, { passive: true });
+}
