@@ -392,3 +392,8 @@ body.page.lobby { background:
 .cp-t { margin: 6px 0 14px; } .cp-t input { width: 110px; } .cp-t tr.used td:first-child { font-weight: 700; }
 .cp-g summary { cursor: pointer; font: 700 .95rem var(--display); padding: 6px 0; }
 .atable td.cpc { color: #e2cfff; }
+/* landscape cards keep their shape (img.wide is set by formats.js when the picture loads) */
+.ci-pic:has(img.wide) { aspect-ratio: 1.4; width: min(480px, 46vw); }
+.ci-pic:has(img.wide) img { object-fit: contain; }
+.ft-pic:has(img.wide) { aspect-ratio: 1.4; width: min(420px, 92%); transform: none; }
+@media (max-width: 700px) { .ci-pic:has(img.wide) { width: min(420px, 88vw); } }

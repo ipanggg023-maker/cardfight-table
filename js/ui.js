@@ -1020,6 +1020,7 @@ function nextSkillBanner() {
   // long texts (newer cards often have several sentences): smaller letters, more lines, more time on screen
   const len = txt.length, size = len > 340 ? " xlong" : len > 170 ? " long" : "";
   el.className = "skb" + (mine ? " mine" : " theirs") + " k-" + String(kind).toLowerCase() + size;
+  if (typeof Pics !== "undefined" && Pics.wide(card)) el.classList.add("wide");
   el.setAttribute("aria-hidden", "true");
   const label = kind === "ORDER" || kind === "BLITZ" ? "ORDER" : kind;
   // special skill kinds get their own tag and colour: Generation Break, Limit Break, a labelled ability (Magia, Operate…)

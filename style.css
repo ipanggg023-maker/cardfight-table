@@ -1331,3 +1331,12 @@ img.ti-pic { object-fit: contain; } img.ti-block { width: 100%; height: auto; di
 .ti-sword { width: auto; height: 1.5em; aspect-ratio: 100 / 120; }
 .ti-pw .ti-sword { width: auto; height: clamp(56px, 10vh, 84px); }
 .slot .tpill .ti-sword { width: auto; height: 1.5em; }
+
+/* ---------- v12.2 landscape cards everywhere (2026-11-29): crests, some orders, tokens with a wide picture ---------- */
+.mz.order .ozc > .card.wide { flex: none; align-self: center; width: 92%; height: auto; aspect-ratio: 1.4; }
+.mz.order .ozc > .card.wide + * , .mz.order .ozc > * + .card.wide { margin-left: -60%; }
+.czoom .card.czcard.wide { width: min(66vh, 80vw); height: calc(min(66vh, 80vw) * .714); }
+.skb.wide .skb-art { aspect-ratio: 1.4; height: clamp(96px, 17vh, 160px); }
+.cscene.wide-art .cs-art { aspect-ratio: 1.457; height: min(52vh, 62vw); }
+@media (max-width: 700px) { .cscene.wide-art .cs-art { height: auto; width: 88vw; } }
+.mz.trig .tzc .zc.wide { width: var(--ch); height: var(--cw); }

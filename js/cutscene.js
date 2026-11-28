@@ -42,7 +42,7 @@ const Cutscene = (() => {
     const T = ms || L.ms;
     const head = title || L.title;
     const root = document.createElement("div");
-    root.className = `cscene cs-${L.hue}${mine ? " mine" : " theirs"}`;
+    root.className = `cscene cs-${L.hue}${mine ? " mine" : " theirs"}${card && typeof Pics !== "undefined" && Pics.wide && Pics.wide(card) ? " wide-art" : ""}`;
     const src = card && typeof Pics !== "undefined" ? Pics.url(card) : "";
     const art = L.noArt || !card ? "" :
       `<div class="cs-art">${src ? `<img src="${esc(src)}" alt="">` : `<span>${esc(card.name)}</span>`}</div>`;
