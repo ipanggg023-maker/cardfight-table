@@ -43,6 +43,7 @@
       <input id="mineQ" placeholder="Search your cards" autocomplete="off">
       <select id="mineBox"><option value="">All boxes</option></select>
       <label class="chk"><input type="checkbox" id="mineMissing"> Show cards I don't have</label>
+      <button id="mineConvert" class="go" hidden>Turn extra copies into CP</button>
     </div>
     <div id="mineGrid" class="card-grid"></div>
   </section>
@@ -66,6 +67,11 @@
       <label class="field">Coins for a loss <input type="number" min="0" id="setLoss"></label>
       <label class="field">Rewarded matches per day <input type="number" min="0" id="setCap"></label>
       <label class="chk"><input type="checkbox" id="setReq"> Players can only put cards they own in decks</label>
+      <fieldset id="cpSet" class="cpset" hidden><legend>CP (crafting points, needs 011_cp.sql)</legend>
+        <label class="field">Most copies a player keeps <input type="number" min="1" max="50" id="setMax"></label>
+        <label class="field">CP for each extra copy, by rarity rank 0–5 (plain, R, holo, full, special, gold) <input id="setGive" placeholder="1, 5, 15, 40, 80, 150"></label>
+        <label class="field">CP to craft one copy, by rarity rank 0–5 <input id="setCost" placeholder="10, 50, 150, 400, 800, 1500"></label>
+      </fieldset>
       <button class="go" type="submit">Save settings</button>
     </form>
     <h2>Give coins</h2>

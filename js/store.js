@@ -59,9 +59,16 @@ async function load() {
   st.owned = Object.fromEntries((await every(() => cl.from("collection").select("card_id, count").eq("owner", me.id))).map((r) => [r.card_id, r.count]));
   const { data: set } = await cl.from("app_settings").select("*").eq("id", 1).maybeSingle();
   st.settings = set;
+  const { data: pr, error: cpErr } = await cl.from("profiles").select("cp").eq("id", me.id).maybeSingle();
+  st.noCp = !!cpErr || !pr || pr.cp === undefined; // 011_cp.sql not run yet
+  st.cp = st.noCp ? 0 : pr.cp || 0;
 }
 function coins() { return (Auth.get() || {}).coins || 0; }
-function paintCoins() { $("#coins").textContent = `◈ ${coins().toLocaleString()}`; mountUserChip(); }
+function paintCoins() {
+  $("#coins").innerHTML = `◈ ${coins().toLocaleString()}${account && !st.noCp ? `<span class="cpbal" title="CP: copies over 4 become CP; CP crafts cards">CP ${(st.cp || 0).toLocaleString()}</span>` : ""}`;
+  mountUserChip();
+}
+const maxCopies = () => (st.settings && st.settings.max_copies) || 4;
 
 // ---------- tabs ----------
 document.querySelectorAll("[data-stab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.stab)));
@@ -205,8 +212,9 @@ async function buyDeck(boxId) {
       await DB.put("decks", { ...res.deck, id: DB.newId(), name: res.deck.name || box.name, note: `Bought in the Store: ${box.name}` });
       saved = true;
     }
+    const extra = await convertExtras(true);
     renderShop();
-    toast(`${box.name}: ${(res.cards || []).reduce((n, r) => n + (+r.qty || 1), 0)} cards added${saved ? " · the deck is in your decks (Deck builder)" : ""}`);
+    toast(`${box.name}: ${(res.cards || []).reduce((n, r) => n + (+r.qty || 1), 0)} cards added${saved ? " · the deck is in your decks (Deck builder)" : ""}${extra ? ` · extra copies → +${extra} CP` : ""}`);
   } catch (e) { fail(e); } finally { st.busy = false; }
 }
 async function openPacks(boxId, n) {
@@ -216,13 +224,16 @@ async function openPacks(boxId, n) {
   try {
     const res = await Cloud.rpc("open_pack", { box: boxId, packs: n });
     Auth.set({ ...Auth.get(), coins: res.coins });
+    if (res.cp != null) st.cp = res.cp;
     st.last = { boxId, n };
     const flat = [];
     for (const pack of res.packs) for (const c of pack) {
       flat.push({ ...c, isNew: !st.owned[c.card] });
-      st.owned[c.card] = (st.owned[c.card] || 0) + 1;
+      if (!c.cp) st.owned[c.card] = (st.owned[c.card] || 0) + 1;
     }
     showOpening(box, flat);
+    paintCoins();
+    if (res.cp_gained) toast(`Copies over ${maxCopies()} became CP: +${res.cp_gained} CP`);
     renderShop();
   } catch (e) { fail(e); } finally { st.busy = false; }
 }
@@ -231,7 +242,7 @@ async function openPacks(boxId, n) {
 function showOpening(box, flat) {
   $("#openTitle").textContent = `${box.name} · ${flat.length} cards`;
   $("#openCards").innerHTML = flat.map((c, i) => `<button class="pk r-${c.rarity} rt-${foilOf(null, c.rarity) || "plain"}" data-i="${i}" style="--d:${i % 10}">
-      <span class="pk-in"><span class="pk-back"></span><span class="pk-front">${pic(c.card, true, c.rarity)}<span class="rar r-${c.rarity} rt-${foilOf(null, c.rarity) || "plain"}">${c.rarity}</span>${c.isNew ? '<span class="new">NEW</span>' : ""}<small>${esc(cardName(c.card))}</small></span></span></button>`).join("");
+      <span class="pk-in"><span class="pk-back"></span><span class="pk-front">${pic(c.card, true, c.rarity)}<span class="rar r-${c.rarity} rt-${foilOf(null, c.rarity) || "plain"}">${c.rarity}</span>${c.isNew ? '<span class="new">NEW</span>' : ""}${c.cp ? `<span class="cpgain">+${c.cp} CP</span>` : ""}<small>${esc(cardName(c.card))}</small></span></span></button>`).join("");
   $("#openAgain").disabled = coins() < box.price * st.last.n;
   $("#openAgain").textContent = `Open ${st.last.n} more · ◈ ${(box.price * st.last.n).toLocaleString()}`;
   $("#opening").hidden = false;
@@ -244,11 +255,57 @@ $("#openAgain").addEventListener("click", () => { $("#opening").hidden = true; i
 $("#openDone").addEventListener("click", () => { $("#opening").hidden = true; });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#opening").hidden) $("#opening").hidden = true; });
 
+// ---------- CP (011_cp.sql): copies over the limit become CP; CP crafts cards from the Store's booster packs ----------
+async function convertExtras(quiet) {
+  if (!account || st.noCp || !Object.values(st.owned).some((n) => n > maxCopies())) return 0;
+  try {
+    const res = await Cloud.rpc("convert_extras", {});
+    for (const k of Object.keys(st.owned)) if (st.owned[k] > maxCopies()) st.owned[k] = maxCopies();
+    st.cp = res.cp;
+    paintCoins();
+    if (!quiet) toast(res.copies ? `${res.copies} extra copies → +${res.cp_gained} CP` : "No extra copies");
+    return res.cp_gained || 0;
+  } catch (e) { if (!quiet) fail(e); return 0; }
+}
+const CP_PRICE = {};
+async function cpPrice(id) {
+  if (CP_PRICE[id]) return CP_PRICE[id];
+  CP_PRICE[id] = await Cloud.rpc("cp_price", { card: id });
+  return CP_PRICE[id];
+}
+let ciCard = null;
+function cardActions(id) {
+  const p = CP_PRICE[id];
+  if (!account || st.noCp || !p) return [];
+  const have = st.owned[id] || 0;
+  if (!p.craftable) return [{ label: "Craft", cls: "ghost", disabled: true, note: "Only cards in the Store's booster packs can be crafted" }];
+  const full = have >= p.max, short = (st.cp || 0) < p.cost;
+  return [{ label: `Craft · ${p.cost.toLocaleString()} CP`, cls: "go", disabled: full || short || st.busy,
+    note: full ? `You have ${p.max} already` : short ? `You have ${(st.cp || 0).toLocaleString()} CP` : `Copies over ${p.max} give ${p.give} CP each`,
+    run: () => craft(id) }];
+}
+async function craft(id) {
+  if (st.busy) return;
+  const p = CP_PRICE[id], c = st.cards[id];
+  if (!p || !c || !window.confirm(`Craft 1 × ${c.name} for ${p.cost} CP?`)) return;
+  st.busy = true;
+  try {
+    const res = await Cloud.rpc("craft_card", { card: id });
+    st.cp = res.cp; st.owned[id] = res.count;
+    paintCoins();
+    toast(`Crafted ${c.name} (−${res.spent} CP)`);
+    if (!$("#s-mine").hidden) renderMine(); else renderShop();
+  } catch (e) { fail(e); } finally { st.busy = false; if (ciCard === id) showCard(id, ciRar, true); }
+}
+let ciRar = "";
 // ---------- card details window (js/cardinfo.js): click a card in a product or in your collection ----------
-function showCard(id, rar) {
+function showCard(id, rar, quiet) {
   const card = st.cards[id];
   if (!card || typeof CardInfo === "undefined") return;
-  CardInfo.open(card, { rarity: rar || card.rarity, owned: account ? st.owned[id] || 0 : null, max: 4, actions: typeof cardActions === "function" ? cardActions(id, rar) : [] });
+  ciCard = id; ciRar = rar || "";
+  const open = (q) => CardInfo.open(card, { rarity: rar || card.rarity, owned: account ? st.owned[id] || 0 : null, max: maxCopies(), actions: cardActions(id), quiet: q });
+  open(quiet);
+  if (account && !st.noCp && !CP_PRICE[id]) cpPrice(id).then(() => { if (ciCard === id) open(true); }).catch(() => {});
 }
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-ci]");
@@ -269,7 +326,9 @@ function renderMine() {
   if (q) ids = ids.filter((id) => cardName(id).toLowerCase().includes(q));
   ids.sort((a, b) => cardName(a).localeCompare(cardName(b)));
   const total = Object.values(st.owned).reduce((a, n) => a + n, 0);
-  $("#mineCount").textContent = `${Object.keys(st.owned).filter((k) => st.owned[k]).length} different cards · ${total} copies`;
+  $("#mineCount").textContent = `${Object.keys(st.owned).filter((k) => st.owned[k]).length} different cards · ${total} copies${account && !st.noCp ? ` · ${(st.cp || 0).toLocaleString()} CP` : ""}`;
+  const cv = $("#mineConvert"), extra = Object.values(st.owned).reduce((n, k) => n + Math.max(0, k - maxCopies()), 0);
+  if (cv) { cv.hidden = !account || st.noCp || !extra; cv.textContent = `Turn ${extra} extra copies into CP`; }
   const grid = $("#mineGrid");
   grid.innerHTML = ids.length ? "" : `<p class="muted">${Object.keys(st.owned).length ? "No cards match." : "No cards yet. Open a pack in the Store."}</p>`;
   let i = 0;
@@ -478,10 +537,19 @@ function renderSettings() {
   $("#setLoss").value = s.loss_coins ?? 30;
   $("#setCap").value = s.daily_match_cap ?? 10;
   $("#setReq").checked = s.require_collection ?? true;
+  const cp = "max_copies" in s;
+  $("#cpSet").hidden = !cp;
+  if (cp) { $("#setMax").value = s.max_copies; $("#setGive").value = (s.cp_give || []).join(", "); $("#setCost").value = (s.cp_cost || []).join(", "); }
 }
 $("#setForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const row = { start_coins: +$("#setStart").value | 0, win_coins: +$("#setWin").value | 0, loss_coins: +$("#setLoss").value | 0, daily_match_cap: +$("#setCap").value | 0, require_collection: $("#setReq").checked };
+  if (!$("#cpSet").hidden) {
+    const list = (v) => v.split(/[,\s]+/).filter(Boolean).map((x) => Math.max(0, Math.round(+x) || 0)).slice(0, 6);
+    const give = list($("#setGive").value), cost = list($("#setCost").value);
+    if (give.length !== 6 || cost.length !== 6) { toast("CP lists need six numbers each (ranks 0–5)"); return; }
+    Object.assign(row, { max_copies: Math.max(1, +$("#setMax").value | 0), cp_give: give, cp_cost: cost });
+  }
   try {
     const cl = await Cloud.client();
     const { error } = await cl.from("app_settings").update(row).eq("id", 1);
@@ -511,3 +579,5 @@ if (!account) {
     showTab(location.hash === "#mine" ? "mine" : "shop");
   }).catch((e) => { $("#boxGrid").innerHTML = `<p class="muted">Couldn't load the Store: ${esc(e.message || e)}</p>`; }));
 }
+
+if ($("#mineConvert")) $("#mineConvert").addEventListener("click", async () => { await convertExtras(false); renderMine(); });

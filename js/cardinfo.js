@@ -50,8 +50,7 @@ const CardInfo = (() => {
         ${acts ? `<div class="ci-acts">${acts}</div>` : ""}
       </div></div>`;
     root.hidden = false;
-    root.classList.remove("on"); void root.offsetWidth; root.classList.add("on");
-    const x = root.querySelector(".ci-x"); if (x) x.focus();
+    if (!opt.quiet) { root.classList.remove("on"); void root.offsetWidth; root.classList.add("on"); const x = root.querySelector(".ci-x"); if (x) x.focus(); }
   }
   function close() { if (root) { root.hidden = true; root.innerHTML = ""; } current = null; }
   return { open, close };

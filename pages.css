@@ -335,3 +335,4 @@ button.danger { border-color: var(--red); color: var(--red); }
   background: #070d18d9; border: 1px solid #ffffff55; color: #fff; opacity: .85; }
 .ci-open:hover { opacity: 1; border-color: var(--gold); }
 .pdc[data-ci], .mc[data-ci] { cursor: pointer; }
+.cpset { display: grid; gap: 8px; border: 1px solid #b48cff55; border-radius: 6px; padding: 10px 12px; } .cpset legend { color: #e2cfff; font: 700 .8rem var(--display); }
