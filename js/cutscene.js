@@ -1,6 +1,6 @@
 // Full-screen cutscenes for the big moments (all original visuals: light rays, flashes, the card's own picture, our own titles).
 // Cutscene.play(kind, {card, mine, ms}) — kind: ride (grade 3), persona, stride, skill (Divine / Unique Skill, Regalis Piece),
-// win, lose. Cutscene.shake(px), Cutscene.flash(color) for hits and triggers. Transform / opacity only (Web Animations).
+// fight (the start of a game), win, lose. Cutscene.shake(px), Cutscene.flash(color) for hits and triggers. Transform / opacity only (Web Animations).
 // Reduced motion: a plain fade of the title, no rays, no shake. Scenes queue: one plays at a time.
 const Cutscene = (() => {
   const reduced = () => (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches) || document.hidden;
@@ -9,6 +9,7 @@ const Cutscene = (() => {
     persona: { title: "PERSONA RIDE", sub: "Front row +10000 · draw 1", hue: "gold", ms: 2200, double: true },
     stride:  { title: "STRIDE", sub: "Grade 4 · G unit", hue: "violet", ms: 2200, double: true },
     skill:   { title: "DIVINE SKILL", sub: "", hue: "crimson", ms: 2500, double: true },
+    fight:   { title: "FIGHT!", sub: "", hue: "gold", ms: 1600, double: true, noArt: true },
     win:     { title: "VICTORY", sub: "", hue: "gold", ms: 1900, noArt: true },
     lose:    { title: "DEFEAT", sub: "", hue: "ash", ms: 1700, noArt: true },
   };

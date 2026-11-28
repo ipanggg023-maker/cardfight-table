@@ -576,6 +576,13 @@ function scheduleRender() {
   renderTO = setTimeout(go, 100);
 }
 Pics.onRedraw(scheduleRender);
+// the opponent unit under the pointer while you pick an attack target (battle panel preview)
+document.addEventListener("pointerover", (e) => {
+  const s = e.target && e.target.closest ? e.target.closest("#opp .slot[data-key]") : null, k = s ? s.dataset.key : null;
+  if (k === ui.hoverTgt) return;
+  ui.hoverTgt = k;
+  if (ui.attacker && !ui.boostAsk) scheduleRender();
+});
 
 // ---------- animations (2026-11-13) ----------
 // Every card on the table keeps its element (data-uid). Before a redraw we note where each card is; after it we slide
@@ -591,7 +598,7 @@ const FX = (() => {
     layer = document.createElement("div"); layer.id = "fx"; layer.setAttribute("aria-hidden", "true");
     document.body.appendChild(layer);
     svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.id = "fxsvg"; svg.setAttribute("aria-hidden", "true");
-    svg.innerHTML = `<defs><marker id="fxah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><path class="atkline" marker-end="url(#fxah)"/>`;
+    svg.innerHTML = `<defs><marker id="fxah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><g class="chevs"></g>`;
     document.body.appendChild(svg);
   }
   const tracked = () => document.querySelectorAll(".table [data-uid]");
@@ -683,15 +690,34 @@ const FX = (() => {
   }
   const slotEl = (pi, key) => { const r = +pi === view() ? $("#me") : $("#opp"); return r && r._parts ? r._parts.slots[key] : null; };
   const cardIn = (el) => (el && el.querySelector(":scope > .card")) || el;
-  // the attack arrow: from the attacker to the unit it attacks, while the battle lasts
+  // the attack path (Dear Days 2 style): a column of chevrons running from the attacker to its target while the battle
+  // lasts, and gold chevrons rising from the booster into the attacker. Rebuilt only when a card moves.
+  let chevKey = "";
+  function chevrons(x1, y1, x2, y2, cls) {
+    const mx = (x1 + x2) / 2 + (y2 - y1) * 0.1, my = (y1 + y2) / 2 - (x2 - x1) * 0.1;
+    const len = Math.hypot(x2 - x1, y2 - y1), n = Math.max(4, Math.round(len / 30)), sz = Math.max(9, Math.min(17, len / 18));
+    let g = "";
+    for (let i = 1; i < n; i++) {
+      const t = i / n, u = 1 - t;
+      const x = u * u * x1 + 2 * u * t * mx + t * t * x2, y = u * u * y1 + 2 * u * t * my + t * t * y2;
+      const dx = 2 * u * (mx - x1) + 2 * t * (x2 - mx), dy = 2 * u * (my - y1) + 2 * t * (y2 - my);
+      const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+      g += `<path class="chev ${cls}" style="animation-delay:${(i * 90) % 1100}ms" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(1)})" d="M${-sz * 0.7},${-sz} L${sz * 0.5},0 L${-sz * 0.7},${sz}"/>`;
+    }
+    return g;
+  }
   function arrow(S) {
-    const path = svg.querySelector(".atkline");
+    const g = svg.querySelector(".chevs");
     const b = S.battle;
-    const a = b && slotEl(S.active, b.att), t = b && slotEl(1 - S.active, b.tgt);
-    if (!a || !t) { svg.classList.remove("on"); path.removeAttribute("d"); return; }
+    const a = b && slotEl(S.active, b.att), t = b && slotEl(1 - S.active, b.tgt), bo = b && b.boostKey && slotEl(S.active, b.boostKey);
+    if (!a || !t) { svg.classList.remove("on"); if (chevKey) { g.innerHTML = ""; chevKey = ""; } return; }
     const [ax, ay] = center(a.getBoundingClientRect()), [tx, ty] = center(t.getBoundingClientRect());
-    const mx = (ax + tx) / 2 + (ty - ay) * 0.12, my = (ay + ty) / 2 - (tx - ax) * 0.12;
-    path.setAttribute("d", `M${ax},${ay} Q${mx},${my} ${tx},${ty}`);
+    const bc = bo ? center(bo.getBoundingClientRect()) : null;
+    const key = [ax, ay, tx, ty, ...(bc || [])].map(Math.round).join(",");
+    if (key !== chevKey) {
+      chevKey = key;
+      g.innerHTML = chevrons(ax, ay, tx, ty, "atk") + (bc ? chevrons(bc[0], bc[1], ax, ay, "bst") : "");
+    }
     svg.classList.add("on");
   }
   const TRIG_COLOR = { crit: "#f2b94b", draw: "#5fd0ff", front: "#ff8a5c", heal: "#6fd39a", stand: "#b896ff", over: "#ff5fa2" };
@@ -761,6 +787,7 @@ const FX = (() => {
         if (cp) { cp.classList.remove("pop"); void cp.offsetWidth; cp.classList.add("pop"); }
       }));
     },
+    ring,
     reset() { prev = null; prevWhere = new Map(); lastN = 0; lastView = null; lastBattle = ""; pow = new Map(); if (layer) layer.innerHTML = ""; },
   };
 })();
@@ -841,7 +868,7 @@ document.addEventListener("click", (e) => {
 }, true);
 
 // ---------- moments: the opponent's draw, key ride cut-in, SKILL strip ----------
-const MO = { oppHand: null, ride: "", resolveN: 0, logN: -1, beat: "", won: false };
+const MO = { oppHand: null, ride: "", resolveN: 0, logN: -1, beat: "", won: false, fight: -1 };
 const TRIG_TINT = { crit: "#ffd23f", draw: "#5fd0ff", front: "#ff7a3d", heal: "#6dff9a", stand: "#c8a6ff", over: "#ffffff" };
 function renderMoments(S, v) {
   // a new game: the log counter starts again (the guest's state is a new object after every snapshot, so identity can't tell)
@@ -868,6 +895,19 @@ function renderMoments(S, v) {
       Cutscene.play(kind, { card: vc.card, mine: pi === v, sub: kind === "ride" ? `Grade ${g}` : kind === "stride" && vc.card.ultimate ? "Ultimate · Grade 4" : undefined });
       Sound.play(kind === "ride" ? "keyRide" : kind === "persona" ? "personaRide" : "stride");
     }
+  }
+  // fight start (engine beat after both mulligans): a FIGHT! scene, then both starting vanguards flip face up
+  if (S.beat === "fightStart" && MO.fight !== S.logN) {
+    MO.fight = S.logN;
+    const first = S.players[S.first];
+    Cutscene.play("fight", { mine: S.first === v, sub: S.first === v ? "You go first" : `${first ? first.name : "Opponent"} goes first` });
+    Sound.play("keyRide");
+    if (!reduced) setTimeout(() => ["#me", "#opp"].forEach((id, i) => {
+      const P = $(id)._parts, el = P && P.slots.vc && P.slots.vc.querySelector(":scope > .card");
+      if (!el) return;
+      try { el.animate([{ transform: "perspective(700px) rotateY(90deg) scale(1.15)" }, { transform: "perspective(700px) rotateY(0deg) scale(1.08)", offset: 0.6 }, { transform: "none" }], { duration: 520, delay: i * 120, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards", composite: "add" }); } catch { /* old browser */ }
+      setTimeout(() => FX.ring && FX.ring(P.slots.vc, "#f2b94b"), 300 + i * 120);
+    }), 1350);
   }
   // sounds and hits (S.beat comes from the host, so both screens hear and see the same)
   const bk = S.beat ? `${S.beat}:${S.logN}:${S.checking ? S.checking.card.uid : ""}` : "";
@@ -1074,7 +1114,18 @@ function render() {
   const drv = B && B.att === "vc" && S.players[S.active].slots.vc ? Game.driveOf(S.players[S.active].slots.vc.card) + (S.players[S.active].driveBonus || 0) : 0;
   let mid = B ? `<small>ATTACK</small><b class="cu" data-k="atk"></b><span class="bsub">${drv ? `Drive ${drv} · ` : ""}★${Game.crit(S.active, B.att)}</span>` : "";
   const gsh = B ? B.guards.reduce((n, c) => n + (c.shield || 0), 0) : 0;
-  setHTML($("#def"), B ? `<small>DEFENSE</small><b class="cu" data-k="def"></b>${gsh ? `<span class="gsh">🛡 +${fmt(gsh)} guard</span>` : ""}${B.perfect ? `<span class="perfect">🛡 Can't be hit</span>` : ""}` : "");
+  // choosing a target (Dear Days 2): the unit under the pointer previews ATTACK vs DEFENSE before you attack
+  const pk = !B && ui.attacker && !ui.boostAsk && ui.hoverTgt && S.phase === "battle" && myMove() && Game.frontOf(1 - S.active).includes(ui.hoverTgt) ? ui.hoverTgt : null;
+  const pts = pk && S.players[1 - S.active].slots[pk];
+  let defPrev = "";
+  if (pts && pts.card && S.players[S.active].slots[ui.attacker]) {
+    const bk = ui.boost ? Game.boosterFor(S.active, ui.attacker) : null;
+    const ap = Game.power(S.active, ui.attacker) + (bk ? Game.power(S.active, bk) : 0), dp = Game.power(1 - S.active, pk);
+    mid = `<small>ATTACK</small><b class="pv">${fmt(ap)}</b><span class="bsub">${ap >= dp ? "Hits if not guarded" : "Short by " + fmt(dp - ap)}</span>`;
+    defPrev = `<small>DEFENSE</small><b class="pv">${fmt(dp)}</b><span class="bsub">${esc(pts.card.name)}</span>`;
+  }
+  document.querySelector(".center").classList.toggle("previewing", !!defPrev);
+  setHTML($("#def"), defPrev || B ? defPrev || `<small>DEFENSE</small><b class="cu" data-k="def"></b>${gsh ? `<span class="gsh">🛡 +${fmt(gsh)} guard</span>` : ""}${B.perfect ? `<span class="perfect">🛡 Can't be hit</span>` : ""}` : "");
   // revealed cards (drive / damage checks): beside the table, as small pictures you can point at; inline only when there's no side room
   const rb = $("#revealBox");
   const side = window.innerWidth - (document.querySelector(".mat") ? document.querySelector(".mat").getBoundingClientRect().right : window.innerWidth) >= 150;
@@ -1224,6 +1275,9 @@ function renderPickBar(S, v) {
   const mode = choiceMode(S, v), p = S.pending;
   document.body.classList.toggle("field-pick", mode === "units");
   document.body.classList.toggle("hand-pick", mode === "hand");
+  // Dear Days 2 lays the hand out large while you pick from it: mulligan, guard, the ride cost, hand choices
+  const guarding = !mode && !!S.battle && v !== S.active && myMove() && !S.pending;
+  document.body.classList.toggle("hand-big", S.winner === null && (mode === "hand" || guarding || (S.phase === "mulligan" && S.controller === v && !S.pending) || (ui.mode === "rideDiscard" && S.active === v)));
   if (!row) { row = document.createElement("div"); row.id = "cardrow"; row.className = "cardrow"; row.hidden = true; document.body.appendChild(row); }
   const ensureBar = () => { if (!bar) { bar = document.createElement("div"); bar.id = "pickbar"; bar.className = "pickbar"; document.body.appendChild(bar); } bar.hidden = false; row.hidden = true; };
   if (!mode && ui.confirmAsk) { ensureBar(); setHTML(bar, `<span class="pb-q">${esc(ui.confirmAsk.text)}</span><button class="ghost" data-cfm="no">No</button><button class="go" data-cfm="yes">Yes</button>`); return true; }

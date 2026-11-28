@@ -8,16 +8,16 @@ sounds or screens were copied. Vanguard Table keeps its own look; these notes ar
 | Moment | DD2 | Vanguard Table today |
 |---|---|---|
 | Who goes first | Rock-paper-scissors in the middle of the table; the winner picks 1st or 2nd | Random |
-| Start | Big title splash, then both starting vanguards flip face up | Loading screen, then the table |
-| Mulligan | Hand laid out large across the bottom; pick cards (marked), Confirm | Mulligan step on the table |
+| Start | Big title splash, then both starting vanguards flip face up | FIGHT! scene, then both vanguards flip up (2026-11-29) |
+| Mulligan | Hand laid out large across the bottom; pick cards (marked), Confirm | Hand laid out large over a dimmed table (2026-11-29) |
 | Turn start | "YOUR TURN / Stand & Draw" across the middle, one moment for both | Turn banner "Your turn n · Stand & Draw" (same idea) |
 | Each phase | Its own banner across the middle (~1.5 s): Ride / Main / Battle / End, "YOUR TURN" or "OPPONENT'S TURN" | Only the turn gets a banner; phases change on the rail |
 | Ride | Tray at the bottom: Ride deck / Hand tabs, plus a **grade counter** (how many cards of each grade 0–4 you hold); pay the cost from the hand fanned out large ("Select the cost", counter "n cards") | Dock button "Ride X", then pick the discard in the hand |
 | Ending a phase | Asks "End the Main Phase? No / Yes" | Ends at once |
 | AUTO abilities | Every triggered ability waits for one press ("Select the ability to resolve"), with its text shown, even when there is only one; then a SKILL strip with the card art (~2.5 s) | Mandatory ones resolve by themselves; "you may" ones ask yes/no in the question bar; SKILL strip (same) |
 | Call | Pick the hand card → it offers "Call" → circles are marked, the card hovers over the circle under the cursor → green ring when placed | Same (marked circles + preview) |
-| Attack | Three steps: pick the attacker → **pick the booster or "No Boost"** → pick the target. The view tilts toward the opponent; the battle box previews ATTACK vs DEFENSE before you confirm | Pick attacker, boost on/off toggle, pick target |
-| Attack shown | Attacker rests, a column of chevrons runs to the target, booster gets an up-arrow, power **counts up** in big digits | Lunge + dashed arrow + count-up (same idea) |
+| Attack | Three steps: pick the attacker → **pick the booster or "No Boost"** → pick the target. The view tilts toward the opponent; the battle box previews ATTACK vs DEFENSE before you confirm | Pick attacker → booster / No Boost → target; the unit under the pointer previews ATTACK vs DEFENSE (2026-11-29) |
+| Attack shown | Attacker rests, a column of chevrons runs to the target, booster gets an up-arrow, power **counts up** in big digits | Lunge + a column of chevrons (gold from the booster) + count-up (2026-11-29) |
 | Guard | Hand fanned large ("Select cards to use for guarding"); picking a card shows the **new total at once** before confirming; you can add more guardians in rounds; "No Guard" button | Guard from the hand; total shown in the DEFENSE box |
 | Drive check | The camera zooms into the trigger check zone (tilted close-up, DRIVE CHECK banners), the card flips there (~2 s), then the camera returns and the card goes to hand | The card is shown large in the middle with a diagonal DRIVE CHECK banner (same idea) |
 | Result | Wide shot of the table; a burst at the guardian circle when guarded | HIT! / GUARD bursts |

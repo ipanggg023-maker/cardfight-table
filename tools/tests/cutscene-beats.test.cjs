@@ -51,3 +51,17 @@ test("a Divine Skill pauses on the skill beat and names itself in S.resolving.sp
   const r2 = t2.Game.activate("vc", 0); await settle(t2.Game); await r2;
   assert.ok(!t2.beats.includes("skill"), "an ordinary ability has no cutscene");
 });
+
+test("both mulligans done: the fight starts with its own beat before the first draw", async () => {
+  const { Game, TextParse: TP } = load();
+  const main = Array.from({ length: 50 }, (_, i) => unit(TP, "m" + i, "Filler " + i, 1));
+  const deck = { name: "t", format: "premium", ride: [], main, g: [] };
+  Game.newGame(["A", "B"], [deck, deck], { first: 0 });
+  const beats = [];
+  Game.setPace(async (k) => { beats.push(k); });
+  let r = Game.mulligan([]); await settle(Game); await r;
+  assert.ok(!beats.includes("fightStart"));
+  r = Game.mulligan([]); await settle(Game); await r;
+  assert.equal(beats[0], "fightStart", beats.join(","));
+  assert.ok(beats.indexOf("draw") > 0);
+});

@@ -39,6 +39,13 @@ The UI follows the 'Vanguard Table UI' design canvas (login, lobby, fight table,
 - Banners: one for every phase (`queueBanner`): End Phase (the turn that ended) → Stand & Draw → Main Phase → Battle Phase, "Your turn" / "Opponent's turn".
 - Bot levels Easy / Hard (= "normal") / Very Hard ("veryhard": guards earlier, sentinel at 4); boss levels are labelled Easy / Hard.
 
+## DD2 battle touches (2026-11-29)
+- Fight start: engine `beat("fightStart")` (Pace 2200 ms) after both mulligans, before turn 1 (log "Fight start!"); ui renderMoments plays `Cutscene.play("fight")` ("FIGHT!", who goes first) once per game (`MO.fight`), then both starting vanguards flip up (rotateY) with a gold ring (`FX.ring`).
+- Attack path: `#fxsvg .chevs` = a column of chevrons along a curve from the attacker to its target (a light wave runs along, `chevRun`), gold chevrons from the booster (`S.battle.boostKey`) into the attacker; rebuilt only when a position changes (`chevKey`). Replaces the dashed line.
+- Target preview: while picking a target, the opponent front unit under the pointer (`ui.hoverTgt`, pointerover listener) fills ATTACK / DEFENSE (`b.pv`, "Hits if not guarded" / "Short by N", `.center.previewing`) before you click.
+- Large hand: `body.hand-big` (renderPickBar) while you pick from the hand: mulligan, guard, ride cost, hand choices; the hand scales up (1.32, 1.12 on short screens) over a dimmed table (`body.game.hand-big::before`); battle panel, dock and question bar stay above. CSS "v10 DD2 battle".
+- Not done: the camera tilt toward the opponent (the plates live inside the table, a transform there would move them) and the DD2 ride tray / pop-up boxes (the user wants no panels).
+
 ## DD2 overhaul (2026-11-28 night, docs/research/dd2-menus.md)
 - Bigger table: field cards are 43% of each half (`--ch` in the "v9 bigger table" block; rows at y 25.5 / 72.5 in MAT_LAYOUT.slots, field frame to 97.5). 1389×780: 91 → 134 px; 1920×1080: 188 px. Rested cards opacity .92.
 - Landscape cards: `Pics.wide(c)` (the loaded picture is wider than tall ×1.1) → class `wide` on the game card (width / height swapped, flex: none); a capture-phase load listener in formats.js marks any `img.wide` on other pages (grids show it whole).

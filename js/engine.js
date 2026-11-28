@@ -1902,6 +1902,8 @@ const Game = (() => {
     log(`${p.name} redraws ${back.length} card(s)`);
     if (S.controller === S.first) { S.controller = 1 - S.first; return; }
     S.controller = S.first;
+    log("Fight start!");
+    await beat("fightStart"); // both screens show the fight-start scene and the vanguards flip up (Dear Days 2)
     await startTurn();
   });
 
