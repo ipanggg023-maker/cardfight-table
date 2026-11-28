@@ -1046,3 +1046,4 @@ body.game { --ch: calc(var(--mh) * 0.43); --cw: calc(var(--ch) * 0.716); }
   body.game .plate, body.game.plate-out .plate { position: fixed !important; max-width: 300px; zoom: .9; }
   .rail { position: fixed; top: 54px; left: 10px; right: auto; display: flex; gap: 4px; }
 }
+.card.rest { opacity: .92; } /* v9: rested cards stay readable (DD2 keeps them in full colour) */
