@@ -643,7 +643,7 @@ function deckChart(statCards, mainCards) {
   const max = Math.max(1, ...gr);
   const trig = ["crit", "draw", "front", "heal", "over", "stand"].map((t) => [t, statCards.filter((c) => c.trigger === t).length]).filter(([t, n]) => n || ["crit", "draw", "front", "heal"].includes(t));
   return `<h4>Deck data</h4><div class="dch-bars">${gr.map((n, g) => `<div class="dch-b"><b>${n}</b><span class="dch-bar"><i style="--h:${(n / max).toFixed(3)}"></i></span><small>G${g}${g === 4 ? "+" : ""}</small></div>`).join("")}</div>
-    <div class="dch-t">${trig.map(([t, n]) => `<span class="t-${t}" title="${esc(TRIG[t].name)}">${TRIG[t].icon} <b>${n}</b></span>`).join("")}<span title="Sentinels">◆ <b>${statCards.filter((c) => c.sentinel).length}</b></span><span title="Orders">ORD <b>${mainCards.filter((c) => c.type === "order").length}</b></span></div>`;
+    <div class="dch-t">${trig.map(([t, n]) => `<span class="t-${t}" title="${esc(TRIG[t].name)}">${typeof TrigIcon !== "undefined" ? TrigIcon.mini(t) : TRIG[t].icon} <b>${n}</b></span>`).join("")}<span title="Sentinels">◆ <b>${statCards.filter((c) => c.sentinel).length}</b></span><span title="Orders">ORD <b>${mainCards.filter((c) => c.type === "order").length}</b></span></div>`;
 }
 // The deck list without an open deck: one tile per deck (key card, format ribbon, name, legal), "+" makes a new one
 function deckTiles() {
@@ -719,7 +719,7 @@ function showCardInfo(id) {
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-ciid]"); if (b) { e.stopPropagation(); e.preventDefault(); showCardInfo(b.dataset.ciid); } }, true);
 document.addEventListener("contextmenu", (e) => { const t = e.target.closest("#tab-decks .tc[data-id]"); if (t) { e.preventDefault(); showCardInfo(t.dataset.id); } });
 const tile = (c, n) => `<div class="tc${n ? " in" : ""}" data-id="${esc(c.id)}" title="${esc(c.name)}${c.nation ? " · " + esc(c.nation) : ""}">
-    <div class="face">${face(c)}${c.trigger ? `<span class="tg">${TRIG[c.trigger].icon}</span>` : ""}${c.sentinel ? `<span class="tg">◆</span>` : ""}<button class="ci-open" data-ciid="${esc(c.id)}" title="Card details" aria-label="Card details">i</button></div>
+    <div class="face">${face(c)}${c.trigger ? `<span class="tg tgi">${typeof TrigIcon !== "undefined" ? TrigIcon.mini(c.trigger) : TRIG[c.trigger].icon}</span>` : ""}${c.sentinel ? `<span class="tg">◆</span>` : ""}<button class="ci-open" data-ciid="${esc(c.id)}" title="Card details" aria-label="Card details">i</button></div>
     <div class="tn">${esc(c.name)}</div>
     <div class="tb"><button data-dk="-" data-id="${esc(c.id)}" aria-label="Remove one">−</button><b>${n || 0}</b><button data-dk="+" data-id="${esc(c.id)}" aria-label="Add one">+</button></div>
     <div class="tpips"><span class="pips">${n > 4 ? "◆".repeat(n) : "◆".repeat(n || 0) + "◇".repeat(4 - (n || 0))}</span>${owned ? `<small class="own" title="Copies you own">own ×${owned[c.id] || 0}</small>` : ""}</div>
@@ -811,7 +811,7 @@ function renderPicker() {
     && (!q || `${c.name} ${c.text || ""} ${c.race || ""}`.toLowerCase().includes(q)));
   $("#pickCount").textContent = `${shown.length} card${shown.length === 1 ? "" : "s"}`;
   const pickTile = (c) => `<button type="button" class="tc pickv${c.id === picker.current ? " in" : ""}" data-pick="${esc(c.id)}" title="${esc(c.name)}">
-      <div class="face">${face(c)}${c.trigger ? `<span class="tg">${TRIG[c.trigger].icon}</span>` : ""}</div><div class="tn">${esc(c.name)}</div></button>`;
+      <div class="face">${face(c)}${c.trigger ? `<span class="tg tgi">${typeof TrigIcon !== "undefined" ? TrigIcon.mini(c.trigger) : TRIG[c.trigger].icon}</span>` : ""}</div><div class="tn">${esc(c.name)}</div></button>`;
   if (!shown.length) $("#pickGrid").innerHTML = `<p class="muted">No cards match.</p>`;
   else fillChunked($("#pickGrid"), shown.slice(0, 300), pickTile);
 }

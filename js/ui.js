@@ -300,7 +300,7 @@ function cardInner(c, pi = null, key = null) {
   const pw = pi !== null && key ? Game.power(pi, key) : c.power;
   const cr = pi !== null && key ? Game.crit(pi, key) : c.crit || 1;
   return `<div class="ctop"><span class="cg">${c.type === "order" ? "ORD" : "G" + c.grade}</span>
-      ${c.trigger ? `<span class="ct t-${c.trigger}">${TRIG[c.trigger].icon}</span>` : ""}${c.sentinel ? `<span class="ct t-sent">◆</span>` : ""}${(c.abilities || []).length ? `<span class="ab">✦</span>` : ""}</div>
+      ${c.trigger ? `<span class="ct t-${c.trigger}">${(typeof TrigIcon !== "undefined" ? TrigIcon.mini(c.trigger) : TRIG[c.trigger].icon)}</span>` : ""}${c.sentinel ? `<span class="ct t-sent">◆</span>` : ""}${(c.abilities || []).length ? `<span class="ab">✦</span>` : ""}</div>
     <div class="cn">${esc(c.name)}</div>
     ${pi !== null && key === "vc" && Game.state().players[pi].slots.vc && Game.state().players[pi].slots.vc.heart ? `<div class="heart">♥ ${esc(Game.state().players[pi].slots.vc.heart.name)}</div>` : ""}
     ${pi !== null && key === "vc" && Game.state().players[pi].slots.vc && Game.state().players[pi].slots.vc.mate ? `<div class="heart mate">⚭ ${esc(Game.state().players[pi].slots.vc.mate.name)}</div>` : ""}
@@ -341,7 +341,7 @@ function infoPanel(c) {
     <h3>${esc(c.name)}</h3>
     <p class="statline">${esc(cardStatLine(c))}</p>
     ${cardNoLine(c) ? `<p class="muted">${esc(cardNoLine(c))}</p>` : ""}
-    ${c.trigger && TRIG[c.trigger] ? `<p>${TRIG[c.trigger].icon} ${TRIG[c.trigger].name}: ${TRIG[c.trigger].desc}</p>` : ""}
+    ${c.trigger && TRIG[c.trigger] ? `<p class="trigline">${(typeof TrigIcon !== "undefined" ? TrigIcon.mini(c.trigger) : TRIG[c.trigger].icon)} ${TRIG[c.trigger].name}: ${TRIG[c.trigger].desc}</p>` : ""}
     ${c.sentinel ? "<p>◆ Sentinel: discard 1 to make the attacked unit unhittable</p>" : ""}
     ${c.text ? `<p class="pre">${esc(c.text)}</p>` : (c.abilities || []).length ? "" : `<p class="muted">No abilities.</p>`}
     ${c.notes ? `<p class="pre rnotes"><b>Rulings:</b> ${esc(c.notes)}</p>` : ""}
@@ -1116,7 +1116,7 @@ function renderCheckZoom(S, v) {
   const tag = box.querySelector(".czt");
   if (t && tag) {
     tag.style.setProperty("--c", CZ_COLOR[t.type] || "#f2b94b"); box.style.setProperty("--tc", CZ_COLOR[t.type] || "#f2b94b");
-    tag.innerHTML = `<small>GET TRIGGER</small><b>${esc(TRIG[t.type] ? TRIG[t.type].icon : "")} ${esc(tname)}</b>`;
+    tag.innerHTML = `<small>GET TRIGGER</small>${typeof TrigIcon !== "undefined" ? `<span class="czicon">${TrigIcon.block(t.type, { power: t.power })}</span>` : ""}<b>${esc(tname)}</b>`;
     tag.hidden = false;
     box.classList.add("trig");
     // the units that got the trigger's power show it for a moment
@@ -1127,7 +1127,7 @@ function renderCheckZoom(S, v) {
       const pill = document.createElement("span");
       pill.className = "tpill";
       pill.style.setProperty("--c", CZ_COLOR[t.type] || "#f2b94b");
-      pill.textContent = `+${fmt(t.power)}${t.crit ? " ★+1" : ""}`;
+      pill.innerHTML = `${typeof TrigIcon !== "undefined" ? TrigIcon.sword() : ""}+${fmt(t.power)}${t.crit ? ` ${typeof TrigIcon !== "undefined" ? `<span class="ti-mini">${TrigIcon.star()}</span>` : "★"}+1` : ""}`;
       const col = CZ_COLOR[t.type] || "#f2b94b", src = box.querySelector(".czcard");
       const land = () => { el.appendChild(pill); setTimeout(() => pill.remove(), 1600); if (FX.ring) FX.ring(el, col); };
       if (src && !FX_FAST()) { powerOrb(src, el, col, land); } else land();

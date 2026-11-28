@@ -3,6 +3,8 @@ vanguard_images/
 assets/mats/*.jpg
 assets/playmat.jpg
 assets/banner.png
+assets/triggers/*
+!assets/triggers/README.txt
 images/*
 !images/README.txt
 
