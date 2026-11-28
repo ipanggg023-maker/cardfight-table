@@ -218,7 +218,7 @@ async function setupBoss() {
   const adv = def.adv || {};
   const perks = [adv.maxDamage > 6 ? `loses at ${adv.maxDamage} damage` : "", adv.extraDraw ? `+${adv.extraDraw} card at the start` : "", adv.vcPower ? `vanguard +${fmt(adv.vcPower)} on your turn` : ""].filter(Boolean).join(" · ");
   $("#setup h1").textContent = def.try ? `Try: ${def.name}` : def.name;
-  say(`<b>${esc(def.blurb || "Boss event")}</b><br><span class="muted">${def.level === "easy" ? "Easy" : "Normal"} bot${perks ? " · " + esc(perks) : ""}${def.try ? " · preview, no reward" : ` · reward ${fmt(def.reward || 0)} coins, once`}</span>`);
+  say(`<b>${esc(def.blurb || "Boss event")}</b><br><span class="muted">${def.level === "easy" ? "Easy" : "Hard"} bot${perks ? " · " + esc(perks) : ""}${def.try ? " · preview, no reward" : ` · reward ${fmt(def.reward || 0)} coins, once`}</span>`);
   $("#n1Label").textContent = "Your name";
   btn.textContent = "Fight";
   btn.disabled = false;
@@ -232,7 +232,7 @@ async function startBoss() {
   if (r.missing.length || !r.deck.main.length) return toast("This boss's deck can't be built on this device. Ask the admin to check it.");
   const name = $("#n1").value.trim() || "Player";
   Object.assign(ui, { bot: { seat: 1, level: def.level === "easy" ? "easy" : "normal" }, boss: { id: def.id, reward: def.reward || 0, try: !!def.try, game: ((ui.boss && ui.boss.game) || 0) + 1, claimed: 0 }, online: null, sel: null, mode: null, attacker: null, unitSel: null, mull: new Set(), pick: new Set() });
-  Game.newGame([name, def.name], [mine, r.deck], { first: null, extras: await DB.extras(), boss: { seat: 1, ...(def.adv || {}) } });
+  Game.newGame([name, def.name], [mine, r.deck], { first: null, rps: true, extras: await DB.extras(), boss: { seat: 1, ...(def.adv || {}) } });
   $("#setup").hidden = true;
   $("#win").hidden = true;
   const loading = loadingTable("The boss appears…");
@@ -262,7 +262,7 @@ async function startBot() {
   const level = Bot.LEVELS.includes($("#botLevel").value) ? $("#botLevel").value : "normal";
   const name = $("#n1").value.trim() || "Player";
   Object.assign(ui, { bot: { seat: 1, level }, online: null, sel: null, mode: null, attacker: null, unitSel: null, mull: new Set(), pick: new Set() });
-  Game.newGame([name, `Bot · ${level === "easy" ? "Easy" : "Normal"}`], [mine, botDeck], { first: null, extras: await DB.extras() });
+  Game.newGame([name, `Bot · ${{ easy: "Easy", normal: "Hard", veryhard: "Very Hard" }[level] || "Hard"}`], [mine, botDeck], { first: null, rps: true, extras: await DB.extras() });
   $("#setup").hidden = true;
   $("#win").hidden = true;
   const loading = loadingTable("Shuffling decks…");
@@ -413,7 +413,8 @@ function renderSide(root, pi, side) {
     const fp = fieldPickIds(S, v);
     if (fp && fp.has(`${pi}:${key}`)) c.push(ui.pick.has(`${pi}:${key}`) ? "chosen" : "can-choose");
     if (side === "me" && (ui.attacker === key || ui.unitSel === key)) c.push("picked");
-    if (opp && ui.attacker && Game.frontOf(pi).includes(key) && p.slots[key]) c.push("can-target");
+    if (side === "me" && ui.attacker && ui.boostAsk && key === Game.boosterFor(S.active, ui.attacker)) c.push("can-choose");
+    if (opp && ui.attacker && !ui.boostAsk && Game.frontOf(pi).includes(key) && p.slots[key]) c.push("can-target");
     if (side === "me" && ui.sel && S.phase === "main" && v === S.active && key !== "vc") c.push("can-drop");
     if (side === "me" && ui.sel && S.phase === "ride" && key === "vc") c.push("can-drop");
     if (side === "me" && !ui.attacker && !ui.sel && S.phase === "battle" && !S.battle && v === S.active && !S.pending && Game.canAttack(key)) c.push("can-attack");
@@ -502,14 +503,31 @@ function renderRail(S) {
   const ph = S.phase === "stride" ? "ride" : S.phase;
   const i = PHASES.findIndex(([k]) => k === ph);
   const mine = S.active === v;
-  const head = S.phase === "mulligan" ? "Mulligan" : `${mine ? "Your" : "Opponent's"} turn <b>${S.turn}</b>`;
-  setHTML($("#rail"), `<div class="ph-head${mine ? " mine" : ""}">${head}</div>${S.phase === "mulligan" ? "" : PHASES.map(([k, l], j) =>
+  const head = S.phase === "rps" ? "Who goes first?" : S.phase === "mulligan" ? "Mulligan" : `${mine ? "Your" : "Opponent's"} turn <b>${S.turn}</b>`;
+  setHTML($("#rail"), `<div class="ph-head${mine ? " mine" : ""}">${head}</div>${S.phase === "mulligan" || S.phase === "rps" ? "" : PHASES.map(([k, l], j) =>
     `<div class="ph${j === i ? " on" : j < i ? " done" : ""}"><span>${S.phase === "stride" && k === "ride" ? "Stride" : l}</span>${j === i ? `<small class="ph-hint"></small>` : ""}</div>`).join("")}`);
-  const beat = S.winner !== null ? "" : S.phase === "mulligan" ? "mulligan" : `${S.turn}`;
-  if (beat && beat !== lastBeat) { // a new turn: a quick strip across the middle
+  // a banner for every phase, like Dear Days 2: End Phase (the turn that ended) → Stand & Draw → Main Phase → Battle Phase
+  const beat = S.winner !== null ? "" : S.phase === "mulligan" ? "mulligan" : `${S.turn}:${S.phase === "stride" ? "ride" : S.phase}`;
+  if (beat && beat !== lastBeat) {
+    const [pt] = lastBeat.split(":");
     lastBeat = beat;
-    showBanner(S.phase === "mulligan" ? "Mulligan" : `${mine ? "Your" : "Opponent's"} turn ${S.turn}`, S.phase === "mulligan" ? "" : "Stand & Draw");
+    const who = mine ? "Your turn" : "Opponent's turn", prevWho = mine ? "Opponent's turn" : "Your turn";
+    if (S.phase === "mulligan") queueBanner("Mulligan", "");
+    else if (pt !== String(S.turn)) { if (pt && pt !== "mulligan") queueBanner("End Phase", prevWho); queueBanner("Stand & Draw", `${who} ${S.turn}`); }
+    else if (S.phase === "main") queueBanner("Main Phase", who);
+    else if (S.phase === "battle") queueBanner("Battle Phase", who);
   }
+}
+// banners play one after another (a quick turn can change several phases at once)
+const bannerQ = [];
+let bannerBusy = false;
+function queueBanner(text, sub) { bannerQ.push([text, sub]); if (bannerQ.length > 3) bannerQ.splice(0, bannerQ.length - 3); if (!bannerBusy) nextBanner(); }
+function nextBanner() {
+  const n = bannerQ.shift();
+  if (!n) { bannerBusy = false; return; }
+  bannerBusy = true;
+  showBanner(n[0], n[1]);
+  setTimeout(nextBanner, FX_FAST() ? 300 : 1200);
 }
 let bannerT;
 function showBanner(text, sub) {
@@ -786,6 +804,18 @@ function openAbMenu(anchor, entries, key) {
 }
 document.addEventListener("click", (e) => {
   const t = e.target;
+  const cf = t.closest && t.closest("#pickbar [data-cfm]");
+  if (cf) { const q = ui.confirmAsk; ui.confirmAsk = null; e.stopPropagation(); if (cf.dataset.cfm === "yes" && q) q.run(); else render(); return; }
+  const gb = t.closest && t.closest("#pickbar [data-grd]");
+  if (gb) {
+    e.stopPropagation();
+    if (gb.dataset.grd === "done") { ui.gpick = null; ui.sel = null; act(Game.confirmGuard()); return; }
+    const list = [...(ui.gpick || [])]; ui.gpick = null;
+    (async () => { for (const u of list) { const r = await Game.guard(u); if (r && !r.ok) { toast(r.msg); break; } } render(); })();
+    return;
+  }
+  const ab2 = t.closest && t.closest("#pickbar [data-atk]");
+  if (ab2) { if (ab2.dataset.atk === "noboost") { ui.boost = false; ui.boostAsk = false; } else { ui.attacker = null; ui.boostAsk = false; } e.stopPropagation(); render(); return; }
   const mb = t.closest && t.closest("#pickbar [data-abask]");
   if (mb) { const en = ui.abAsk ? ui.abAsk.entries : []; const i = mb.dataset.abask; closeAbMenu(); if (i !== "x" && en[+i]) en[+i].run(); e.stopPropagation(); return; }
   if (ui.abAsk && t.closest && !t.closest("#pickbar")) closeAbMenu();
@@ -794,7 +824,7 @@ document.addEventListener("click", (e) => {
   // which glowing thing was clicked
   const slot = t.closest("#me .slot.aura"), hand = t.closest("#hand [data-hand]"), oz = t.closest("#me .mz.order [data-uid].aura"), dropBox = t.closest("#me .mz.drop.aura"), soul = t.closest("#me .soulb.aura");
   let key = null, anchor = null, normal = null;
-  if (slot) { key = `slot:${slot.dataset.key}`; anchor = slot; normal = S.phase === "battle" && Game.canAttack(slot.dataset.key) ? { label: "Attack with this unit", run: () => { ui.attacker = slot.dataset.key; ui.boost = true; render(); } } : S.phase === "main" && slot.dataset.key !== "vc" ? { label: "Move this unit", run: () => { ui.unitSel = slot.dataset.key; render(); } } : null; }
+  if (slot) { key = `slot:${slot.dataset.key}`; anchor = slot; normal = S.phase === "battle" && Game.canAttack(slot.dataset.key) ? { label: "Attack with this unit", run: () => { ui.attacker = slot.dataset.key; ui.boost = false; ui.boostAsk = !!Game.boosterFor(Game.state().active, ui.attacker); render(); } } : S.phase === "main" && slot.dataset.key !== "vc" ? { label: "Move this unit", run: () => { ui.unitSel = slot.dataset.key; render(); } } : null; }
   else if (hand && ui.usable.has(`uid:${hand.dataset.hand}`) && !ui.sel) { key = `uid:${hand.dataset.hand}`; anchor = hand; normal = { label: "Pick it (call / ride / guard)", run: () => { ui.sel = +hand.dataset.hand; render(); } }; }
   else if (oz) { key = `uid:${oz.dataset.uid}`; anchor = oz; }
   else if (dropBox) { key = "zone:drop"; anchor = dropBox; normal = { label: "Look at the drop", run: () => showZone(dropBox.dataset.zone) }; }
@@ -997,6 +1027,8 @@ function checkZoomOut(box, v) {
 
 // Every battle moment waits on screen (js/pace.js) so both players can follow it; the test table and hidden tabs barely wait
 Game.setPace((kind) => new Promise((ok) => setTimeout(ok, Pace.ms(kind, { reduced: FX_FAST(), hidden: document.hidden, test: !!ui.test }))));
+// Dear Days 2 flow on the game screen: the battle phase ends by itself, every AUTO waits for Activate (text shown)
+Game.setFlow({ autoEnd: true, confirmAuto: true });
 function FX_FAST() { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
 
 // ---------- full render ----------
@@ -1028,7 +1060,8 @@ function render() {
   if (S.reveal.length && !side) mid += `<span class="reveal">${S.reveal.map((r) => `<span class="rv ${r.card.trigger ? "rt" : ""}">${r.type}: ${esc(r.card.name)} ${r.card.trigger ? TRIG[r.card.trigger].icon : ""}</span>`).join("")}</span>`;
   setHTML($("#mid"), mid);
   setNum("atk", B ? atkV : null);
-  setNum("def", B ? defV : null);
+  const gPrev = B && ui.gpick && ui.gpick.size && v !== S.active ? [...ui.gpick].reduce((n, u) => { const c = S.players[v].hand.find((x) => x.uid === u); return n + (c ? +c.shield || 0 : 0); }, 0) : 0;
+  setNum("def", B ? defV + gPrev : null); // with the picked guardians (Dear Days 2 shows the new total before you confirm)
   const row = document.querySelector(".center");
   row.classList.toggle("fighting", !!B);
   // guard total: both numbers grow, the losing side dims (S.beat comes from the host, so the guest sees it too)
@@ -1109,9 +1142,9 @@ function actionsHTML(S, v) {
 
   const selCard = ui.sel && S.players[v].hand.find((c) => c.uid === ui.sel);
   if (S.battle && !isActive) {
-    let h = hint("Guard from hand · tap a front G2 to intercept");
+    let h = hint("Pick guardians in your hand · tap a front G2 to intercept");
     if (Game.canGGuard(v)) h += b("gguard", "G guard", "on");
-    return h + b("confirm", "Done guarding ▶", "go");
+    return h;
   }
   if (!isActive) return "";
   let h = "";
@@ -1122,8 +1155,7 @@ function actionsHTML(S, v) {
     const next = Game.nextRide(S.active);
     if (ui.mode === "rideDiscard") return hint(`Discard 1 card to ride ${esc(next.name)}`) + (Game.rideAlt(S.active) ? b("rideAlt", `Soul-Blast ${Game.rideAlt(S.active)} instead`, "go") : "") + b("cancel", "Cancel");
     h += hint("Ride from the ride deck, or pick a hand card and tap VC");
-    if (next) h += b("ride", `Ride ${esc(next.name)}`, "go");
-    return h + b("skipRide", "Skip ride", "ghost");
+    return h; // the Ride / End the Phase buttons are in the ride step bar at the top (Dear Days 2)
   }
   if (S.phase === "main") {
     h += hint(ui.sel ? "Tap a circle to call" : ui.unitSel ? "Use an ACT, or tap a circle to move" : "Select a card or unit");
@@ -1138,9 +1170,7 @@ function actionsHTML(S, v) {
     return h + b("end", "End turn", "ghost") + b("battle", "Battle ▶", "go");
   }
   if (S.phase === "battle") {
-    h += hint(ui.attacker ? "Tap a target" : "Tap a standing front unit to attack");
-    if (ui.attacker && Game.boosterFor(S.active, ui.attacker)) h += b("boost", ui.boost ? "Boost: ON" : "Boost: OFF", ui.boost ? "on" : "");
-    if (ui.attacker) h += b("cancel", "Cancel");
+    h += hint(ui.attacker ? (ui.boostAsk ? "Pick the booster" : "Tap a target") : "Tap a standing front unit to attack");
     return h + b("end", "End turn ▶", ui.attacker ? "ghost" : "go");
   }
   return "";
@@ -1170,6 +1200,36 @@ function renderPickBar(S, v) {
   document.body.classList.toggle("field-pick", mode === "units");
   document.body.classList.toggle("hand-pick", mode === "hand");
   if (!row) { row = document.createElement("div"); row.id = "cardrow"; row.className = "cardrow"; row.hidden = true; document.body.appendChild(row); }
+  const ensureBar = () => { if (!bar) { bar = document.createElement("div"); bar.id = "pickbar"; bar.className = "pickbar"; document.body.appendChild(bar); } bar.hidden = false; row.hidden = true; };
+  if (!mode && ui.confirmAsk) { ensureBar(); setHTML(bar, `<span class="pb-q">${esc(ui.confirmAsk.text)}</span><button class="ghost" data-cfm="no">No</button><button class="go" data-cfm="yes">Yes</button>`); return true; }
+  // how many cards of each grade are in your hand (Dear Days 2 shows this while riding)
+  const gradeCount = () => { const n = [0, 0, 0, 0, 0]; S.players[v].hand.forEach((c) => { if (c.type !== "order") n[Math.min(4, Math.max(0, +c.grade || 0))]++; }); return n.map((k, g) => `<span class="gc"><b>G${g}${g === 4 ? "+" : ""}</b> ${k}</span>`).join(""); };
+  if (!mode && S.phase === "ride" && S.active === v && myMove() && !S.pending && !ui.sel) {
+    ensureBar();
+    if (ui.mode === "rideDiscard") { setHTML(bar, `<span class="pb-q">Select the cost</span><small>Discard 1 card from your hand · 0/1</small>${Game.rideAlt(v) ? `<button class="go" data-act="rideAlt">Soul-Blast ${Game.rideAlt(v)} instead</button>` : ""}<button class="ghost" data-act="cancel">Cancel</button><span class="gcount">${gradeCount()}</span>`); }
+    else { const next = Game.nextRide(v); setHTML(bar, `<span class="pb-q">Ride step</span><small>Choose a unit to ride on: from the ride deck, or a hand card onto your vanguard</small>${next ? `<button class="go" data-act="ride">Ride ${esc(next.name)}</button>` : ""}<button class="ghost" data-act="skipRide">End the Phase</button><span class="gcount">${gradeCount()}</span>`); }
+    return true;
+  }
+  if (!mode && S.battle && v !== S.active && myMove() && !S.pending) { // guarding (Dear Days 2): pick, see the total, Guard; more rounds; No Guard / Done
+    if (!bar) { bar = document.createElement("div"); bar.id = "pickbar"; bar.className = "pickbar"; document.body.appendChild(bar); }
+    bar.hidden = false; row.hidden = true;
+    const hand = S.players[v].hand, picks = [...(ui.gpick || [])].filter((u) => hand.some((c) => c.uid === u));
+    ui.gpick = new Set(picks);
+    const placed = S.battle.guards.length > 0;
+    setHTML(bar, `<span class="pb-q">Select cards to use for guarding</span><small>${picks.length ? picks.length + " picked" : "Click cards in your hand"}</small>` +
+      (picks.length ? `<button class="go" data-grd="go">Guard (${picks.length})</button>` : `<button class="${placed ? "go" : "ghost"}" data-grd="done">${placed ? "Done" : "No Guard"}</button>`));
+    document.querySelectorAll("#hand [data-hand]").forEach((el) => { const c = hand.find((x) => String(x.uid) === el.dataset.hand); el.classList.toggle("can-choose", !!c && c.type !== "order"); el.classList.toggle("chosen", ui.gpick.has(+el.dataset.hand)); });
+    return true;
+  }
+  if (!mode && ui.attacker && S.phase === "battle" && !S.battle && myMove()) { // attacking, step by step (Dear Days 2): booster, then target
+    if (!bar) { bar = document.createElement("div"); bar.id = "pickbar"; bar.className = "pickbar"; document.body.appendChild(bar); }
+    bar.hidden = false; row.hidden = true;
+    const atk = Game.power(S.active, ui.attacker) + (ui.boost && Game.boosterFor(S.active, ui.attacker) ? Game.power(S.active, Game.boosterFor(S.active, ui.attacker)) : 0);
+    setHTML(bar, ui.boostAsk
+      ? `<span class="pb-q">Select a unit to boost with</span><small>Click the glowing unit behind it</small><button class="ghost" data-atk="noboost">No Boost</button><button class="ghost" data-atk="cancel">Cancel</button>`
+      : `<span class="pb-q">Select an attack target</span><small>Attack ${atk.toLocaleString()}${ui.boost ? " (boosted)" : ""}</small><button class="ghost" data-atk="cancel">Cancel</button>`);
+    return true;
+  }
   if (!mode && ui.abAsk && ui.abAsk.entries.length) { // a glowing card with several things to do: pick one here
     if (!bar) { bar = document.createElement("div"); bar.id = "pickbar"; bar.className = "pickbar"; document.body.appendChild(bar); }
     bar.hidden = false; row.hidden = true;
@@ -1181,7 +1241,12 @@ function renderPickBar(S, v) {
   bar.hidden = false;
   const multi = !(p.min === 1 && p.max === 1);
   const how = { units: "Click a glowing circle", hand: "Click glowing cards in your hand", row: "Click a card", buttons: "" }[mode];
-  const btns = mode === "buttons" ? p.options.map((o) => `<button class="${ui.pick.has(String(o.id)) ? "go" : "ghost"}" data-opt="${esc(o.id)}">${esc(o.label)}</button>`).join("") : "";
+  // "Activate · Card: [AUTO]…: text" (Select the ability to resolve) → the card name in bold, a short line of its text under it
+  const optLabel = (o) => { const m2 = String(o.label).match(/^(Activate|Don't use) · ([^:]+?)(?:: ([\s\S]*))?$/); return m2 ? `<b>${esc(m2[1])} · ${esc(m2[2])}</b>${m2[3] ? `<small>${esc(abLabel(m2[3]))}</small>` : ""}` : esc(o.label); };
+  const btns = mode === "buttons" ? p.options.map((o) => `<button class="${ui.pick.has(String(o.id)) ? "go" : /^Activate/.test(o.label) ? "go" : "ghost"}${/^(Activate|Don't use) · /.test(o.label) ? " abopt" : ""}" data-opt="${esc(o.id)}" title="${esc(o.label)}">${optLabel(o)}</button>`).join("") : "";
+  // the cards the question is about glow on the table
+  document.querySelectorAll(".asking[data-uid]").forEach((el) => el.classList.remove("asking"));
+  for (const o of p.options) if (o.uid != null) document.querySelectorAll(`[data-uid="${o.uid}"]`).forEach((el) => el.classList.add("asking"));
   setHTML(bar, `<span class="pb-q">${esc(p.prompt)}</span>${how ? `<small>${how}${multi ? ` · ${ui.pick.size} picked (${p.min === p.max ? p.max : p.min + "–" + p.max})` : ""}</small>` : ""}
     ${btns}${multi ? `<button class="go" data-pickok ${ui.pick.size < p.min ? "disabled" : ""}>Confirm${ui.pick.size ? " (" + ui.pick.size + ")" : ""}</button>` : ""}`);
   row.hidden = mode !== "row";
@@ -1247,10 +1312,12 @@ function onSlot(side, key) {
   }
   if (S.phase === "battle") {
     if (side === "me") {
-      if (Game.canAttack(key)) { ui.attacker = ui.attacker === key ? null : key; ui.boost = true; }
+      if (ui.attacker && ui.boostAsk && key === Game.boosterFor(S.active, ui.attacker)) { ui.boost = true; ui.boostAsk = false; return render(); } // the booster
+      if (Game.canAttack(key)) { ui.attacker = ui.attacker === key ? null : key; ui.boost = false; ui.boostAsk = !!(ui.attacker && Game.boosterFor(S.active, ui.attacker)); }
       else toast("That unit can't attack (front row, standing)");
       return render();
     }
+    if (ui.attacker && ui.boostAsk) return; // pick the booster (or No Boost) first
     if (ui.attacker) { const a = ui.attacker; ui.attacker = null; act(Game.attack(a, ui.boost, key)); }
   }
 }
@@ -1262,7 +1329,9 @@ function onHand(uid) {
   const card = S.players[v].hand.find((c) => c.uid === uid);
   if (S.battle && v !== S.active) {
     if (card.type === "order") { ui.sel = ui.sel === uid ? null : uid; return render(); }
-    return act(Game.guard(uid));
+    ui.gpick = ui.gpick || new Set(); // Dear Days 2: pick guardians, see the total, then Guard
+    ui.gpick.has(uid) ? ui.gpick.delete(uid) : ui.gpick.add(uid);
+    return render();
   }
   if (v !== S.active) return;
   if (ui.mode === "rideDiscard") { ui.mode = null; return act(Game.rideFromDeck(uid)); }
@@ -1277,7 +1346,7 @@ function onAction(a, el) {
     case "rideAlt": ui.mode = null; return act(Game.rideFromDeck(null)); // pay Soul-Blast instead of discarding (your vanguard allows it)
     case "ride": if (Game.rideFree(Game.state().active)) return act(Game.rideFromDeck(null)); ui.mode = "rideDiscard"; ui.sel = null; return render(); // no discard this turn (an effect said so)
     case "skipRide": return act(Game.skipRide());
-    case "cancel": ui.mode = null; ui.attacker = null; return render();
+    case "cancel": ui.mode = null; ui.attacker = null; ui.boostAsk = false; return render();
     case "play": { const id = ui.sel; ui.sel = null; return act(Game.playOrder(id)); }
     case "actv": return act(Game.activate(ui.unitSel, /^\d+$/.test(el.dataset.i) ? +el.dataset.i : el.dataset.i, +(el.dataset.src || 0)));
     case "zact": return act(Game.activateZone(+el.dataset.uid, +el.dataset.i));
@@ -1288,10 +1357,10 @@ function onAction(a, el) {
     case "stride": return act(Game.stride());
     case "skipStride": return act(Game.skipStride());
     case "gguard": return act(Game.gGuard());
-    case "battle": Object.assign(ui, { sel: null, unitSel: null, mode: null }); return act(Game.toBattle());
+    case "battle": Object.assign(ui, { sel: null, unitSel: null, mode: null }); ui.confirmAsk = { text: "End the Main Phase?", run: () => act(Game.toBattle()) }; return render();
     case "boost": ui.boost = !ui.boost; return render();
     case "confirm": ui.sel = null; return act(Game.confirmGuard());
-    case "end": Object.assign(ui, { sel: null, attacker: null, unitSel: null, mode: null }); return act(Game.endTurn());
+    case "end": Object.assign(ui, { sel: null, attacker: null, unitSel: null, mode: null, boostAsk: false }); ui.confirmAsk = { text: Game.state().phase === "battle" ? "End the Battle Phase?" : "End your turn?", run: () => act(Game.endTurn()) }; return render();
     case "restart":
       if (ui.online) {
         if (ONLINE !== "host") return toast("The host starts the next game");

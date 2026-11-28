@@ -868,3 +868,11 @@ body.hand-pick .hand .hc:not(.can-choose):not(.chosen) > .card { opacity: .5; }
 .cardrow .crc.chosen .card { box-shadow: 0 0 0 3px var(--gold), 0 0 22px var(--gold); }
 .cardrow .crc > span { display: grid; place-items: center; min-width: 120px; min-height: 60px; padding: 8px; border-radius: 10px; background: var(--mat2); border: 1px solid var(--cyan); }
 .pickbar button { margin-left: 6px; }
+
+/* Dear Days 2 flow (2026-11-28): grade counter in the ride step, "Select the ability to resolve" buttons, a card the question is about */
+.pickbar .gcount { display: inline-flex; gap: 6px; margin-left: 8px; font-size: .78rem; opacity: .9; }
+.pickbar .gcount .gc { padding: 2px 6px; border-radius: 6px; background: #ffffff14; }
+.pickbar .gcount .gc b { color: #ffe08a; margin-right: 2px; }
+.pickbar button.abopt { display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 380px; text-align: left; line-height: 1.25; white-space: normal; }
+.pickbar button.abopt small { font-weight: 400; opacity: .85; font-size: .74rem; }
+.card.asking, [data-uid].asking > .card { box-shadow: 0 0 0 3px #fff, 0 0 22px 6px #f2b94b; }

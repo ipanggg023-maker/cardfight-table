@@ -95,6 +95,7 @@ const Game = (() => {
       if (+b.extraDraw > 0) for (let i = 0; i < +b.extraDraw && bp.deck.length; i++) bp.hand.push(bp.deck.pop());
     }
     depth = 0; inCheck = false; qN = 0;
+    if (opts.rps && !(opts.first === 0 || opts.first === 1)) { S.phase = "rps"; rpsFlow(); return S; } // Dear Days 2: rock-paper-scissors, the winner picks 1st or 2nd
     log(`Game start! ${P(first).name} goes first (draws on turn 1 but can't attack)`);
     // Energy Generator: the player who went second Energy-Charges 3 when it is placed in the crest zone
     const second = P(1 - first);
@@ -102,7 +103,36 @@ const Game = (() => {
     return S;
   }
 
+  // who goes first: both pick rock / paper / scissors (a tie goes again), the winner chooses to go first or second
+  async function rpsFlow() {
+    const game = S;
+    const opts = [{ id: "rock", label: "✊ Rock" }, { id: "paper", label: "✋ Paper" }, { id: "scissors", label: "✌ Scissors" }];
+    const beats = { rock: "scissors", paper: "rock", scissors: "paper" };
+    let w = null;
+    for (let round = 0; w === null && round < 20; round++) {
+      const [a] = await choose(0, "Determining who is going first: rock, paper or scissors?", opts, 1, 1, true);
+      if (S !== game) return;
+      const [b] = await choose(1, "Determining who is going first: rock, paper or scissors?", opts, 1, 1, true);
+      if (S !== game) return;
+      log(`${P(0).name}: ${a} · ${P(1).name}: ${b}`);
+      if (a !== b) w = beats[a] === b ? 0 : 1;
+      else log("A tie: again");
+      onChange();
+    }
+    if (w === null) w = Math.floor(Math.random() * 2);
+    const [f] = await choose(w, "You won! Choose either to go first or go second.", [{ id: "1st", label: "Go first" }, { id: "2nd", label: "Go second" }], 1, 1, true);
+    if (S !== game) return;
+    const first = f === "2nd" ? 1 - w : w;
+    Object.assign(S, { first, active: first, controller: first, phase: "mulligan" });
+    log(`Game start! ${P(first).name} goes first (draws on turn 1 but can't attack)`);
+    onChange();
+  }
   // Wrap every player action: one at a time, redraw after.
+  // Dear Days 2 style flow (Game.setFlow): autoEnd = the battle phase ends by itself when no unit can attack;
+  // confirmAuto = every AUTO waits for "Activate" (its text shown), even a mandatory one
+  let FLOW = { autoEnd: false, confirmAuto: false };
+  function setFlow(o) { FLOW = { ...FLOW, ...(o || {}) }; }
+  const anyAttacker = () => unitsOf(S.active).some((k) => canAttack(k));
   async function run(fn) {
     if (!S) return err("No game");
     if (S.busy) return err("Finish the current choice first");
@@ -115,11 +145,11 @@ const Game = (() => {
 
   // ---------- choices ----------
   // options: [{id, label, card?}] → resolves to array of chosen ids
-  function choose(pi, prompt, options, min = 1, max = 1) {
+  function choose(pi, prompt, options, min = 1, max = 1, force = false) {
     if (!options.length) return Promise.resolve([]);
     max = Math.min(max, options.length);
     min = Math.min(min, max);
-    if (min === options.length) return Promise.resolve(options.map((o) => o.id)); // no real choice
+    if (min === options.length && !force) return Promise.resolve(options.map((o) => o.id)); // no real choice
     return new Promise((res) => {
       const prev = S.controller;
       S.pending = { player: pi, prompt, options, min, max };
@@ -873,6 +903,25 @@ const Game = (() => {
         if (!mine.length) mine = S.queue.filter((q) => q.pi !== S.active);
         if (!mine.length) return;
         let item = mine[0];
+        if (FLOW.confirmAuto) {
+          // every waiting ability is shown with its text and waits for a press ("you may" ones can be left unused)
+          const usable = mine.filter((q) => { const a = q.ab || q.card.abilities[q.i]; return a && ready(q.pi, q.card, a, q.i, q.ctx); });
+          if (!usable.length) { mine.forEach((q) => S.queue.splice(S.queue.indexOf(q), 1)); continue; }
+          const opts = [];
+          for (const q of usable) {
+            const a = q.ab || q.card.abilities[q.i];
+            opts.push({ id: "q" + q.id, label: `Activate · ${q.card.name}: ${describeAbility(a)}`, uid: q.card.uid });
+            if (!a.mandatory) opts.push({ id: "x" + q.id, label: `Don't use · ${q.card.name}`, uid: q.card.uid });
+          }
+          const [pick] = await choose(item.pi, "Select the ability to resolve", opts, 1, 1, true);
+          const skip = String(pick || "").startsWith("x");
+          item = usable.find((q) => (skip ? "x" : "q") + q.id === pick) || usable[0];
+          S.queue.splice(S.queue.indexOf(item), 1);
+          if (skip) { log(`${item.card.name}: not used`); continue; }
+          const ab2 = item.ab || item.card.abilities[item.i];
+          if (ab2) await resolve(item.pi, item.card, ab2, item.i, item.ctx, false); // picking it is the yes
+          continue;
+        }
         if (mine.length > 1) {
           const opts = mine.map((q) => ({ id: "q" + q.id, label: `${q.card.name}: ${describeAbility(q.ab || q.card.abilities[q.i])}`, card: q.card }));
           const [pick] = await choose(item.pi, "Choose which of your abilities resolves next", opts, 1, 1);
@@ -2282,6 +2331,7 @@ const Game = (() => {
     S.phase = "battle";
     log("⚔ Battle phase");
     await fireAll(S.active, "battleStart");
+    await autoEndBattle();
   });
   function canAttack(key) {
     const s = S.players[S.active].slots[key];
@@ -2432,6 +2482,7 @@ const Game = (() => {
       await fire(ai, b.att, "attackNoHit");
     }
     await endBattle();
+    await autoEndBattle();
   });
   // N damage checks for player di (from an attack, or "deal one damage" by an effect)
   async function dealDamage(di, n) {
@@ -2476,7 +2527,8 @@ const Game = (() => {
     S.controller = ai;
   }
 
-  const endTurn = () => run(async () => {
+  const endTurn = () => run(() => doEndTurn());
+  async function doEndTurn() {
     if (S.battle) return err("Finish the battle first");
     if (S.phase === "mulligan") return err("Still in mulligan");
     await runLater("turn");
@@ -2496,7 +2548,13 @@ const Game = (() => {
     S.controller = S.active;
     S.turn++;
     await startTurn(false);
-  });
+  }
+  // "no unit can attack": the battle phase ends by itself (Dear Days 2 flow)
+  async function autoEndBattle() {
+    if (!FLOW.autoEnd || over() || S.phase !== "battle" || S.battle || S.pending || anyAttacker()) return;
+    log("No unit can attack: the battle phase ends");
+    await doEndTurn();
+  }
 
   // ---------- online sync ----------
   // Plain JSON copy of the state. With a seat, hides what that player may not see:
@@ -2528,7 +2586,7 @@ const Game = (() => {
     FRONT, RC, UNITS, BACK_OF, frontOf, rcOf, unitsOf,
     newGame, state: () => S, setOnChange: (f) => (onChange = f), setPace: (f) => (pace = f), snapshot, load, checkTiming,
     power, crit, faceUp, nextRide, rideFree: (pi) => P(pi).freeRideTurn === S.turn, rideAlt: (pi) => (rideAltSB(pi) && P(pi).soul.length >= rideAltSB(pi) ? rideAltSB(pi) : 0), boosterFor, canAttack, actList, attackPower, defensePower,
-    answer, mulligan, rideFromDeck, rideFromHand, skipRide, call, move, activate, playOrder,
+    setFlow, answer, mulligan, rideFromDeck, rideFromHand, skipRide, call, move, activate, playOrder,
     toBattle, attack, guard, intercept, confirmGuard, endTurn, energyDraw, judgeOp, testOp, zoneActs, activateZone, overDress, xoverDress, dressTargets, orderZoneActs, activateOrderZone, stride, skipStride, gGuard, canStride, canGGuard, gFaceUp,
     driveOf, canBoostIcon, canInterceptIcon, trigPower, giftPower, worldOf,
   };
