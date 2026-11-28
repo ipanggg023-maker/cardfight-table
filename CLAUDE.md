@@ -44,6 +44,7 @@ The UI follows the 'Vanguard Table UI' design canvas (login, lobby, fight table,
 - Attack path: `#fxsvg .chevs` = a column of chevrons along a curve from the attacker to its target (a light wave runs along, `chevRun`), gold chevrons from the booster (`S.battle.boostKey`) into the attacker; rebuilt only when a position changes (`chevKey`). Replaces the dashed line.
 - Target preview: while picking a target, the opponent front unit under the pointer (`ui.hoverTgt`, pointerover listener) fills ATTACK / DEFENSE (`b.pv`, "Hits if not guarded" / "Short by N", `.center.previewing`) before you click.
 - Large hand: `body.hand-big` (renderPickBar) while you pick from the hand: mulligan, guard, ride cost, hand choices; the hand scales up (1.32, 1.12 on short screens) over a dimmed table (`body.game.hand-big::before`); battle panel, dock and question bar stay above. CSS "v10 DD2 battle".
+- Middle gap (v10.1): the two halves no longer meet; `--gap` (0.26 × mh, 0.2 on short screens) is the middle grid row, ATTACK · GC · DEFENSE sit in it (pinned to columns 1 / 2 / 3, so the GC stays under the vanguards when the panels are empty); `--mw` formulas divide by 2.45 instead of 2.19 (cards ≈ 10% smaller). The GC ring is always drawn (an old `.skin-mat .gc` rule had hidden it).
 - Not done: the camera tilt toward the opponent (the plates live inside the table, a transform there would move them) and the DD2 ride tray / pop-up boxes (the user wants no panels).
 
 ## DD2 overhaul (2026-11-28 night, docs/research/dd2-menus.md)

@@ -507,7 +507,7 @@ body.game.info-dock .info img { max-height: 40vh; width: auto; max-width: 100%; 
 
 /* ===== Standard table v5 (2026-11-13): every zone on its printed spot, a bigger field, a peeking hand, animations ===== */
 /* the two mats get the whole height: the hand peeks up from the bottom edge and rises when you point at it */
-body.game { --mw: min(66vw, calc((100vh - 20px) / 2.19 / 0.3609)); }
+body.game { --mw: min(66vw, calc((100vh - 20px) / 2.45 / 0.3609)); }
 body.game .hand { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 5; padding: 0 8px; margin: 0;
   max-width: min(62vw, calc(100vw - 440px)); min-width: 0; justify-content: center; pointer-events: none; }
 body.game .hand > * { pointer-events: auto; }
@@ -743,7 +743,7 @@ body.game { --violet: #b896ff; }
 .mat.v6.opp .dmgc .dpic { transform: translate(-50%, -50%) rotate(90deg); }
 /* v6: leave a column of at least 200px left of the table for the card detail panel (it never covers the opponent's zones) */
 @media (min-width: 1100px) {
-  body.game { --mw: min(66vw, calc(100vw - 470px), calc((100vh - 20px) / 2.19 / 0.3609)); }
+  body.game { --mw: min(66vw, calc(100vw - 470px), calc((100vh - 20px) / 2.45 / 0.3609)); }
 }
 /* v6 damage stack: each card shows its top strip (the next card covers the rest), so the name sits at the top; mirrored for the opponent */
 .mat.v6.me .dmgc { align-items: flex-start; padding-top: 3px; }
@@ -1002,7 +1002,7 @@ body.game { --ch: calc(var(--mh) * 0.43); --cw: calc(var(--ch) * 0.716); }
    The table fills the screen like on a PC: no scrolling, the hand peeks from the bottom, plates / bars shrink,
    and the card detail shows only for a card you point at or pin. */
 @media (orientation: landscape) and (max-height: 600px) {
-  body.game { --mw: min(calc(100vw - 200px), calc((100vh - 6px) / 2.1 / 0.3609)); }
+  body.game { --mw: min(calc(100vw - 200px), calc((100vh - 6px) / 2.3 / 0.3609)); }
   body.game .table { padding: 3px 0 0 !important; grid-template-rows: none; min-height: 0; }
   body.game .hand { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 5; max-width: calc(100vw - 210px);
     padding: 0 4px; pointer-events: none; overflow: visible; justify-content: center; }
@@ -1035,12 +1035,12 @@ body.game { --ch: calc(var(--mh) * 0.43); --cw: calc(var(--ch) * 0.716); }
 }
 /* tablets and small laptops (900–1300 px wide): the table takes the width; the card detail shows over it instead of in a column */
 @media (min-width: 901px) and (max-width: 1300px) and (min-height: 601px) {
-  body.game { --mw: min(calc(100vw - 230px), calc((100vh - 20px) / 2.19 / 0.3609)); }
+  body.game { --mw: min(calc(100vw - 230px), calc((100vh - 20px) / 2.45 / 0.3609)); }
   #info.info:has(.info-guide) { display: none !important; }
 }
 /* tablets held upright: the table uses the full width (there is plenty of height) */
 @media (orientation: portrait) and (min-width: 601px) {
-  body.game { --mw: min(calc(100vw - 20px), calc((100vh - 300px) / 2.19 / 0.3609)); }
+  body.game { --mw: min(calc(100vw - 20px), calc((100vh - 300px) / 2.45 / 0.3609)); }
   #info.info:has(.info-guide) { display: none !important; }
   body.game .table { padding-top: 116px !important; }
   body.game .plate, body.game.plate-out .plate { position: fixed !important; max-width: 300px; zoom: .9; }
@@ -1076,3 +1076,16 @@ body.game.hand-big::before { content: ""; position: fixed; inset: 0; z-index: 25
 @media (prefers-reduced-motion: reduce) { body.game.hand-big .hand { transition: none; } body.game.hand-big::before { animation: none; } }
 body.game.hand-big .center, body.game.hand-big #actions, body.game.hand-big .pickbar { z-index: 31; }
 body.game.hand-big .dock .hint { display: none; } /* the rail shows the same hint; the large hand needs the room */
+
+/* ---------- v10.1 (2026-11-29): a gap between the two halves, where the guardian circle (G) sits ----------
+   The mats no longer meet at the seam: --gap is the middle row; ATTACK · GC · DEFENSE sit inside it. --mw leaves room for it. */
+body.game { --gap: calc(var(--mh) * 0.26); }
+body.game .table { grid-template-rows: auto var(--gap) auto 1fr; }
+body.game .center { height: var(--gap); align-items: center; }
+body.game .center > * { transform: none; }
+body.game .center .gc { height: calc(var(--gap) * 0.98); width: calc(var(--gap) * 1.45); }
+@media (orientation: landscape) and (max-height: 600px) { body.game { --gap: calc(var(--mh) * 0.2); } }
+@media (max-width: 900px) and (orientation: portrait) { body.game .table { grid-template-rows: none; } }
+body.game .center .gc { background: url(assets/mat/gc.png) center / contain no-repeat; } /* always drawn (the old .skin-mat rule hid it) */
+body.game .center > #mid { grid-column: 1; } body.game .center > #gc { grid-column: 2; } body.game .center > #def { grid-column: 3; }
+body.game .center .gc { height: calc(var(--gap) * 1.12); width: calc(var(--gap) * 1.6); }
