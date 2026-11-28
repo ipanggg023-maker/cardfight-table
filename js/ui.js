@@ -286,7 +286,7 @@ const view = () => (ui.online ? ui.online.seat : ui.bot ? 0 : Game.state().contr
 // ---------- card drawing ----------
 // A card is drawn in three parts so an existing card element can be updated in place
 // (no flicker, picture stays decoded): class, background picture, inner text.
-const cardClass = (src, s = {}, extra = "") => `card${src ? " img" : ""}${s.rest ? " rest" : ""}${extra}`;
+const cardClass = (src, s = {}, extra = "", c = null) => { const f = src && c ? foilOf(c) : ""; return `card${src ? " img" : ""}${s.rest ? " rest" : ""}${f ? ` foiled f-${f}` : ""}${extra}`; };
 const cardBg = (src) => (src ? `linear-gradient(#0000 78%,#0007),url("${src.replace(/"/g, "%22")}")` : "");
 function cardInner(c, pi = null, key = null) {
   if (c.type === "locked") return `<div class="cn facedown">🔒 Locked</div>`;
@@ -298,18 +298,18 @@ function cardInner(c, pi = null, key = null) {
     <div class="cn">${esc(c.name)}</div>
     ${pi !== null && key === "vc" && Game.state().players[pi].slots.vc && Game.state().players[pi].slots.vc.heart ? `<div class="heart">♥ ${esc(Game.state().players[pi].slots.vc.heart.name)}</div>` : ""}
     ${pi !== null && key === "vc" && Game.state().players[pi].slots.vc && Game.state().players[pi].slots.vc.mate ? `<div class="heart mate">⚭ ${esc(Game.state().players[pi].slots.vc.mate.name)}</div>` : ""}
-    <div class="cs">${c.type === "order" ? "" : `<span class="cp${pw !== c.power ? " buffed" : ""}">${fmt(pw)}</span>`}${cr > 1 ? `<span class="cc">★${cr}</span>` : ""}${c.shield && key === null ? `<span class="csh">🛡${c.shield / 1000}k</span>` : ""}</div>`; // shield only off the field (hand, guardians)
+    <div class="cs">${c.type === "order" ? "" : `<span class="cp${pw !== c.power ? " buffed" : ""}">${fmt(pw)}</span>`}${cr > 1 ? `<span class="cc">★${cr}</span>` : ""}${c.shield && key === null ? `<span class="csh">🛡${c.shield / 1000}k</span>` : ""}</div>${Pics.url(c) ? foilLayers(foilOf(c)) : ""}`; // shield only off the field (hand, guardians); foil by rarity
 }
 function cardHTML(c, s = {}, pi = null, key = null, extra = "") {
   seen.set(c.uid, c);
   const src = Pics.url(c);
-  return `<div class="${cardClass(src, s, extra)}" data-uid="${c.uid}" data-src="${esc(src)}" style="--h:${hue(c.nation)}${src ? `;background-image:${esc(cardBg(src))}` : ""}">${cardInner(c, pi, key)}</div>`;
+  return `<div class="${cardClass(src, s, extra, c)}" data-uid="${c.uid}" data-src="${esc(src)}" style="--h:${hue(c.nation)}${src ? `;background-image:${esc(cardBg(src))}` : ""}">${cardInner(c, pi, key)}</div>`;
 }
 // Update a card element that already shows card c
 function patchCard(el, c, s = {}, pi = null, key = null, extra = "") {
   seen.set(c.uid, c);
   const src = Pics.url(c);
-  const cls = cardClass(src, s, extra);
+  const cls = cardClass(src, s, extra, c);
   if (el.className !== cls) el.className = cls;
   if (el.dataset.src !== src) { el.style.backgroundImage = cardBg(src); el.dataset.src = src; }
   setHTML(el, cardInner(c, pi, key));
@@ -331,7 +331,7 @@ function setHTML(el, html) {
 }
 function infoPanel(c) {
   if (!c) return `<div class="info-guide"><h3>Card detail</h3><p>Point at any card (field, hand, drop, damage, guardians) to read it here: picture, stats and its full text.</p><p><b>Right-click</b> (long press on touch) pins a card so it stays while you play. <b>Esc</b> unpins.</p><p class="muted">Click Drop, Soul, Bind or the ride deck to see every card in it.</p></div>`;
-  return `${Pics.url(c) ? `<img src="${esc(Pics.url(c))}" alt="" decoding="async">` : ""}
+  return `${Pics.url(c) ? foilWrap(c, `<img src="${esc(Pics.url(c))}" alt="" decoding="async">`, true) : ""}
     <h3>${esc(c.name)}</h3>
     <p class="statline">${esc(cardStatLine(c))}</p>
     ${cardNoLine(c) ? `<p class="muted">${esc(cardNoLine(c))}</p>` : ""}

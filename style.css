@@ -911,3 +911,81 @@ body.hand-pick .hand .hc:not(.can-choose):not(.chosen) > .card { opacity: .5; }
 .cs-tint { position: fixed; inset: 0; z-index: 89; pointer-events: none; opacity: 0; }
 @media (max-width: 700px) { .cs-art { height: 62vh; } }
 @media (prefers-reduced-motion: reduce) { .cs-rays, .cs-sparks, .cs-band { display: none; } .cs-title i, .cs-name, .cs-sub { opacity: 1; } }
+
+/* ---------- v8 foil by rarity (formats.js foilOf / foilLayers / foilWrap) ----------
+   .foil-l = the foil: a rainbow (or gold) sheet in color-dodge, cut by a texture mask (glitter dots / etched lines),
+   .foil-g = the glare: a soft light spot in overlay. The pointer moves both through --px / --py (transform only). */
+.foiled { --px: .5; --py: .5; isolation: isolate; }
+.foilwrap { position: relative; display: block; border-radius: inherit; overflow: hidden; }
+.foilwrap > img { display: block; }
+.foil-l, .foil-g { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; overflow: hidden; z-index: 1; }
+.card.foiled .foil-l, .card.foiled .foil-g { z-index: -1; }          /* on the table: over the picture, under the chips */
+.card.foiled { position: relative; }
+.foil-l { mix-blend-mode: color-dodge; opacity: .38; transition: opacity .25s; }
+.foil-l::before { content: ""; position: absolute; inset: -60%;
+  background: repeating-linear-gradient(115deg, #ff5f6d 0%, #ffc371 6%, #f7ff7a 12%, #6dff9e 18%, #5fd6ff 24%, #7a7dff 30%, #e46bff 36%, #ff5f6d 42%);
+  transform: translate(calc((var(--px) - .5) * -34%), calc((var(--py) - .5) * -34%)) rotate(0.001deg); }
+.foil-g { mix-blend-mode: overlay; opacity: 0; transition: opacity .25s; }
+.foil-g::before { content: ""; position: absolute; left: 0; top: 0; width: 140%; height: 140%; margin: -70% 0 0 -70%;
+  background: radial-gradient(circle, #fffd 0%, #fff6 18%, transparent 52%);
+  transform: translate(calc(var(--px) * 100cqw), calc(var(--py) * 100cqh)); }
+.foil-g { container-type: size; }
+.foiled.foil-on .foil-g { opacity: .85; }
+.foiled.foil-on .foil-l { opacity: .62; }
+
+/* R: a light sheen across the card, no rainbow sheet */
+.f-sheen .foil-l { mix-blend-mode: soft-light; opacity: .55; }
+.f-sheen .foil-l::before { background: linear-gradient(115deg, transparent 38%, #fff9 47%, #fff 50%, #fff9 53%, transparent 62%); }
+.f-sheen.foil-on .foil-l { opacity: .8; }
+
+/* R+ / RR / TDR / PR: holo picture — the frame and text box stay plain */
+.f-holo .foil-l { -webkit-mask: linear-gradient(180deg, transparent 6%, #000 9%, #000 56%, transparent 60%); mask: linear-gradient(180deg, transparent 6%, #000 9%, #000 56%, transparent 60%); opacity: .45; }
+.f-holo .foil-l::before { background:
+  repeating-linear-gradient(115deg, #ff5f6d 0%, #ffc371 6%, #f7ff7a 12%, #6dff9e 18%, #5fd6ff 24%, #7a7dff 30%, #e46bff 36%, #ff5f6d 42%),
+  repeating-linear-gradient(25deg, #0000 0 6px, #fff3 6px 7px); background-blend-mode: overlay; }
+.f-holo.foil-on .foil-l { opacity: .7; }
+
+/* RRR: the whole card is foil, with glitter */
+.f-full .foil-l { opacity: .48; }
+.f-full .foil-l::after { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(circle at 20% 30%, #fff 0 .6px, transparent 1.2px) 0 0 / 7px 9px,
+              radial-gradient(circle at 70% 60%, #fff 0 .5px, transparent 1px) 3px 2px / 11px 7px,
+              radial-gradient(circle at 40% 80%, #fff 0 .7px, transparent 1.3px) 5px 4px / 13px 11px;
+  opacity: .55; transform: translate(calc((var(--px) - .5) * 4px), calc((var(--py) - .5) * 4px)); }
+.f-full.foil-on .foil-l { opacity: .75; }
+
+/* ORR / SP / VR…: etched texture foil — the rainbow shows through fine engraved lines, the art lifts out */
+.f-etched .foil-l { opacity: .55;
+  -webkit-mask: repeating-linear-gradient(45deg, #000 0 1px, #0006 1px 3px);
+  mask: repeating-linear-gradient(45deg, #000 0 1px, #0006 1px 3px); }
+.f-etched .foil-l::before { background: repeating-linear-gradient(115deg, #ffb36b 0%, #fff27a 8%, #7affc8 16%, #6fb8ff 24%, #c58bff 32%, #ff7ab8 40%, #ffb36b 48%); }
+.f-etched .foil-l::after { content: ""; position: absolute; inset: 0; background: repeating-radial-gradient(circle at 50% 40%, #fff2 0 2px, #0000 2px 5px); mix-blend-mode: overlay; }
+.f-etched.foil-on .foil-l { opacity: .85; }
+
+/* 15thSP / SEC…: gold textured foil — warm gold sheet, fine crosshatch, sparkle */
+.f-gold .foil-l { opacity: .6; -webkit-mask: repeating-linear-gradient(60deg, #000 0 1px, #0008 1px 2.5px); mask: repeating-linear-gradient(60deg, #000 0 1px, #0008 1px 2.5px); }
+.f-gold .foil-l::before { background: repeating-linear-gradient(115deg, #7a5200 0%, #ffd36b 8%, #fff6c8 12%, #ffcf4a 16%, #a86e00 24%, #ffe7a0 32%, #fff 35%, #e0a82e 40%, #7a5200 48%); }
+.f-gold .foil-l::after { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(circle, #fff 0 .7px, transparent 1.4px) 0 0 / 9px 11px, radial-gradient(circle, #fff8 0 .5px, transparent 1px) 4px 5px / 6px 8px;
+  transform: translate(calc((var(--px) - .5) * 5px), calc((var(--py) - .5) * 5px)); }
+.f-gold.foil-on .foil-l { opacity: .9; }
+.f-gold { box-shadow: 0 0 0 1px #e8b84a88; }
+
+/* big pictures lean toward the pointer (card detail, store reveal) */
+.foilwrap.tilt { transition: transform .2s ease-out; transform-style: preserve-3d; }
+.foilwrap.tilt.foil-on { transform: perspective(700px) rotateX(calc((.5 - var(--py)) * 14deg)) rotateY(calc((var(--px) - .5) * 16deg)) scale(1.02); }
+@media (prefers-reduced-motion: reduce) { .foilwrap.tilt.foil-on { transform: none; } .foil-l::before, .foil-l::after, .foil-g::before { transform: none !important; } }
+.pic > .foilwrap { width: 100%; height: 100%; } .tc .face > .foilwrap { border-radius: 6px; } .info .foilwrap.tilt { width: fit-content; max-width: 100%; margin: 0 auto 6px; border-radius: 8px; } .info .foilwrap > img { margin: 0 !important; }
+/* v8.1 foil tuning: real full-foil cards keep the text box readable — the foil fades over the lower part */
+.f-full .foil-l { opacity: .32; -webkit-mask: linear-gradient(180deg, #000 0 58%, #0006 66%, #0006 100%); mask: linear-gradient(180deg, #000 0 58%, #0006 66%, #0006 100%); }
+.f-full.foil-on .foil-l { opacity: .5; }
+.f-etched .foil-l { opacity: .34;
+  -webkit-mask: repeating-linear-gradient(45deg, #000 0 1px, #0005 1px 3px), linear-gradient(180deg, #000 0 58%, #0005 66%, #0005 100%); -webkit-mask-composite: source-in;
+  mask: repeating-linear-gradient(45deg, #000 0 1px, #0005 1px 3px), linear-gradient(180deg, #000 0 58%, #0005 66%, #0005 100%); mask-composite: intersect; }
+.f-etched.foil-on .foil-l { opacity: .55; }
+.f-gold .foil-l { opacity: .3; mix-blend-mode: overlay;
+  -webkit-mask: repeating-linear-gradient(60deg, #000 0 1px, #0007 1px 2.5px), linear-gradient(180deg, #000 0 58%, #0006 66%, #0006 100%); -webkit-mask-composite: source-in;
+  mask: repeating-linear-gradient(60deg, #000 0 1px, #0007 1px 2.5px), linear-gradient(180deg, #000 0 58%, #0006 66%, #0006 100%); mask-composite: intersect; }
+.f-gold.foil-on .foil-l { opacity: .55; }
+.f-sheen.foil-on .foil-l { opacity: 1; }
+.f-gold .foil-l { mix-blend-mode: color-dodge; opacity: .2; } .f-gold.foil-on .foil-l { opacity: .4; }
