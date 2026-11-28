@@ -248,3 +248,12 @@ button.danger { border-color: var(--red); color: var(--red); }
 .boxes-admin .fromset { display: flex; gap: 6px; margin-top: 8px; }
 .boxes-admin .fromset select { flex: 1; min-width: 0; height: 36px; }
 .boss-tile { border-color: #e85d7480 !important; background: linear-gradient(135deg, #e85d7418, transparent 60%); }
+/* rarity badges and pack glow by finish (formats.js foilOf), so every rarity gets a colour */
+.rar.rt-sheen { background: #5fd0ff33; color: var(--cyan); }
+.rar.rt-holo { background: #6fd39a33; color: var(--green); }
+.rar.rt-full { background: #f2b94b33; color: var(--gold); }
+.rar.rt-etched { background: linear-gradient(90deg, #ff9a6b, #c58bff, #5fd0ff); color: #fff; }
+.rar.rt-gold { background: linear-gradient(90deg, #a86e00, #ffe7a0, #d99a1e); color: #2b1a00; }
+.pk.rt-full .pk-back { border-color: var(--gold); box-shadow: 0 0 18px #f2b94b66; }
+.pk.rt-etched .pk-back { border-color: #b896ff; box-shadow: 0 0 24px #b896ffaa; }
+.pk.rt-gold .pk-back { border-color: #ffd36b; box-shadow: 0 0 28px #ffcf4acc; }

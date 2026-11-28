@@ -1,6 +1,6 @@
 // Store: open packs (gacha) with coins, see your collection; admins manage boxes and game settings.
 // Everything about coins and rolls happens on the server (supabase/003_store.sql: open_pack, RLS).
-const RAR = ["C", "R", "RR", "RRR", "SP", "SEC"];
+const RAR = ["C", "R", "RR", "RRR", "SP", "SEC"]; // the rate rows every box shows; any rarity in RARITIES (formats.js) can be used
 const st = { cards: {}, boxes: [], boxCards: {}, owned: {}, settings: null, edit: null, last: null, busy: false };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
@@ -75,7 +75,7 @@ function showTab(t) {
 // chance of each rarity per normal slot, counting only rarities this box has cards for
 function odds(box) {
   const have = new Set((st.boxCards[box.id] || []).map((r) => r.rarity));
-  const rs = RAR.filter((r) => have.has(r));
+  const rs = [...have].sort(byRarity);
   const total = rs.reduce((a, r) => a + Math.max(0, +box.rates[r] || 0), 0);
   return rs.map((r) => [r, total ? (Math.max(0, +box.rates[r] || 0) / total) * 100 : 100 / rs.length]);
 }
@@ -120,7 +120,7 @@ function boosterHTML(b) {
         ${b.description ? `<p class="muted">${esc(b.description)}</p>` : ""}
         <p class="box-meta">${b.cards_per_pack} cards per pack · ${cs.length} cards in the box · you have ${have}</p>
         <details class="rates"><summary>Rates</summary>
-          <table>${odds(b).map(([r, p]) => `<tr><td><span class="rar r-${r}">${r}</span></td><td>${p.toFixed(p < 1 ? 2 : 1)}% per card</td><td class="muted">${cs.filter((x) => x.rarity === r).length} cards</td></tr>`).join("")}</table>
+          <table>${odds(b).map(([r, p]) => `<tr><td><span class="rar r-${r} rt-${foilOf(null, r) || "plain"}">${r}</span></td><td>${p.toFixed(p < 1 ? 2 : 1)}% per card</td><td class="muted">${cs.filter((x) => x.rarity === r).length} cards</td></tr>`).join("")}</table>
           ${b.guarantee ? `<p class="muted">The last card of every pack is ${esc(b.guarantee)} or better.</p>` : ""}
         </details>
         <div class="box-buy">
@@ -174,8 +174,8 @@ async function openPacks(boxId, n) {
 // ---------- pack opening ----------
 function showOpening(box, flat) {
   $("#openTitle").textContent = `${box.name} · ${flat.length} cards`;
-  $("#openCards").innerHTML = flat.map((c, i) => `<button class="pk r-${c.rarity}" data-i="${i}" style="--d:${i % 10}">
-      <span class="pk-in"><span class="pk-back"></span><span class="pk-front">${pic(c.card, true, c.rarity)}<span class="rar r-${c.rarity}">${c.rarity}</span>${c.isNew ? '<span class="new">NEW</span>' : ""}<small>${esc(cardName(c.card))}</small></span></span></button>`).join("");
+  $("#openCards").innerHTML = flat.map((c, i) => `<button class="pk r-${c.rarity} rt-${foilOf(null, c.rarity) || "plain"}" data-i="${i}" style="--d:${i % 10}">
+      <span class="pk-in"><span class="pk-back"></span><span class="pk-front">${pic(c.card, true, c.rarity)}<span class="rar r-${c.rarity} rt-${foilOf(null, c.rarity) || "plain"}">${c.rarity}</span>${c.isNew ? '<span class="new">NEW</span>' : ""}<small>${esc(cardName(c.card))}</small></span></span></button>`).join("");
   $("#openAgain").disabled = coins() < box.price * st.last.n;
   $("#openAgain").textContent = `Open ${st.last.n} more · ◈ ${(box.price * st.last.n).toLocaleString()}`;
   $("#opening").hidden = false;
@@ -208,7 +208,7 @@ function renderMine() {
   let i = 0;
   clearTimeout(mineT);
   (function chunk() { // draw in chunks so long lists stay smooth
-    const html = ids.slice(i, i + 48).map((id) => `<div class="mc${st.owned[id] ? "" : " missing"}">${pic(id, false, rarOf[id])}<b>${esc(cardName(id))}</b><span class="cnt">×${st.owned[id] || 0}</span>${rarOf[id] ? `<span class="rar r-${rarOf[id]}">${rarOf[id]}</span>` : ""}</div>`).join("");
+    const html = ids.slice(i, i + 48).map((id) => `<div class="mc${st.owned[id] ? "" : " missing"}">${pic(id, false, rarOf[id])}<b>${esc(cardName(id))}</b><span class="cnt">×${st.owned[id] || 0}</span>${rarOf[id] ? `<span class="rar r-${rarOf[id]} rt-${foilOf(null, rarOf[id]) || "plain"}">${rarOf[id]}</span>` : ""}</div>`).join("");
     grid.insertAdjacentHTML("beforeend", html);
     i += 48;
     if (i < ids.length) mineT = setTimeout(chunk, 0);
@@ -255,6 +255,8 @@ $("#newBox").addEventListener("click", () => {
   st.edit = { box: { id: null, name: "New box", description: "", cover: "", price: 100, cards_per_pack: 5, rates: { C: 70, R: 20, RR: 7, RRR: 2.5, SP: 0.5, SEC: 0 }, guarantee: "R", active: false, sort: st.boxes.length }, cards: [], q: "" };
   renderBoxList();
 });
+// rate rows: the usual six, plus every rarity the box has cards of or a weight for
+const rateRows = (E) => [...new Set([...RAR, ...E.cards.map((x) => x.rarity), ...Object.keys(E.box.rates || {}).filter((r) => +E.box.rates[r] > 0)])].sort(byRarity);
 function renderBoxEdit() {
   const E = st.edit;
   if (!E) { $("#boxEdit").innerHTML = `<p class="muted">Pick a box or make a new one.</p>`; return; }
@@ -270,18 +272,18 @@ function renderBoxEdit() {
       <label class="field">Cards per pack <input data-f="cards_per_pack" type="number" min="1" max="20" value="${b.cards_per_pack}"></label>
       <label class="field">Order in the Store <input data-f="sort" type="number" value="${b.sort}"></label>
       <label class="field wide">Description <input data-f="description" value="${esc(b.description)}" maxlength="200"></label>
-      <label class="field">Last card is at least <select data-f="guarantee"><option value="">no guarantee</option>${RAR.map((r) => `<option ${b.guarantee === r ? "selected" : ""}>${r}</option>`).join("")}</select></label>
+      <label class="field">Last card is at least <select data-f="guarantee"><option value="" ${b.guarantee ? "" : "selected"}>no guarantee</option>${rarityOptions(b.guarantee || "")}</select></label>
       <label class="field">Cover card <select data-f="cover"><option value="">first card</option>${E.cards.map((x) => `<option value="${esc(x.card_id)}" ${b.cover === x.card_id ? "selected" : ""}>${esc(cardName(x.card_id))}</option>`).join("")}</select></label>
       <label class="chk wide"><input type="checkbox" data-f="active" ${b.active ? "checked" : ""}> In the Store (players can see and open it)</label>
     </div>
     <h3>Rates (weight per card slot)</h3>
-    <div class="be-rates">${RAR.map((r) => `<label><span class="rar r-${r}">${r}</span><input type="number" min="0" step="0.1" data-rate="${r}" value="${+b.rates[r] || 0}"><small class="muted">${count(r)} cards</small></label>`).join("")}</div>
+    <div class="be-rates">${rateRows(E).map((r) => `<label><span class="rar r-${r} rt-${foilOf(null, r) || "plain"}">${r}</span><input type="number" min="0" step="0.1" data-rate="${r}" value="${+b.rates[r] || 0}"><small class="muted">${count(r)} cards</small></label>`).join("")}</div>
     <p class="muted">A rarity with no cards in the box is skipped; the rest share the chance by weight.</p>
     <h3>Cards in this box (${E.cards.length})</h3>
-    <div class="be-cards">${E.cards.map((x, i) => `<div class="be-card">${pic(x.card_id, false, x.rarity)}<span>${esc(cardName(x.card_id))}</span><select data-rar="${i}">${RAR.map((r) => `<option ${x.rarity === r ? "selected" : ""}>${r}</option>`).join("")}</select><button data-rm="${i}" aria-label="Remove">✕</button></div>`).join("") || `<p class="muted">No cards yet. Search the library below.</p>`}</div>
+    <div class="be-cards">${E.cards.map((x, i) => `<div class="be-card">${pic(x.card_id, false, x.rarity)}<span>${esc(cardName(x.card_id))}</span><select data-rar="${i}">${rarityOptions(x.rarity)}</select><button data-rm="${i}" aria-label="Remove">✕</button></div>`).join("") || `<p class="muted">No cards yet. Search the library below.</p>`}</div>
     <h3>Add cards from the library</h3>
     <div class="be-add"><input id="beQ" placeholder="Search name, set code or number" value="${esc(E.q)}" autocomplete="off">
-      <label>as <select id="beRar">${RAR.map((r) => `<option ${E.addRar === r ? "selected" : ""}>${r}</option>`).join("")}</select></label>
+      <label>as <select id="beRar"><option value="*" ${!E.addRar || E.addRar === "*" ? "selected" : ""}>its printed rarity</option>${rarityOptions(E.addRar && E.addRar !== "*" ? E.addRar : "")}</select></label>
       <button id="beAddAll">Add all results</button></div>
     <div id="beResults" class="be-results"></div>
     <div class="be-save"><button class="go" id="beSave">Save box</button>${b.id ? `<button id="beDel" class="danger">Delete box</button>` : ""}</div>`;
@@ -314,10 +316,11 @@ $("#boxEdit").addEventListener("change", (e) => { if (e.target.dataset.rar !== u
 $("#boxEdit").addEventListener("click", async (e) => {
   const E = st.edit, t = e.target.closest("button");
   if (!t) return;
-  const rar = $("#beRar") ? $("#beRar").value : "C";
-  if (t.dataset.add) { E.cards.push({ card_id: t.dataset.add, rarity: rar }); return renderBoxEdit(); }
+  const pick = $("#beRar") ? $("#beRar").value : "*";
+  const rarFor = (id) => (pick === "*" ? (st.cards[id] && String(st.cards[id].rarity || "").trim()) || "C" : pick); // "*" = the rarity printed on the card
+  if (t.dataset.add) { E.cards.push({ card_id: t.dataset.add, rarity: rarFor(t.dataset.add) }); return renderBoxEdit(); }
   if (t.dataset.rm !== undefined) { E.cards.splice(+t.dataset.rm, 1); return renderBoxEdit(); }
-  if (t.id === "beAddAll") { searchLib().forEach((c) => E.cards.push({ card_id: c.id, rarity: rar })); E.q = ""; return renderBoxEdit(); }
+  if (t.id === "beAddAll") { searchLib().forEach((c) => E.cards.push({ card_id: c.id, rarity: rarFor(c.id) })); E.q = ""; return renderBoxEdit(); }
   if (t.dataset.kind) { E.box.kind = t.dataset.kind; if (t.dataset.kind === "booster") E.cards.forEach((x) => delete x.qty); return renderBoxEdit(); }
   if (t.id === "beSave") return saveBox();
   if (t.id === "beDel") {
@@ -376,6 +379,11 @@ async function saveBox() {
   if (!st.noDecks) Object.assign(row, { kind: isDeck ? "deck" : "booster", deck: isDeck ? b.deck : null });
   try {
     const cl = await Cloud.client();
+    // a rarity beyond the first six needs supabase/009_rarities.sql: check before anything is changed (saving replaces the card list)
+    if (E.cards.some((x) => !RAR.includes(x.rarity || "C")) || (b.guarantee && !RAR.includes(b.guarantee))) {
+      const { error: rankErr } = await cl.rpc("rarity_rank", { r: "C" });
+      if (rankErr) return toast("This box uses a rarity the database does not know yet: run supabase/009_rarities.sql in the Supabase SQL Editor, then save again", true);
+    }
     let id = b.id;
     if (id) { const { error } = await cl.from("boxes").update(row).eq("id", id); if (error) throw error; }
     else { const { data, error } = await cl.from("boxes").insert(row).select("id").single(); if (error) throw error; id = data.id; }
@@ -389,7 +397,10 @@ async function saveBox() {
     st.edit = { ...E, box: { ...saved, rates: { ...saved.rates } } };
     renderBoxList();
     toast("Box saved");
-  } catch (err) { fail(err); }
+  } catch (err) {
+    if (/box_cards_rarity_check/.test((err && err.message) || "")) return toast("This box uses a rarity the database does not know yet: run supabase/009_rarities.sql in the Supabase SQL Editor, then save again", true);
+    fail(err);
+  }
 }
 
 // ---------- admin: settings ----------
