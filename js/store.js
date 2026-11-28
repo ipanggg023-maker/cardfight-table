@@ -25,13 +25,13 @@ document.addEventListener("error", (e) => {
   if (img.dataset.alt) { img.src = img.dataset.alt; img.dataset.alt = ""; return; }
   img.replaceWith(Object.assign(document.createElement("span"), { className: "noimg", textContent: img.alt || "No image" }));
 }, true);
-function pic(id, tilt = false) {
+function pic(id, tilt = false, rar = "") { // rar: the rarity it was pulled at / is in this box (its foil); else the card's own
   const c = st.cards[id];
   if (!c) return `<span class="pic"><span class="noimg">Deleted card</span></span>`;
   const alt = c.source && c.source.imageWeb && c.source.imageWeb !== c.image ? c.source.imageWeb : "";
   const src = c.image || alt;
   const img = `<img src="${esc(src)}" data-alt="${esc(src === alt ? "" : alt)}" alt="${esc(c.name)}" decoding="async">`;
-  return `<span class="pic">${src ? foilWrap(c, img, tilt) : `<span class="noimg">${esc(c.name)}</span>`}</span>`;
+  return `<span class="pic">${src ? foilWrap(c, img, tilt, rar) : `<span class="noimg">${esc(c.name)}</span>`}</span>`;
 }
 const cardName = (id) => (st.cards[id] ? st.cards[id].name : "Deleted card");
 
@@ -175,7 +175,7 @@ async function openPacks(boxId, n) {
 function showOpening(box, flat) {
   $("#openTitle").textContent = `${box.name} · ${flat.length} cards`;
   $("#openCards").innerHTML = flat.map((c, i) => `<button class="pk r-${c.rarity}" data-i="${i}" style="--d:${i % 10}">
-      <span class="pk-in"><span class="pk-back"></span><span class="pk-front">${pic(c.card, true)}<span class="rar r-${c.rarity}">${c.rarity}</span>${c.isNew ? '<span class="new">NEW</span>' : ""}<small>${esc(cardName(c.card))}</small></span></span></button>`).join("");
+      <span class="pk-in"><span class="pk-back"></span><span class="pk-front">${pic(c.card, true, c.rarity)}<span class="rar r-${c.rarity}">${c.rarity}</span>${c.isNew ? '<span class="new">NEW</span>' : ""}<small>${esc(cardName(c.card))}</small></span></span></button>`).join("");
   $("#openAgain").disabled = coins() < box.price * st.last.n;
   $("#openAgain").textContent = `Open ${st.last.n} more · ◈ ${(box.price * st.last.n).toLocaleString()}`;
   $("#opening").hidden = false;
@@ -208,7 +208,7 @@ function renderMine() {
   let i = 0;
   clearTimeout(mineT);
   (function chunk() { // draw in chunks so long lists stay smooth
-    const html = ids.slice(i, i + 48).map((id) => `<div class="mc${st.owned[id] ? "" : " missing"}">${pic(id)}<b>${esc(cardName(id))}</b><span class="cnt">×${st.owned[id] || 0}</span>${rarOf[id] ? `<span class="rar r-${rarOf[id]}">${rarOf[id]}</span>` : ""}</div>`).join("");
+    const html = ids.slice(i, i + 48).map((id) => `<div class="mc${st.owned[id] ? "" : " missing"}">${pic(id, false, rarOf[id])}<b>${esc(cardName(id))}</b><span class="cnt">×${st.owned[id] || 0}</span>${rarOf[id] ? `<span class="rar r-${rarOf[id]}">${rarOf[id]}</span>` : ""}</div>`).join("");
     grid.insertAdjacentHTML("beforeend", html);
     i += 48;
     if (i < ids.length) mineT = setTimeout(chunk, 0);
@@ -278,7 +278,7 @@ function renderBoxEdit() {
     <div class="be-rates">${RAR.map((r) => `<label><span class="rar r-${r}">${r}</span><input type="number" min="0" step="0.1" data-rate="${r}" value="${+b.rates[r] || 0}"><small class="muted">${count(r)} cards</small></label>`).join("")}</div>
     <p class="muted">A rarity with no cards in the box is skipped; the rest share the chance by weight.</p>
     <h3>Cards in this box (${E.cards.length})</h3>
-    <div class="be-cards">${E.cards.map((x, i) => `<div class="be-card">${pic(x.card_id)}<span>${esc(cardName(x.card_id))}</span><select data-rar="${i}">${RAR.map((r) => `<option ${x.rarity === r ? "selected" : ""}>${r}</option>`).join("")}</select><button data-rm="${i}" aria-label="Remove">✕</button></div>`).join("") || `<p class="muted">No cards yet. Search the library below.</p>`}</div>
+    <div class="be-cards">${E.cards.map((x, i) => `<div class="be-card">${pic(x.card_id, false, x.rarity)}<span>${esc(cardName(x.card_id))}</span><select data-rar="${i}">${RAR.map((r) => `<option ${x.rarity === r ? "selected" : ""}>${r}</option>`).join("")}</select><button data-rm="${i}" aria-label="Remove">✕</button></div>`).join("") || `<p class="muted">No cards yet. Search the library below.</p>`}</div>
     <h3>Add cards from the library</h3>
     <div class="be-add"><input id="beQ" placeholder="Search name, set code or number" value="${esc(E.q)}" autocomplete="off">
       <label>as <select id="beRar">${RAR.map((r) => `<option ${E.addRar === r ? "selected" : ""}>${r}</option>`).join("")}</select></label>

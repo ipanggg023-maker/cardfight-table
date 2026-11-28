@@ -258,28 +258,41 @@ function deckFromLayout(layout, byId) {
 // Each rarity gets the finish its real printing has: C / TD / T plain; R a light sheen; R+ / RR / TDR / PR holo picture;
 // RRR full-card holo with glitter; ORR / SP / VR / OR… etched texture foil; 15thSP / SEC / gold rarities gold textured foil.
 // Rarities not listed: the ending decides (…R+ holo, …SP / …SEC gold), otherwise plain.
-const FOIL_OF = {
-  C: "", TD: "", T: "", N: "",
-  R: "sheen",
-  "R+": "holo", RR: "holo", TDR: "holo", PR: "holo", SR: "holo", H: "holo", FR: "holo",
-  RRR: "full", GR: "full", RRR_SP: "full", "RRR+": "full",
-  ORR: "etched", OR: "etched", VR: "etched", SP: "etched", FFR: "etched", XR: "etched", ZR: "etched", ER: "etched", DR: "etched", WO: "etched",
-  SEC: "gold", "15thSP": "gold", LSR: "gold", DSR: "gold", SGR: "gold", LR: "gold", SCR: "gold", GCR: "gold", FFR_SP: "gold", SSR: "gold", "SP+": "gold",
+// Every rarity printed on Vanguard cards (all eras, English and Japanese), grouped by the finish of the real card:
+const FOIL_GROUPS = {
+  // no foil
+  "": ["C", "TD", "T", "N", "TC", "-", "PR-N"],
+  // a light sheen (the plain rare)
+  sheen: ["R", "TR", "CR"],
+  // foil picture: holo over the art, frame and text plain
+  holo: ["R+", "RR", "RR+", "TDR", "PR", "PR+", "SR", "H", "FR", "Re", "RE", "TRR", "EXR", "PRR", "BR"],
+  // the whole card is foil, with glitter
+  full: ["RRR", "RRR+", "GR", "HR", "TRRR", "RRRR", "EXRRR", "SGR+", "IR", "GRR"],
+  // etched / textured foil, full-art specials
+  etched: ["SP", "ORR", "OR", "OR+", "VR", "VR+", "MSR", "ZR", "XR", "FFR", "DR", "DSR-N", "IMR", "MR", "ER", "SPR", "TSP", "ZSP", "SSP-N", "WR", "AR", "CHR", "BSR", "UR-N"],
+  // gold / secret / signed: gold textured foil
+  gold: ["SEC", "SEC+", "SCR", "SVR", "SGR", "LR", "LSR", "DSR", "GCR", "SSR", "SSP", "SP+", "UR", "GSR", "PSR", "SIGN", "SIR", "FFR+", "LGR", "ORR+", "XRR", "15thSP", "20thSP", "15thRRR", "15thSEC", "25thSP"],
 };
-function foilOf(card) {
-  const r = String((card && card.rarity) || "").trim();
+const FOIL_OF = Object.fromEntries(Object.entries(FOIL_GROUPS).flatMap(([tier, list]) => list.map((r) => [r, tier])));
+// a rarity not in the list goes by how it is written: anniversary / secret / signed → gold, …SP → etched, RRR → full, RR / R+ → holo, R → sheen
+function foilOf(card, rarity) {
+  const r = String(rarity || (card && card.rarity) || "").trim();
   if (!r || (card && (card.type === "locked" || card.type === "deleted"))) return "";
   if (r in FOIL_OF) return FOIL_OF[r];
-  if (/SEC|SP$|GOLD|15th|LSR|DSR/i.test(r)) return "gold";
-  if (/RRR|GR$/.test(r)) return "full";
-  if (/R\+$|RR$/.test(r)) return "holo";
+  const u = r.toUpperCase();
+  if (u in FOIL_OF) return FOIL_OF[u];
+  if (/^\d+TH|SEC|SECRET|SIGN|GOLD|LSR|DSR|SCR/.test(u)) return "gold";
+  if (/SP$|SP\+$|^OR|^VR/.test(u)) return "etched";
+  if (/RRR/.test(u)) return "full";
+  if (/RR|R\+$/.test(u)) return "holo";
+  if (/R$/.test(u)) return "sheen";
   return "";
 }
 // the two layers a foiled face carries (rainbow foil + light glare); the face needs class "foiled f-<tier>"
 const foilLayers = (tier) => (tier ? `<i class="foil-l" aria-hidden="true"></i><i class="foil-g" aria-hidden="true"></i>` : "");
 // a picture wrapped with its foil (editor grids, store, card detail): tilt = leans toward the pointer
-const foilWrap = (card, inner, tilt = false) => {
-  const t = foilOf(card);
+const foilWrap = (card, inner, tilt = false, rarity = "") => {
+  const t = foilOf(card, rarity);
   return t ? `<span class="foilwrap foiled f-${t}${tilt ? " tilt" : ""}">${inner}${foilLayers(t)}</span>` : inner;
 };
 // the pointer moves the foil and the glare (CSS variables --px / --py 0..1; only transforms use them)
