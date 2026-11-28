@@ -1006,7 +1006,9 @@ function nextSkillBanner() {
   try { txt = ab ? printedLine(card, ab) || describeAbility(ab) : ""; } catch { txt = ""; }
   txt = txt.replace(/^\[(AUTO|ACT|CONT|ORDER|BLITZ)\]\s*/i, "");
   const el = document.createElement("div");
-  el.className = "skb" + (mine ? " mine" : " theirs") + " k-" + String(kind).toLowerCase();
+  // long texts (newer cards often have several sentences): smaller letters, more lines, more time on screen
+  const len = txt.length, size = len > 340 ? " xlong" : len > 170 ? " long" : "";
+  el.className = "skb" + (mine ? " mine" : " theirs") + " k-" + String(kind).toLowerCase() + size;
   el.setAttribute("aria-hidden", "true");
   const label = kind === "ORDER" || kind === "BLITZ" ? "ORDER" : kind;
   el.innerHTML = `<div class="skb-band"><i class="skb-shine"></i></div>
@@ -1014,7 +1016,7 @@ function nextSkillBanner() {
     <div class="skb-body"><div class="skb-head"><span class="skb-kind">${esc(label)}</span><span class="skb-who">${mine ? "YOUR SKILL" : "OPPONENT'S SKILL"}</span></div>
     <b class="skb-name">${esc(card.name)}</b>${txt ? `<p class="skb-text">${esc(txt)}</p>` : ""}</div>`;
   document.body.appendChild(el);
-  const T = reduced ? 1200 : 1700;
+  const T = Math.round((reduced ? 1200 : 1700) + Math.min(2600, Math.max(0, len - 120) * 7));
   const done = () => { el.remove(); setTimeout(nextSkillBanner, 60); };
   if (reduced || !el.animate) { el.classList.add("on"); setTimeout(done, T); return; }
   const d = mine ? -1 : 1, k = (f) => f.map((x) => ({ easing: "cubic-bezier(.2,.85,.25,1)", ...x }));

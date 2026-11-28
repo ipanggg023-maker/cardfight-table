@@ -1242,3 +1242,47 @@ body.game .plate.acting { border-color: #6fd39a99; box-shadow: 0 0 0 1px #000, 0
 .czrays { width: 90vmin; height: 90vmin; -webkit-mask: radial-gradient(circle, #000 8%, #0000 68%); mask: radial-gradient(circle, #000 8%, #0000 68%); }
 .czoom.trig .czrays { background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--tc, #f2b94b) 38%, transparent) 0deg 5deg, #0000 5deg 15deg); opacity: .95; }
 .slash i { height: 10px; border-radius: 10px; }
+
+/* ---------- v12 (2026-11-29): long skill texts, battle screen polish ---------- */
+/* skill banner grows with its text: the band is as tall as the text needs; long / xlong get smaller letters and more lines */
+.skb { height: auto; min-height: clamp(120px, 20vh, 190px); padding-block: 14px; }
+.skb-art { height: clamp(120px, 22vh, 210px); }
+.skb.long .skb-body { max-width: min(760px, 66vw); }
+.skb.long .skb-text { font-size: clamp(.7rem, 1.45vh, .84rem); -webkit-line-clamp: 6; }
+.skb.xlong .skb-body { max-width: min(880px, 70vw); }
+.skb.xlong .skb-text { font-size: clamp(.66rem, 1.3vh, .78rem); line-height: 1.3; -webkit-line-clamp: 10; }
+.skb.long .skb-name, .skb.xlong .skb-name { font-size: clamp(1rem, 2.4vh, 1.5rem); }
+.skb.mine.long, .skb.mine.xlong { top: auto; bottom: 18%; }
+@media (orientation: landscape) and (max-height: 600px) { .skb { height: auto; min-height: 24vh; } .skb-art { height: 30vh; } .skb.long .skb-text, .skb.xlong .skb-text { -webkit-line-clamp: 5; } }
+
+/* the table: a deep blue floor with a soft light in the middle and a faint grid */
+body.game { background:
+  radial-gradient(ellipse 70% 55% at 50% 50%, #17335a 0%, #0c1a30 55%, #060c18 100%) fixed,
+  #060c18; }
+body.game::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .35;
+  background: repeating-linear-gradient(0deg, #5fd0ff0d 0 1px, transparent 1px 48px), repeating-linear-gradient(90deg, #5fd0ff0d 0 1px, transparent 1px 48px);
+  -webkit-mask: radial-gradient(ellipse at 50% 50%, #000 20%, transparent 75%); mask: radial-gradient(ellipse at 50% 50%, #000 20%, transparent 75%); }
+body.game.hand-big::before { opacity: 1; -webkit-mask: none; mask: none; }
+/* zones: glassy panels with a light top edge */
+.mat.v6 .mz { background: linear-gradient(180deg, #16294799, #0b162899); border-color: #2c4a74; box-shadow: inset 0 1px 0 #ffffff14, 0 4px 14px #0006; }
+.mat.v6 .mz.field { background: linear-gradient(180deg, #13284a80, #0a152766); border-color: #33568a; box-shadow: inset 0 0 40px #5fd0ff12, 0 6px 24px #0007; }
+.mat.v6 .mz.trig { border-color: #f2b94b99; box-shadow: inset 0 0 18px #f2b94b22, 0 4px 14px #0006; }
+/* phase list: the current phase on a gold chamfered band */
+.rail .ph-head { font-weight: 800; text-shadow: 0 2px 0 #000; }
+.rail .ph.on { border-left: 0; padding: 4px 14px 6px; margin: 4px 0;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  background: linear-gradient(90deg, #f2b94bd9 0%, #b8801acc 60%, #f2b94b00 100%); }
+.rail .ph.on span { color: #1d1404; text-shadow: 0 1px 0 #fff6; font-style: italic; font-weight: 900; }
+.rail .ph.on .ph-hint { color: #2a1a02; font-weight: 700; }
+.rail .ph span::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; transform: rotate(45deg) translateY(-2px); background: currentColor; opacity: .6; }
+.rail .ph.on span::before { display: none; }
+/* ATTACK / DEFENSE: chamfered plates, big italic numbers */
+.pw { border: 0; border-radius: 0; padding: 6px 18px 7px; background: linear-gradient(180deg, #0f1f3af2, #060c18f2);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); box-shadow: inset 0 0 0 1px #ffffff22; }
+.pw.atk { background: linear-gradient(180deg, #0c3150f2, #06101ef2); box-shadow: inset 0 0 0 1px #5fd0ff66, inset 0 -3px 0 #5fd0ff99; }
+.pw.def { background: linear-gradient(180deg, #4a0f1df2, #14060af2); box-shadow: inset 0 0 0 1px #ff5f6d66, inset 0 -3px 0 #ff5f6d99; }
+.pw small { letter-spacing: .28em; font-weight: 800; color: #ffffffb0; }
+.pw b { font-style: italic; font-weight: 900; font-size: clamp(1.4rem, 3.2vh, 2.2rem); text-shadow: 0 2px 0 #000, 0 0 16px currentColor; }
+/* card detail panel: framed, long texts scroll inside */
+body.game .info { border-radius: 6px; background: linear-gradient(180deg, #13243ff5, #070e1cf7); border: 1px solid #2c4a74; box-shadow: 0 0 0 1px #000, 0 12px 30px #000a, inset 0 1px 0 #ffffff1a; }
+body.game .info p.pre { font-size: .8rem; line-height: 1.5; white-space: pre-wrap; } /* the whole panel scrolls for long texts */
