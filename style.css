@@ -474,15 +474,10 @@ body.game .center .gc { height: calc(var(--mh) * 0.3); width: calc(var(--mh) * 0
   margin: -2px 0 6px; pointer-events: auto; }
 .info .info-pin button { padding: 2px 8px; font-size: .8rem; }
 .info.pinned { pointer-events: auto; border-color: var(--gold); }
-body.game.info-dock .info { width: var(--infoW, 260px); pointer-events: auto; top: 54px; bottom: 12px; max-height: none; box-shadow: none;
-  background: #0b1424e6; }
-body.game.info-dock .info img { max-height: 40vh; width: auto; max-width: 100%; display: block; margin: 0 auto 6px; }
 .info .abl { font-size: .8rem; line-height: 1.35; padding: 4px 6px; background: #ffffff0a; border-radius: 6px; }
 .info .pre { white-space: pre-wrap; font-size: .78rem; line-height: 1.4; }
 @media (max-width: 760px) { .info.pinned { pointer-events: auto; } }
 .info .howplay summary { cursor: pointer; font-size: .75rem; color: var(--muted); margin-top: 6px; }
-#info.info { display: block; text-align: left; justify-content: initial; }
-#info.info h3 { font-size: 1rem; }
 
 /* Phase / turn cut-in (2026-11-13): out of the way of the cards. Wide screens: a small badge in the empty strip right of the table.
    Narrow screens: a slim, quick strip in the middle. */
@@ -659,8 +654,6 @@ body.game .plate .chips, body.game.plate-out .plate .chips { display: flex; flex
 body.game .plate .chip { display: inline-grid !important; padding: 1px 6px; }
 body.game .plate .chip small { display: block !important; }
 /* card detail: left column between the phase list and your plate */
-body.game.info-dock .info { top: 264px; bottom: 136px; }
-body.game.info-dock .info img { max-height: 26vh; }
 /* right column: revealed cards under the opponent's plate; turn cut-in across the middle */
 .reveal-box { top: 136px; }
 .banner { inset: 50% 0 auto; place-items: center; transform: translateY(-50%); }
@@ -744,7 +737,7 @@ body.game { --violet: #b896ff; }
 .mat.v6.opp .dmgc .dpic { transform: translate(-50%, -50%) rotate(90deg); }
 /* v6: leave a column of at least 200px left of the table for the card detail panel (it never covers the opponent's zones) */
 @media (min-width: 1100px) {
-  body.game { --mw: min(66vw, calc(100vw - 470px), calc((100vh - 20px) / 2.45 / 0.3609)); }
+  body.game { --mw: min(66vw, calc(100vw - 380px), calc((100vh - 20px) / 2.45 / 0.3609)); }
 }
 /* v6 damage stack: each card shows its top strip (the next card covers the rest), so the name sits at the top; mirrored for the opponent */
 .mat.v6.me .dmgc { align-items: flex-start; padding-top: 3px; }
@@ -1022,10 +1015,7 @@ body.game { --ch: calc(var(--mh) * 0.43); --cw: calc(var(--ch) * 0.716); }
   .pickbar { top: 4px; padding: 4px 10px; gap: 4px 8px; max-width: min(520px, 62vw); }
   .pickbar .pb-q { font-size: .8rem; } .pickbar small { display: none; } .pickbar button { padding: 3px 9px; font-size: .74rem; }
   .pickbar .gcount { font-size: .66rem; gap: 3px; margin-left: 2px; }
-  #info.info:has(.info-guide) { display: none !important; }
   .dock .hint { display: none; }
-  body.game .info { position: fixed; left: 4px; top: 30px; bottom: auto; width: min(300px, 40vw); max-height: calc(100vh - 40px); overflow: auto; z-index: 30; }
-  body.game.info-dock .info img { max-height: 52vh; }
   .dock, #actions.dock { transform: scale(.85); transform-origin: 100% 100%; }
   .banner span { font-size: .85rem; }
 }
@@ -1037,12 +1027,10 @@ body.game { --ch: calc(var(--mh) * 0.43); --cw: calc(var(--ch) * 0.716); }
 /* tablets and small laptops (900–1300 px wide): the table takes the width; the card detail shows over it instead of in a column */
 @media (min-width: 901px) and (max-width: 1300px) and (min-height: 601px) {
   body.game { --mw: min(calc(100vw - 230px), calc((100vh - 20px) / 2.45 / 0.3609)); }
-  #info.info:has(.info-guide) { display: none !important; }
 }
 /* tablets held upright: the table uses the full width (there is plenty of height) */
 @media (orientation: portrait) and (min-width: 601px) {
   body.game { --mw: min(calc(100vw - 20px), calc((100vh - 300px) / 2.45 / 0.3609)); }
-  #info.info:has(.info-guide) { display: none !important; }
   body.game .table { padding-top: 116px !important; }
   body.game .plate, body.game.plate-out .plate { position: fixed !important; max-width: 300px; zoom: .9; }
   .rail { position: fixed; top: 54px; left: 10px; right: auto; display: flex; gap: 4px; }
@@ -1285,8 +1273,6 @@ body.game.hand-big::before { opacity: 1; -webkit-mask: none; mask: none; }
 .pw small { letter-spacing: .28em; font-weight: 800; color: #ffffffb0; }
 .pw b { font-style: italic; font-weight: 900; font-size: clamp(1.4rem, 3.2vh, 2.2rem); text-shadow: 0 2px 0 #000, 0 0 16px currentColor; }
 /* card detail panel: framed, long texts scroll inside */
-body.game .info { border-radius: 6px; background: linear-gradient(180deg, #13243ff5, #070e1cf7); border: 1px solid #2c4a74; box-shadow: 0 0 0 1px #000, 0 12px 30px #000a, inset 0 1px 0 #ffffff1a; }
-body.game .info p.pre { font-size: .8rem; line-height: 1.5; white-space: pre-wrap; } /* the whole panel scrolls for long texts */
 .cscene.cs-teal { --c1: #9effe6; --c2: #009e8a; --glow: #3fffd2; }
 .cscene.cs-azure { --c1: #a8e4ff; --c2: #1e6fd9; --glow: #5fc4ff; }
 /* special skills on the banner: Generation Break (violet), Limit Break (orange-red), labelled abilities (teal); a stamped tag */
@@ -1449,3 +1435,62 @@ body.cam #revealBox, body.cam #actions, body.cam .hud-tl { opacity: 0; transitio
 .has-sleeve .cback.side::after { content: ""; position: absolute; left: 50%; top: 50%; width: 100cqh; height: 100cqw; transform: translate(-50%, -50%) rotate(-90deg); background: var(--sleeve) center / cover no-repeat; }
 .has-sleeve .dmgc .cback.side { position: absolute; inset: 0; width: auto; height: auto; flex: none; } .has-sleeve .dmgc.down::after { display: none; }
 @media (max-height: 600px) { .keyhints { display: none; } }
+
+/* ---------- v15: windows in the middle of the table (confirmations, abilities, choices) ---------- */
+.popup { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; pointer-events: none; padding: 12px; }
+.popup[hidden] { display: none; }
+.popup::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, #020814d9 0%, #02081499 45%, #02081440 100%); }
+.popup .pop { position: relative; pointer-events: auto; display: grid; justify-items: center; gap: 10px; width: min(620px, 94vw); max-height: calc(100vh - 24px); overflow-y: auto;
+  padding: 18px 20px 12px; border-radius: 8px; border: 1px solid #f2b94b80; background: linear-gradient(180deg, #172c4cfa, #08101ffc);
+  box-shadow: 0 0 0 1px #000, 0 24px 60px #000c, inset 0 1px 0 #ffffff22; animation: popIn .2s cubic-bezier(.2,.85,.25,1) both; }
+.popup .pop::before { content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 3px; background: linear-gradient(90deg, transparent, #f2b94b, #fff3c4, #f2b94b, transparent); }
+.popup.confirm .pop, .popup.choose .pop { width: auto; min-width: min(420px, 94vw); max-width: min(620px, 94vw); }
+@keyframes popIn { from { opacity: 0; transform: scale(.94) translateY(8px); } }
+.pop-q { margin: 4px 0; font: 800 1.2rem var(--display); color: #fff; text-align: center; letter-spacing: .02em; text-shadow: 0 2px 0 #000; }
+.popup small { color: var(--gold); }
+.pop-main { display: flex; gap: 16px; align-items: flex-start; width: 100%; }
+.pop-card { flex: none; width: 128px; cursor: zoom-in; }
+.pop-card img { width: 100%; display: block; border-radius: 7px; box-shadow: 0 0 0 1px #000, 0 8px 22px #000a; }
+.pop-card.wide { width: 180px; }
+.pop-card span { display: grid; place-items: center; aspect-ratio: 59 / 86; padding: 6px; text-align: center; border-radius: 7px; background: #24426d; font: 700 .8rem var(--display); }
+.pop-body { flex: 1; min-width: 0; display: grid; gap: 8px; align-content: start; }
+.pop-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 800 1.02rem var(--display); color: #fff; }
+.pop-tag { font: 800 .72rem var(--display); letter-spacing: .08em; padding: 3px 9px; border-radius: 3px; color: #04150b; background: linear-gradient(180deg, #9dffc0, #2fbf6b); }
+.pop-tag.k-act { color: #04121f; background: linear-gradient(180deg, #bfe6ff, #3f9be0); }
+.pop-tag.k-cont { color: #1d1404; background: linear-gradient(180deg, #ffe7a0, #d99b2a); }
+.pop-text { margin: 0; white-space: pre-wrap; font-size: .9rem; line-height: 1.55; color: #eef4ff; max-height: 34vh; overflow-y: auto;
+  padding: 9px 11px; border-radius: 5px; background: #00000059; border: 1px solid #ffffff14; }
+.pop-tray { width: 100%; display: grid; justify-items: center; gap: 8px; border-top: 1px solid #ffffff1f; padding-top: 8px; }
+.pop-tray h3 { margin: 0; font: 800 .95rem var(--display); color: #fff; }
+.pop-list { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.popup .pop button.pop-pick { width: 50px; height: 70px; padding: 0; overflow: hidden; border-radius: 4px; border: 2px solid transparent; background: #24426d; opacity: .6; }
+.popup .pop button.pop-pick img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.popup .pop button.pop-pick span { font-size: .55rem; }
+.popup .pop button.pop-pick.on { opacity: 1; border-color: var(--gold); box-shadow: 0 0 10px #f2b94b; }
+.pop-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.pop-btns.stack { flex-direction: column; width: 100%; }
+.popup .pop .pop-btns button, .popup .pop .pop-choices button { height: auto; min-width: 128px; padding: 9px 20px; border: 0; border-radius: 3px; font: 800 .9rem var(--display); cursor: pointer;
+  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+.popup .pop button.go { background: linear-gradient(180deg, #ffe7a0 0%, #f2b94b 48%, #c98a1d 100%); color: #1d1404; }
+.popup .pop button.ghost { background: linear-gradient(180deg, #2b4163, #17243a); color: #dbe7fa; }
+.popup .pop button:hover:not(:disabled) { filter: brightness(1.18); }
+.popup .pop button:disabled { opacity: .45; }
+.pop-choices { display: grid; gap: 8px; }
+.popup .pop .pop-choices button { text-align: left; line-height: 1.35; font-weight: 700; font-size: .86rem; padding: 10px 18px; }
+.popup .pop button.pop-peek { justify-self: end; height: auto; padding: 0 2px; background: none; border: 0; color: #93a8c8; font-size: .72rem; text-decoration: underline; cursor: pointer; }
+.popup.peek { align-content: end; justify-content: end; align-items: end; justify-items: end; }
+.popup.peek::before { display: none; }
+.popup.peek .pop { width: auto; min-width: 0; padding: 6px 10px; margin: 0 6px 130px 0; animation: none; }
+.popup.peek .pop > :not(.pop-peek) { display: none; }
+.popup.peek .pop button.pop-peek { font-size: .85rem; color: var(--gold); }
+.cinfo .ci-trig { margin: 6px 0; font-size: .85rem; }
+.cinfo .ci-trig svg, .cinfo .ci-trig img { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
+.popup .pop-card[data-uid] { position: static; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .popup { padding: 6px; } .popup .pop { padding: 10px 14px 6px; gap: 6px; max-height: calc(100vh - 12px); }
+  .pop-card { width: 84px; } .pop-card.wide { width: 118px; } .pop-q { font-size: .98rem; } .pop-text { font-size: .78rem; max-height: 40vh; }
+  .popup .pop .pop-btns button, .popup .pop .pop-choices button { padding: 5px 14px; min-width: 96px; font-size: .78rem; }
+  .popup .pop button.pop-pick { width: 36px; height: 50px; }
+}
+@media (max-width: 520px) { .pop-card { width: 90px; } .pop-card.wide { width: 120px; } }
+@media (prefers-reduced-motion: reduce) { .popup .pop { animation: none; } }

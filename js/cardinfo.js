@@ -46,6 +46,7 @@ const CardInfo = (() => {
         <h2 class="ci-name">${esc(card.name)}</h2>
         ${stat ? `<p class="ci-stat">${esc(stat)}</p>` : ""}${no ? `<p class="ci-no">${esc(no)}</p>` : ""}
         <div class="ci-text">${card.text ? esc(card.text) : `<span class="muted">No card text.</span>`}</div>
+        ${opt.extra || ""}
         ${card.notes ? `<details class="ci-notes"><summary>Rulings notes</summary><p>${esc(card.notes)}</p></details>` : ""}
         ${acts ? `<div class="ci-acts">${acts}</div>` : ""}
       </div></div>`;

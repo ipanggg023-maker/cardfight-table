@@ -356,19 +356,6 @@ function setHTML(el, html) {
   el.innerHTML = html;
   el._h = html;
 }
-function infoPanel(c) {
-  if (!c) return `<div class="info-guide"><h3>Card detail</h3><p>Point at any card (field, hand, drop, damage, guardians) to read it here: picture, stats and its full text.</p><p><b>Right-click</b> (long press on touch) pins a card so it stays while you play. <b>Esc</b> unpins.</p><p class="muted">Click Drop, Soul, Bind or the ride deck to see every card in it.</p></div>`;
-  return `${Pics.url(c) ? foilWrap(c, `<img src="${esc(Pics.url(c))}" alt="" decoding="async">`, true) : ""}
-    <h3>${esc(c.name)}</h3>
-    <p class="statline">${esc(cardStatLine(c))}</p>
-    ${cardNoLine(c) ? `<p class="muted">${esc(cardNoLine(c))}</p>` : ""}
-    ${c.trigger && TRIG[c.trigger] ? `<p class="trigline">${(typeof TrigIcon !== "undefined" ? TrigIcon.mini(c.trigger) : TRIG[c.trigger].icon)} ${TRIG[c.trigger].name}: ${TRIG[c.trigger].desc}</p>` : ""}
-    ${c.sentinel ? "<p>◆ Sentinel: discard 1 to make the attacked unit unhittable</p>" : ""}
-    ${c.text ? `<p class="pre">${esc(c.text)}</p>` : (c.abilities || []).length ? "" : `<p class="muted">No abilities.</p>`}
-    ${c.notes ? `<p class="pre rnotes"><b>Rulings:</b> ${esc(c.notes)}</p>` : ""}
-    ${(c.abilities || []).length ? `<details class="howplay" ${c.text ? "" : "open"}><summary>How the game plays it (${c.abilities.length})</summary>${c.abilities.map((a) => `<p class="abl">${esc(describeAbility(a))}</p>`).join("")}</details>` : ""}`;
-}
-
 const SLOT_LABEL = { vc: "VC", fl: "RC", fr: "RC", bl: "RC", bc: "RC", br: "RC" };
 // Box [left, top, right, bottom] in % → CSS. The opponent's mat is turned 180°, so mirror it.
 const boxCSS = (r, opp) => {
@@ -876,7 +863,7 @@ function openAbMenu(anchor, entries, key) {
 }
 document.addEventListener("click", (e) => {
   const t = e.target;
-  const cf = t.closest && t.closest("#pickbar [data-cfm]");
+  const cf = t.closest && t.closest("[data-cfm]");
   if (cf) { const q = ui.confirmAsk; ui.confirmAsk = null; e.stopPropagation(); if (cf.dataset.cfm === "yes" && q) q.run(); else render(); return; }
   const gb = t.closest && t.closest("#pickbar [data-grd]");
   if (gb) {
@@ -892,9 +879,9 @@ document.addEventListener("click", (e) => {
   }
   const ab2 = t.closest && t.closest("#pickbar [data-atk]");
   if (ab2) { if (ab2.dataset.atk === "noboost") { ui.boost = false; ui.boostAsk = false; } else { ui.attacker = null; ui.boostAsk = false; } e.stopPropagation(); render(); return; }
-  const mb = t.closest && t.closest("#pickbar [data-abask]");
+  const mb = t.closest && t.closest("[data-abask]");
   if (mb) { const en = ui.abAsk ? ui.abAsk.entries : []; const i = mb.dataset.abask; closeAbMenu(); if (i !== "x" && en[+i]) en[+i].run(); e.stopPropagation(); return; }
-  if (ui.abAsk && t.closest && !t.closest("#pickbar")) closeAbMenu();
+  if (ui.abAsk && t.closest && !t.closest("#pickbar, #popup, .cinfo")) closeAbMenu();
   const S = Game.state(), v = S && view();
   if (!S || !ui.usable || !ui.usable.size || ui.attacker || ui.mode || choiceMode(S, v)) return;
   // which glowing thing was clicked
@@ -1282,7 +1269,6 @@ function render() {
   preloadPictures(); // cheap after the first time: every picture is already in the cache
   FX.before();
   placePlates();
-  if (infoDock() && infoEl().hidden && !infoUid) { infoEl().innerHTML = infoPanel(null); infoEl().hidden = false; }
   renderSide($("#opp"), 1 - v, "opp");
   renderSide($("#me"), v, "me");
 
@@ -1451,7 +1437,56 @@ function choiceMode(S, v) {
   if (p.options.every((o) => hand.has(String(o.id)))) return "hand";
   return "row";
 }
+// ---------- windows in the middle of the table (Dear Days 2 behaviour, our own look) ----------
+// Confirmations, "Activate / Don't use", yes / no and "choose one" questions, and a glowing card's choices open here.
+// Choosing on the table (units, targets, guards, hand cards) stays in the strip at the top so the table can be clicked.
+function showPop(html, key, kind) {
+  let el = $("#popup");
+  if (!el) { el = document.createElement("div"); el.id = "popup"; el.className = "popup"; el.setAttribute("role", "dialog"); document.body.appendChild(el); }
+  if (el._key !== key) { el._key = key; ui.peek = false; }
+  el.className = `popup ${kind}${ui.peek ? " peek" : ""}`;
+  setHTML(el, `<div class="pop">${html}<button class="pop-peek" data-peek>${ui.peek ? "Show the question" : "Look at the field"}</button></div>`);
+  el.hidden = false;
+  ui.popShown = true;
+  const bar = $("#pickbar"), row = $("#cardrow");
+  if (bar) bar.hidden = true;
+  if (row) row.hidden = true;
+}
+function hidePop() { const el = $("#popup"); if (el) { el.hidden = true; el._key = ""; } ui.peek = false; }
+const fullLabel = (t) => { const s2 = String(t || "").replace(/^[^:\[]*: (?=\[)/, ""); return s2.charAt(0).toUpperCase() + s2.slice(1); };
+// the picture in a window: double-click / Detail opens the whole card
+function popCard(c) {
+  if (!c) return "";
+  seen.set(c.uid, c);
+  const u = Pics.url(c);
+  return `<div class="pop-card${u && Pics.wide(c) ? " wide" : ""}" data-uid="${c.uid}">${u ? `<img src="${esc(u)}" alt="${esc(c.name)}">` : `<span>${esc(c.name)}</span>`}</div>`;
+}
+// "Select the ability to resolve": the picked ability's printed line beside its card, the waiting cards below
+function abilityPop(S, p) {
+  const list = p.options.filter((o) => /^Activate · /.test(o.label));
+  if (!list.length) return false;
+  const cur = list.find((o) => o.id === ui.popSel) || list[0];
+  const no = p.options.find((o) => o.id === "x" + String(cur.id).slice(1));
+  const c = cur.uid != null ? cardByUid(S, cur.uid) : null;
+  const ab = c && Number.isInteger(cur.abi) ? (c.abilities || [])[cur.abi] : null;
+  const m = String(cur.label).match(/^Activate · ([^:]+?): ([\s\S]*)$/);
+  let text = (ab && printedLine(c, ab)) || (m ? m[2] : cur.label);
+  const tag = (ab && ab.kind) || (text.match(/^\[(AUTO|ACT|CONT)\]/i) || [])[1] || "AUTO";
+  text = text.replace(/^\[(AUTO|ACT|CONT)\]\s*:?\s*/i, "");
+  const pics = list.map((o) => { const x = o.uid != null && cardByUid(S, o.uid), u = x && Pics.url(x); return `<button class="pop-pick${o === cur ? " on" : ""}" data-popsel="${esc(o.id)}" title="${esc(o.label)}">${u ? `<img src="${esc(u)}" alt="">` : `<span>${esc(x ? x.name : o.label)}</span>`}</button>`; }).join("");
+  showPop(`<div class="pop-main">${popCard(c)}<div class="pop-body"><div class="pop-head"><span class="pop-tag k-${esc(String(tag).toLowerCase())}">${esc(tag)}</span><b>${esc(c ? c.name : m ? m[1] : "")}</b></div><p class="pop-text">${esc(text)}</p></div></div>
+    <div class="pop-tray"><h3>${esc(p.prompt)}${list.length > 1 ? ` <small>${list.length} waiting</small>` : ""}</h3>${list.length > 1 ? `<div class="pop-list">${pics}</div>` : ""}
+    <div class="pop-btns"><button class="go" data-opt="${esc(cur.id)}">Activate</button>${no ? `<button class="ghost" data-opt="${esc(no.id)}">Don't use</button>` : ""}${c ? `<button class="ghost pop-detail" data-detail="${c.uid}">Detail</button>` : ""}</div></div>`,
+    "ab|" + p.options.map((o) => o.id).join(","), "ability");
+  return true;
+}
 function renderPickBar(S, v) {
+  ui.popShown = false;
+  const r = renderAsk(S, v);
+  if (!ui.popShown) hidePop();
+  return r;
+}
+function renderAsk(S, v) {
   let bar = $("#pickbar"), row = $("#cardrow");
   const mode = choiceMode(S, v), p = S.pending;
   document.body.classList.toggle("field-pick", mode === "units");
@@ -1461,7 +1496,7 @@ function renderPickBar(S, v) {
   document.body.classList.toggle("hand-big", S.winner === null && (mode === "hand" || guarding || (S.phase === "mulligan" && S.controller === v && !S.pending) || (ui.mode === "rideDiscard" && S.active === v)));
   if (!row) { row = document.createElement("div"); row.id = "cardrow"; row.className = "cardrow"; row.hidden = true; document.body.appendChild(row); }
   const ensureBar = () => { if (!bar) { bar = document.createElement("div"); bar.id = "pickbar"; bar.className = "pickbar"; document.body.appendChild(bar); } bar.hidden = false; row.hidden = true; };
-  if (!mode && ui.confirmAsk) { ensureBar(); setHTML(bar, `<span class="pb-q">${esc(ui.confirmAsk.text)}</span><button class="ghost" data-cfm="no">No</button><button class="go" data-cfm="yes">Yes</button>`); return true; }
+  if (!mode && ui.confirmAsk && S.winner === null) { showPop(`<h2 class="pop-q">${esc(ui.confirmAsk.text)}</h2><div class="pop-btns"><button class="ghost" data-cfm="no">No</button><button class="go" data-cfm="yes">Yes</button></div>`, "cfm|" + ui.confirmAsk.text, "confirm"); return true; }
   // how many cards of each grade are in your hand (Dear Days 2 shows this while riding)
   const gradeCount = () => { const n = [0, 0, 0, 0, 0]; S.players[v].hand.forEach((c) => { if (c.type !== "order") n[Math.min(4, Math.max(0, +c.grade || 0))]++; }); return n.map((k, g) => `<span class="gcn"><b>G${g}${g === 4 ? "+" : ""}</b> ${k}</span>`).join(""); };
   if (!mode && S.phase === "ride" && S.active === v && myMove() && !S.pending && !ui.sel) {
@@ -1490,10 +1525,12 @@ function renderPickBar(S, v) {
       : `<span class="pb-q">Select an attack target</span><small>Attack ${atk.toLocaleString()}${ui.boost ? " (boosted)" : ""}</small><button class="ghost" data-atk="cancel">Cancel</button>`);
     return true;
   }
-  if (!mode && ui.abAsk && ui.abAsk.entries.length) { // a glowing card with several things to do: pick one here
-    if (!bar) { bar = document.createElement("div"); bar.id = "pickbar"; bar.className = "pickbar"; document.body.appendChild(bar); }
-    bar.hidden = false; row.hidden = true;
-    setHTML(bar, `<span class="pb-q">What do you want to do?</span>${ui.abAsk.entries.map((x, i) => `<button class="${x.main ? "go" : "ghost"}" data-abask="${i}" title="${esc(x.label)}">${esc(abLabel(x.label))}</button>`).join("")}<button class="ghost" data-abask="x">Cancel</button>`);
+  if (!mode && ui.abAsk && ui.abAsk.entries.length) { // a glowing card with several things to do: pick one in a window
+    const k = ui.abAsk.key, P = S.players[v];
+    const c = k.startsWith("slot:") ? (P.slots[k.slice(5)] || {}).card : k.startsWith("uid:") ? cardByUid(S, +k.slice(4)) : null;
+    showPop(`<div class="pop-main">${popCard(c)}<div class="pop-body"><div class="pop-head"><b>${esc(c ? c.name : "What do you want to do?")}</b></div>
+      <div class="pop-choices">${ui.abAsk.entries.map((x, i) => `<button class="${x.main ? "go" : "ghost"}" data-abask="${i}">${esc(fullLabel(x.label))}</button>`).join("")}</div></div></div>
+      <div class="pop-btns"><button class="ghost" data-abask="x">Cancel</button>${c ? `<button class="ghost pop-detail" data-detail="${c.uid}">Detail</button>` : ""}</div>`, "abask|" + k, "actions");
     return true;
   }
   if (!mode) { if (bar) bar.hidden = true; row.hidden = true; return false; }
@@ -1501,16 +1538,20 @@ function renderPickBar(S, v) {
   bar.hidden = false;
   const multi = !(p.min === 1 && p.max === 1);
   const how = { units: "Click a glowing circle", hand: "Click glowing cards in your hand", row: "Click a card", buttons: "" }[mode];
-  // "Activate · Card: [AUTO]…: text" (Select the ability to resolve) → the card name in bold, a short line of its text under it
-  // ability options carry a small picture of their card (o.uid), like the cards in Dear Days 2's ability list
-  const thumb = (o) => { const c = o.uid != null && cardByUid(S, o.uid), u = c && Pics.url(c); return u ? `<i class="abth" style="background-image:url('${esc(String(u).replace(/'/g, "%27"))}')"></i>` : ""; };
-  const optLabel = (o) => { const m2 = String(o.label).match(/^(Activate|Don't use) · ([^:]+?)(?:: ([\s\S]*))?$/); return m2 ? `${thumb(o)}<span class="abt"><b>${esc(m2[1])} · ${esc(m2[2])}</b>${m2[3] ? `<small>${esc(abLabel(m2[3]))}</small>` : ""}</span>` : esc(o.label); };
-  const btns = mode === "buttons" ? p.options.map((o) => `<button class="${ui.pick.has(String(o.id)) ? "go" : /^Activate/.test(o.label) ? "go" : "ghost"}${/^(Activate|Don't use) · /.test(o.label) ? " abopt" : ""}" data-opt="${esc(o.id)}" title="${esc(o.label)}">${optLabel(o)}</button>`).join("") : "";
   // the cards the question is about glow on the table
   document.querySelectorAll(".asking[data-uid]").forEach((el) => el.classList.remove("asking"));
   for (const o of p.options) if (o.uid != null) document.querySelectorAll(`[data-uid="${o.uid}"]`).forEach((el) => el.classList.add("asking"));
-  setHTML(bar, `<span class="pb-q">${esc(p.prompt)}</span>${how ? `<small>${how}${multi ? ` · ${ui.pick.size} picked (${p.min === p.max ? p.max : p.min + "–" + p.max})` : ""}</small>` : ""}
-    ${btns}${multi ? `<button class="go" data-pickok ${ui.pick.size < p.min ? "disabled" : ""}>Confirm${ui.pick.size ? " (" + ui.pick.size + ")" : ""}</button>` : ""}`);
+  const okBtn = multi ? `<button class="go" data-pickok ${ui.pick.size < p.min ? "disabled" : ""}>Confirm${ui.pick.size ? " (" + ui.pick.size + ")" : ""}</button>` : "";
+  const count = multi ? `${ui.pick.size} picked (${p.min === p.max ? p.max : p.min + "–" + p.max})` : "";
+  if (mode === "buttons") { // a question with no cards to click: a window in the middle
+    if (!multi && abilityPop(S, p)) return true;
+    const yesNo = p.options.some((o) => o.label === "Yes");
+    const opts = p.options.map((o) => `<button class="${ui.pick.has(String(o.id)) || (yesNo && o.label === "Yes") ? "go" : "ghost"}" data-opt="${esc(o.id)}">${esc(o.label)}</button>`).join("");
+    const long = p.options.some((o) => String(o.label).length > 24);
+    showPop(`<h2 class="pop-q">${esc(p.prompt)}</h2>${count ? `<small>${count}</small>` : ""}<div class="pop-btns${long ? " stack" : ""}">${opts}${okBtn}</div>`, "q|" + p.prompt + "|" + p.options.map((o) => o.id).join(","), "choose");
+    return true;
+  }
+  setHTML(bar, `<span class="pb-q">${esc(p.prompt)}</span>${how ? `<small>${how}${multi ? ` · ${count}` : ""}</small>` : ""}${okBtn}`);
   row.hidden = mode !== "row";
   if (mode === "row") setHTML(row, p.options.map((o) => `<button class="crc${ui.pick.has(String(o.id)) ? " chosen" : ""}" data-opt="${esc(o.id)}" title="${esc(o.label)}">${o.card ? cardHTML(o.card, {}, null, null, "") : `<span>${esc(o.label)}</span>`}</button>`).join(""));
   return true;
@@ -1664,58 +1705,45 @@ document.addEventListener("click", (e) => {
   const hand = t.closest("[data-hand]"); if (hand) return onHand(+hand.dataset.hand);
   const slot = t.closest("[data-key]"); if (slot) return onSlot(slot.dataset.side, slot.dataset.key);
 });
-// ---------- card detail panel: read any card's abilities at any time ----------
-// Wide screens: docked on the left (the empty strip beside the table), always visible, shows the last card you pointed at.
-// Right-click (long press on touch) pins a card so it stays while you act; ✕ / Esc unpins. Narrow screens: an overlay while hovering or pinned.
-let infoT;
-let infoUid = null, infoPinned = null;
-const infoEl = () => $("#info");
-function infoDock() {
-  const board = document.querySelector(".table .mat, .mat");
-  const free = board ? board.getBoundingClientRect().left - 24 : 0;
-  const dock = document.body.classList.contains("game") && free >= 200;
-  document.body.classList.toggle("info-dock", dock);
-  if (dock) document.body.style.setProperty("--infoW", Math.min(340, Math.floor(free)) + "px");
-  return dock;
+// ---------- card window: double-click (or right-click / long press, or C) a card to read it ----------
+function openDetail(uid) {
+  const S = Game.state(), c = seen.get(+uid) || (S && cardByUid(S, +uid));
+  if (!c || typeof CardInfo === "undefined") return;
+  const trig = c.trigger && TRIG[c.trigger] ? `<p class="ci-trig">${typeof TrigIcon !== "undefined" ? TrigIcon.mini(c.trigger) : TRIG[c.trigger].icon} <b>${TRIG[c.trigger].name}</b>: ${TRIG[c.trigger].desc}</p>` : "";
+  const how = (c.abilities || []).length ? `<details class="ci-notes" ${c.text ? "" : "open"}><summary>How the game plays it (${c.abilities.length})</summary>${c.abilities.map((a) => `<p>${esc(describeAbility(a))}</p>`).join("")}</details>` : "";
+  CardInfo.open({ ...c, image: Pics.url(c) || c.image }, { extra: trig + how });
 }
-function showInfo(uid, pinned = false) {
-  const c = seen.get(+uid);
-  if (!c) return;
-  infoDock();
-  if (pinned) infoPinned = String(uid);
-  infoUid = String(uid);
-  const head = infoPinned ? `<div class="info-pin">📌 Pinned <button type="button" data-unpin title="Unpin (Esc)">✕</button></div>` : "";
-  infoEl().innerHTML = head + infoPanel(c);
-  infoEl().hidden = false;
-  infoEl().classList.toggle("pinned", !!infoPinned);
-}
-function unpinInfo() {
-  infoPinned = null;
-  infoEl().classList.remove("pinned");
-  if (infoDock() && infoUid) showInfo(infoUid); else infoEl().hidden = true;
-}
-document.addEventListener("mouseover", (e) => {
-  const el = e.target.closest("[data-uid]");
-  clearTimeout(infoT);
-  if (infoPinned) return; // a pinned card stays until you unpin it
-  if (el && seen.has(+el.dataset.uid)) { if (infoUid !== el.dataset.uid || infoEl().hidden) showInfo(el.dataset.uid); }
-  else if (!infoDock()) infoT = setTimeout(() => (infoEl().hidden = true), 250); // docked: keep the last card
+const detailOpen = () => !!document.querySelector(".cinfo:not([hidden])");
+const cardUnder = (t) => { const el = t && t.closest && t.closest("[data-uid]"); return el && !el.closest(".cinfo") && seen.has(+el.dataset.uid) ? +el.dataset.uid : null; };
+let hoverUid = null, pressT = null, pressed = false;
+document.addEventListener("mouseover", (e) => { hoverUid = cardUnder(e.target); });
+// a second click on a card (double-click) reads it; the drop and the soul badge keep opening their lists
+document.addEventListener("dblclick", (e) => {
+  if (e.target.closest("[data-zone]")) return;
+  const uid = cardUnder(e.target);
+  if (uid !== null) { e.preventDefault(); openDetail(uid); }
 });
 document.addEventListener("contextmenu", (e) => {
-  const el = e.target.closest("[data-uid]");
-  if (!el || !seen.has(+el.dataset.uid)) return;
-  e.preventDefault();
-  if (infoPinned === el.dataset.uid) unpinInfo(); else showInfo(el.dataset.uid, true);
+  const uid = cardUnder(e.target);
+  if (uid !== null) { e.preventDefault(); openDetail(uid); }
 });
-let pressT = null;
 document.addEventListener("touchstart", (e) => {
-  const el = e.target.closest("[data-uid]");
-  if (!el || !seen.has(+el.dataset.uid)) return;
-  pressT = setTimeout(() => { showInfo(el.dataset.uid, true); pressT = null; }, 500); // long press = pin
+  pressed = false;
+  const uid = cardUnder(e.target);
+  if (uid !== null) pressT = setTimeout(() => { pressT = null; pressed = true; openDetail(uid); }, 500);
 }, { passive: true });
 ["touchend", "touchmove", "touchcancel"].forEach((ev) => document.addEventListener(ev, () => { clearTimeout(pressT); pressT = null; }, { passive: true }));
-document.addEventListener("click", (e) => { if (e.target.closest("[data-unpin]")) { e.stopPropagation(); unpinInfo(); } }, true);
-window.addEventListener("resize", () => { if (infoDock() && infoEl().hidden && infoUid) showInfo(infoUid); if (Game.state()) scheduleRender(); });
+// the finger lifting after a long press must not also play the card
+window.addEventListener("click", (e) => { if (pressed) { pressed = false; if (!e.target.closest(".cinfo")) { e.stopPropagation(); e.preventDefault(); } } }, true);
+// buttons inside the windows: Detail, which waiting ability is shown, look at the field
+document.addEventListener("click", (e) => {
+  const d = e.target.closest("[data-detail]"), s = e.target.closest("[data-popsel]"), k = e.target.closest("[data-peek]");
+  if (d) return openDetail(+d.dataset.detail);
+  if (s) { ui.popSel = s.dataset.popsel; return render(); }
+  if (k) { ui.peek = !ui.peek; return render(); }
+});
+window.addEventListener("resize", () => { if (Game.state()) scheduleRender(); });
+
 // ---------- card steps done on the table (Manual blocks): task bar + card menu ----------
 // Online it only works while a Manual effect is open (both players see what was done in the log).
 // ---------- card steps the game can't do by itself: done on the table (no panel) ----------
@@ -1833,7 +1861,7 @@ $("#soundBtn").textContent = Sound.muted() ? "🔇" : "🔊";
 $("#soundBtn").addEventListener("click", () => { $("#soundBtn").textContent = Sound.toggle() ? "🔊" : "🔇"; });
 $("#logBtn").addEventListener("click", () => { $("#logDrawer").hidden = !$("#logDrawer").hidden; render(); });
 $("#logClose").addEventListener("click", () => ($("#logDrawer").hidden = true));
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("#logDrawer").hidden = true; if (infoPinned) unpinInfo(); else if (!document.body.classList.contains("info-dock")) $("#info").hidden = true; } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#logDrawer").hidden = true; });
 $("#choiceOk").addEventListener("click", () => {
   act(Promise.resolve(Game.answer([...ui.pick].map(parseId))));
   ui.pick.clear();
@@ -2026,6 +2054,13 @@ $("#fightMenu").addEventListener("click", async (e) => {
 // phase, S = your soul, B = the fight menu. The strip at the bottom says what Z and X do right now (mouse computers only).
 function keyTarget(kind) {
   const vis = (el) => el && !el.disabled && el.offsetParent !== null;
+  const pop = $("#popup");
+  if (pop && !pop.hidden) { // a window is open: its buttons are the keys' targets
+    const btns = [...pop.querySelectorAll("button:not(.pop-peek):not(.pop-detail):not(.pop-pick)")].filter(vis);
+    if (kind === "primary") return btns.find((b) => b.classList.contains("go")) || null;
+    // X only ever says no: it never picks one of several equal answers (rock / paper / scissors)
+    return btns.find((b) => b.dataset.cfm === "no" || b.dataset.abask === "x" || b.textContent === "No" || b.textContent === "Don't use") || null;
+  }
   const bar = $("#pickbar"), inBar = bar && !bar.hidden ? [...bar.querySelectorAll("button")].filter(vis) : [];
   if (kind === "primary") return inBar.find((b) => b.classList.contains("go")) || [...document.querySelectorAll("[data-pickok]")].find(vis) || [...document.querySelectorAll("#actions button.go")].find(vis) || null;
   return inBar.find((b) => b.classList.contains("ghost")) || [...document.querySelectorAll("#actions button.ghost")].find(vis) || null;
@@ -2036,9 +2071,9 @@ function renderKeyHints() {
   const fine = !(window.matchMedia && !matchMedia("(pointer: fine)").matches);
   box.hidden = !fine;
   if (!fine) return;
-  const lab = (b) => { const t = (b.querySelector("b") || b).textContent.replace(/\s+/g, " ").trim(); return t.length > 22 ? t.slice(0, 21) + "…" : t; };
+  const lab = (b) => { if (b.dataset.abask !== undefined && b.dataset.abask !== "x") return "Use"; const t = (b.querySelector("b") || b).textContent.replace(/\s+/g, " ").trim(); return t.length > 22 ? t.slice(0, 21) + "…" : t; };
   const p = keyTarget("primary"), x = keyTarget("secondary");
-  setHTML(box, `${p ? `<span><kbd>Z</kbd>${esc(lab(p))}</span>` : ""}${x ? `<span><kbd>X</kbd>${esc(lab(x))}</span>` : ""}<span><kbd>S</kbd>Soul</span><span><kbd>B</kbd>Menu</span>`);
+  setHTML(box, `${p ? `<span><kbd>Z</kbd>${esc(lab(p))}</span>` : ""}${x ? `<span><kbd>X</kbd>${esc(lab(x))}</span>` : ""}<span><kbd>C</kbd>Card</span><span><kbd>S</kbd>Soul</span><span><kbd>B</kbd>Menu</span>`);
 }
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
@@ -2046,6 +2081,8 @@ document.addEventListener("keydown", (e) => {
   if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
   if ($("#setup") && !$("#setup").hidden) return;
   const k = e.key.toLowerCase();
+  if (detailOpen()) { if (k === "x" || k === "backspace" || k === "c") { e.preventDefault(); CardInfo.close(); } return; }
+  if (k === "c" && hoverUid !== null) { e.preventDefault(); openDetail(hoverUid); return; }
   if ((k === "enter" || k === " ") && t && t.tagName === "BUTTON") return; // the focused button handles it
   if (k === "z" || k === "enter") { const b = keyTarget("primary"); if (b) { e.preventDefault(); b.click(); } }
   else if (k === "x" || k === "backspace") { const b = keyTarget("secondary"); if (b) { e.preventDefault(); b.click(); } }

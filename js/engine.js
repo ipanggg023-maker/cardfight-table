@@ -915,7 +915,7 @@ const Game = (() => {
           const opts = [];
           for (const q of usable) {
             const a = q.ab || q.card.abilities[q.i];
-            opts.push({ id: "q" + q.id, label: `Activate · ${q.card.name}: ${describeAbility(a)}`, uid: q.card.uid });
+            opts.push({ id: "q" + q.id, label: `Activate · ${q.card.name}: ${describeAbility(a)}`, uid: q.card.uid, abi: a === (q.card.abilities || [])[q.i] ? q.i : null });
             if (!a.mandatory) opts.push({ id: "x" + q.id, label: `Don't use · ${q.card.name}`, uid: q.card.uid });
           }
           const [pick] = await choose(item.pi, "Select the ability to resolve", opts, 1, 1, true);
