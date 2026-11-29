@@ -1351,7 +1351,7 @@ img.ti-pic { object-fit: contain; } img.ti-block { width: 100%; height: auto; di
 .mat .slot > .card .cs.ust .cp.buffed { color: #fff36b; text-shadow: 0 2px 0 #000, 0 0 12px #ffd23f; }
 .mat .slot > .card .cs.ust .cc { color: #ffe08a; font-size: .72em; }
 .mat .slot > .card .cs.ust .ti-sword { height: 1.05em; width: auto; margin: 0 1px 0 2px; }
-.mat .slot > .card.rest .cs.ust { bottom: auto; top: 50%; left: auto; right: 100%; transform: translate(50%, -50%) rotate(-90deg) translateY(-130%); }
+.mat .slot > .card.rest .cs.ust.ust { bottom: auto; top: 50%; left: auto; right: 100%; transform: translate(50%, -50%) rotate(-90deg) translateY(-130%); }
 .mat .slot > .card .cs.ust.pop { animation: none; }
 .mat .slot > .card .cs.ust.pop .cp { animation: ustPop .55s cubic-bezier(.3,1.6,.5,1); }
 @keyframes ustPop { 0% { transform: scale(1); } 35% { transform: scale(1.45); color: #fff; } 100% { transform: scale(1); } }
@@ -1408,3 +1408,11 @@ body.cam #fxsvg { opacity: 0; }
 @keyframes zcFlip { from { transform: translateX(-50%) perspective(700px) rotateY(100deg); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .mz.trig .tzc .zc { animation: none; } }
 body.cam #revealBox, body.cam #actions, body.cam .hud-tl { opacity: 0; transition: opacity .2s; } #revealBox, #actions, .hud-tl { transition: opacity .25s; }
+
+/* ---------- v13.2 orders printed sideways: upright like every card until played; in the order zone the whole card lies
+   sideways (.ord is only on those; upright orders are unchanged) ---------- */
+.mz.order .ozc > .zc.ord { transform: rotate(-90deg); }
+/* a played normal order on the skill banner: the same, the whole card sideways (no stretching, no cutting) */
+.skb.played .skb-art { position: relative; aspect-ratio: 1.397; height: clamp(96px, 17vh, 160px); }
+.skb.played .skb-art img { position: absolute; left: 50%; top: 50%; width: 71.6%; height: 139.7%; transform: translate(-50%, -50%) rotate(-90deg); }
+.mat .slot > .card .cs.ust { position: absolute; left: 50%; flex-wrap: nowrap; white-space: nowrap; }

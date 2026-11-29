@@ -202,7 +202,9 @@ const DB = (() => {
   async function all(s) {
     await sync();
     const list = await lall(s);
-    return s === "cards" && me() ? signImages(list) : list;
+    const out = s === "cards" && me() ? await signImages(list) : list;
+    if (s === "cards" && typeof Upright !== "undefined") Upright.register(out);
+    return out;
   }
   const noEdit = (s) => { if (s === "cards" && me() && !admin()) throw new Error("Only admins can change cards"); };
   async function put(s, v) {

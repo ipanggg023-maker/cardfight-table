@@ -325,10 +325,35 @@ function rarityOptions(sel) {
   return extra + Object.entries(FOIL_GROUPS).map(([t, list]) => `<optgroup label="${FOIL_LABEL[t]}">${list.map((r) => `<option ${r === sel ? "selected" : ""}>${e(r)}</option>`).join("")}</optgroup>`).join("");
 }
 
+// Order cards printed sideways (their picture is landscape): before they are played they stand upright like every card,
+// so we make a turned copy (90° clockwise, the whole picture: nothing stretched or cut) in memory. Stored files stay as they
+// are. register(cards) remembers which picture addresses belong to orders (db.js calls it); turn(src) → blob: URL or null.
+const Upright = (() => {
+  const orders = new Set(), done = new Map();
+  const register = (cards) => (cards || []).forEach((c) => { if (c && c.type === "order") [c.image, c.source && c.source.imageWeb].forEach((u) => u && orders.add(u)); });
+  function turn(src) {
+    if (done.has(src)) return done.get(src);
+    const p = fetch(src).then((r) => { if (!r.ok) throw new Error("http " + r.status); return r.blob(); }).then((b) => createImageBitmap(b)).then((bm) => {
+      const cv = document.createElement("canvas");
+      cv.width = bm.height; cv.height = bm.width;
+      const g = cv.getContext("2d");
+      g.translate(cv.width, 0); g.rotate(Math.PI / 2); g.drawImage(bm, 0, 0);
+      return new Promise((ok) => cv.toBlob((blob) => ok(blob ? URL.createObjectURL(blob) : null), "image/png"));
+    }).catch(() => null); // a picture we may not read (another site without permission) stays as it is
+    done.set(src, p);
+    return p;
+  }
+  return { register, turn, isOrder: (src) => orders.has(src) };
+})();
+
 // Landscape card pictures (wider than tall) on any page get class "wide": grids show them whole instead of cropping them
 if (typeof document !== "undefined") {
   document.addEventListener("load", (e) => {
     const i = e.target;
-    if (i && i.tagName === "IMG" && i.naturalWidth > i.naturalHeight * 1.1) i.classList.add("wide");
+    if (!i || i.tagName !== "IMG") return;
+    const wide = i.naturalWidth > i.naturalHeight * 1.1, src = i.getAttribute("src");
+    i.classList.toggle("wide", wide);
+    // an order card stands upright like any card until it is played: swap in the turned picture
+    if (wide && Upright.isOrder(src)) Upright.turn(src).then((u) => { if (u && i.getAttribute("src") === src) i.src = u; });
   }, true);
 }

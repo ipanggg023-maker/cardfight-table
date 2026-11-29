@@ -44,13 +44,31 @@ const Pics = (() => {
     st.set(url, e);
     return e;
   }
+  // sideways-printed order pictures: the upright copy (Upright.turn) replaces them everywhere on the table
+  const turned = new Map(); // original src -> blob: URL ("" while making it or when it can't be read)
+  function upright(e) {
+    if (turned.has(e.src)) return turned.get(e.src) || e.src;
+    const src = e.src;
+    turned.set(src, "");
+    if (typeof Upright !== "undefined") Upright.turn(src).then((u) => { if (!u) return; turned.set(src, u); load(u); changed(); });
+    return src;
+  }
+  // an order printed sideways (its own picture is landscape): only these turn when they are played
+  function sideways(c) {
+    if (!c || c.type !== "order") return false;
+    for (const u of [imgOf(c), c.source && c.source.imageWeb]) {
+      const e = u && st.get(u);
+      if (e && e.ok !== false) return !!(e.ok && isWide(e.img));
+    }
+    return false;
+  }
   // The picture to draw for card c right now ("" = none)
   function url(c) {
     if (!c || c.hidden) return "";
     for (const u of [imgOf(c), c.source && c.source.imageWeb]) {
       if (!u) continue;
       const e = load(u);
-      if (e.ok !== false) return e.src;
+      if (e.ok !== false) return c.type === "order" && e.ok && isWide(e.img) ? upright(e) : e.src;
     }
     return "";
   }
@@ -67,7 +85,7 @@ const Pics = (() => {
     const u = url(c), e = u && [...st.values()].find((x) => x.src === u);
     return !!(e && e.ok && isWide(e.img));
   }
-  return { url, load, settled, wide, onRedraw: (f) => (redraw = f), get size() { return st.size; } };
+  return { url, load, settled, wide, sideways, onRedraw: (f) => (redraw = f), get size() { return st.size; } };
 })();
 // Loading screen while the table's pictures load (1–5 s, see loader.js), then the table appears complete
 async function loadingTable(msg) {
@@ -294,7 +312,7 @@ const view = () => (ui.online ? ui.online.seat : ui.bot ? 0 : Game.state().contr
 // ---------- card drawing ----------
 // A card is drawn in three parts so an existing card element can be updated in place
 // (no flicker, picture stays decoded): class, background picture, inner text.
-const cardClass = (src, s = {}, extra = "", c = null) => { const f = src && c ? foilOf(c) : ""; return `card${src ? " img" : ""}${src && c && Pics.wide(c) ? " wide" : ""}${s.rest ? " rest" : ""}${f ? ` foiled f-${f}` : ""}${extra}`; };
+const cardClass = (src, s = {}, extra = "", c = null) => { const f = src && c ? foilOf(c) : ""; return `card${c && Pics.sideways(c) ? " ord" : ""}${src ? " img" : ""}${src && c && Pics.wide(c) ? " wide" : ""}${s.rest ? " rest" : ""}${f ? ` foiled f-${f}` : ""}${extra}`; };
 const cardBg = (src) => (src ? `linear-gradient(#0000 78%,#0007),url("${src.replace(/"/g, "%22")}")` : "");
 function cardInner(c, pi = null, key = null) {
   if (c.type === "locked") return `<div class="cn facedown">🔒 Locked</div>`;
@@ -1039,6 +1057,7 @@ function nextSkillBanner() {
   const len = txt.length, size = len > 340 ? " xlong" : len > 170 ? " long" : "";
   el.className = "skb" + (mine ? " mine" : " theirs") + " k-" + String(kind).toLowerCase() + size;
   if (typeof Pics !== "undefined" && Pics.wide(card)) el.classList.add("wide");
+  if (Pics.sideways(card) && (kind === "ORDER" || kind === "BLITZ")) el.classList.add("played");
   el.setAttribute("aria-hidden", "true");
   const label = kind === "ORDER" || kind === "BLITZ" ? "ORDER" : kind;
   // special skill kinds get their own tag and colour: Generation Break, Limit Break, a labelled ability (Magia, Operate…)
