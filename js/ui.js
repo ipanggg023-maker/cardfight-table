@@ -131,6 +131,24 @@ async function loadSetup() {
   }
 }
 
+// ---------- staying in a match ----------
+// the screen stays on while a game runs (a locked phone would cut the connection)
+let wakeLock = null, wantAwake = false;
+async function keepAwake() {
+  wantAwake = true;
+  try { if (navigator.wakeLock && !document.hidden && (!wakeLock || wakeLock.released)) wakeLock = await navigator.wakeLock.request("screen"); } catch { /* not allowed or low battery */ }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && wantAwake) keepAwake(); });
+// the guest's seat, kept so a reloaded or killed page can come back (3 hours)
+const SEAT = "vt-online-seat";
+function savedSeat() { try { const s = JSON.parse(localStorage.getItem(SEAT) || "null"); return s && s.code && Date.now() - s.at < 3 * 3600e3 ? s : null; } catch { return null; } }
+function saveSeat(s) { try { if (s) localStorage.setItem(SEAT, JSON.stringify(s)); else localStorage.removeItem(SEAT); } catch { /* blocked storage */ } }
+// leaving in the middle of an online game asks first (the host's page holds the whole game)
+const midGame = () => { const S = Game.state(); return !!(ui.online && S && S.winner === null); };
+let leaving = false; // already confirmed with the question below
+window.addEventListener("beforeunload", (e) => { if (midGame() && !leaving) { e.preventDefault(); e.returnValue = ""; } });
+if (typeof Loader !== "undefined") Loader.canLeave = () => !midGame() || (leaving = confirm(ONLINE === "host" ? "Leave the game? It ends for both players." : "Leave the game? You can rejoin with the same code."));
+
 // ---------- online setup (host / join) ----------
 const netStatus = (t) => ($("#netStatus").textContent = t);
 async function setupOnline() {
@@ -140,7 +158,12 @@ async function setupOnline() {
   $("#n1Label").textContent = "Your name";
   $("#setup h1").textContent = ONLINE === "host" ? "Host online" : "Join online";
   const btn = $("#startBtn");
-  if (ONLINE === "join") { btn.textContent = "Join game"; netStatus("Type the host's room code, pick your deck, then join."); return; }
+  if (ONLINE === "join") {
+    btn.textContent = "Join game"; netStatus("Type the host's room code, pick your deck, then join.");
+    const saved = savedSeat(); // this page was closed or reloaded in the middle of a game
+    if (saved) { $("#joinCode").value = saved.code; btn.textContent = "Rejoin game"; netStatus(`You were in room ${saved.code}. Press Rejoin to carry on.`); }
+    return;
+  }
   btn.disabled = true;
   btn.textContent = "Waiting for opponent…";
   netStatus("Opening a room…");
@@ -155,12 +178,16 @@ function onNet(ev) {
     netStatus(`${ev.name} joined with “${ev.deck.name}”. Press Start when ready.`);
     Object.assign($("#startBtn"), { disabled: false, textContent: "Start game" });
   } else if (ev.type === "start") {    // guest: host started the match
+    const rejoined = !!ui.online && !$("#netLost").hidden; // back after a drop: no loading screen, just carry on
     ui.sleeves = (ev.sleeves || []).map((x) => (/^data:image\//.test(x) ? x : ""));
     Object.assign(ui, { online: { seat: ev.seat }, sel: null, mode: null, attacker: null, unitSel: null, mull: new Set(), pick: new Set() });
     $("#setup").hidden = true;
     $("#win").hidden = true;
     $("#netLost").hidden = true;
-    loadingTable("Joining the table…");
+    keepAwake();
+    if (rejoined) { toast("Back in the game"); FX.reset(); } else loadingTable("Joining the table…");
+  } else if (ev.type === "retry") {
+    if (ui.online && !$("#netLost").hidden) $("#netLostText").innerHTML = `Lost connection to the host. Reconnecting…<br><span>Room ${esc(Net.code)} · try ${ev.n}. The host's screen may be off.</span>`;
   } else if (ev.type === "left") {
     if (!ui.online) {                   // still on the setup screen
       netStatus(ONLINE === "host" ? "Opponent left. Waiting for someone to join…" : "Disconnected from the host.");
@@ -170,9 +197,10 @@ function onNet(ev) {
     }
     const host = ONLINE === "host";
     $("#netLostText").innerHTML = host
-      ? `Your opponent disconnected.<br><span>They can rejoin with code <b>${esc(Net.code)}</b>. The game is kept.</span>`
-      : `Lost connection to the host.<br><span>Room ${esc(Net.code)}</span>`;
+      ? `Your opponent disconnected. Waiting for them to come back…<br><span>They reconnect by themselves, or can join again with code <b>${esc(Net.code)}</b>. The game is kept: don't close this page.</span>`
+      : `Lost connection to the host. Reconnecting…<br><span>Room ${esc(Net.code)}</span>`;
     $("#netRetry").hidden = host;
+    $("#netRetry").textContent = "Try now";
     $("#netLost").hidden = false;
   } else if (ev.type === "back") {     // host: guest rejoined mid-game
     $("#netLost").hidden = true;
@@ -186,7 +214,9 @@ async function joinOnline() {
   try {
     const deck = await DB.loadDeck($("#d1").value);
     const name = $("#n1").value.trim() || "Guest";
-    await Net.join($("#joinCode").value, { name, deck, uid: (() => { const u = Auth.get(); return u && !u.guest ? u.id : null; })() }, onNet);
+    const room = $("#joinCode").value.toUpperCase().trim(), saved = savedSeat();
+    const token = await Net.join(room, { name, deck, token: saved && saved.code === room ? saved.token : null, uid: (() => { const u = Auth.get(); return u && !u.guest ? u.id : null; })() }, onNet);
+    saveSeat({ code: room, token, at: Date.now() });
     btn.textContent = "Connected";
     netStatus("Connected! Waiting for the host to start…");
   } catch (e) {
@@ -200,6 +230,7 @@ async function startHosted() {
   const names = [$("#n1").value.trim() || "Host", ui.guest.name || "Guest"];
   Object.assign(ui, { online: { seat: 0 }, sel: null, mode: null, attacker: null, unitSel: null, mull: new Set(), pick: new Set() });
   $("#setup").hidden = true;
+  keepAwake();
   Net.startHosted(names, [deck, ui.guest.deck], [(() => { const u = Auth.get(); return u && !u.guest ? u.id : null; })(), ui.guest.uid || null], await DB.extras());
   const loading = loadingTable("Shuffling decks…");
   render();
@@ -1367,6 +1398,7 @@ function render() {
   if (!$("#fightMenu").hidden) renderFightMenu();
   if (ui.test) renderTest(S);
   $("#win").hidden = S.winner === null;
+  if (ONLINE === "join" && ui.online && S.winner !== null) saveSeat(null); // the game is over: nothing to rejoin
   if (S.winner !== null) $("#winText").textContent = S.winner < 0 ? "Draw game!" : `${S.players[S.winner].name} wins!`;
   if (S.winner !== null) { if (ui.boss) claimBoss(S); else reportMatch(S); } else if (!$("#winCoins").hidden) $("#winCoins").hidden = true;
   if (ui.online) $("#winBtn").textContent = ONLINE === "host" ? "Rematch" : "Waiting for the host…";
@@ -1905,9 +1937,8 @@ $("#zoneClose").addEventListener("click", () => ($("#zone").hidden = true));
 $("#zoneCards").addEventListener("click", (e) => { const b = e.target.closest("[data-playdrop]"); if (!b) return; $("#zone").hidden = true; act(Game.playOrder(+b.dataset.playdrop)); });
 $("#netRetry").addEventListener("click", async () => {
   $("#netRetry").disabled = true;
-  try { await Net.join(Net.code, { name: Game.state().players[ui.online.seat].name, deck: { ride: [], main: [] } }, onNet); $("#netLost").hidden = true; }
-  catch (e) { toast(e.message); }
-  $("#netRetry").disabled = false;
+  try { await Net.retryNow(); } catch (e) { toast(e.message); }
+  setTimeout(() => ($("#netRetry").disabled = false), 1500);
 });
 $("#joinCode").addEventListener("input", (e) => (e.target.value = e.target.value.toUpperCase()));
 // Host: every engine change goes to the guest too.

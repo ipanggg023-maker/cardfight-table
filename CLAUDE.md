@@ -39,6 +39,11 @@ The UI follows the 'Vanguard Table UI' design canvas (login, lobby, fight table,
 - Banners: one for every phase (`queueBanner`): End Phase (the turn that ended) → Stand & Draw → Main Phase → Battle Phase, "Your turn" / "Opponent's turn".
 - Bot levels Easy / Hard (= "normal") / Very Hard ("veryhard": guards earlier, sentinel at 4); boss levels are labelled Easy / Hard.
 
+## Online play survives drops (2026-11-29)
+- net.js: both sides ping every 3 s; 12 s of silence = lost (`Net.timing`). The host accepts a new connection only on `hello` (same `token` replaces the old one; a stranger gets "full" while the guest is alive). The guest retries by itself (`retry` events, "Try now"), moves waiting on a dead line fail at once, `Net.wake()` on visibility / online.
+- ui.js: Screen Wake Lock during online matches; the guest's room + token kept 3 h in localStorage `vt-online-seat` (reloaded page shows "Rejoin game"); leaving or reloading mid-game asks first. NOT covered: the host's page being closed or reloaded loses the game.
+- Test `tools/tests/net.test.cjs` (two copies of net.js over a fake network that goes silent).
+
 ## Upright phones and rock-paper-scissors (2026-11-29; overrides the "turn your phone sideways" cover)
 - Portrait ≤ 600px: `body.tall` + `MAT_LAYOUT_TALL` (mats.js; `matLayout()` in ui.js, `TALL` media query, redraws on rotate): order / crest left, trigger / drop right, damage as upright cards side by side under the circles (`dmgAxis: "x"`), plates compact (opponent top-right, you bottom-left), dock bottom-right, the hand a sideways-scrolling strip (bigger while picking). CSS "v17".
 - RPS: engine `S.rpsShow` {picks:[p0,p1], winner, round} + beat `rpsShow` (2600 ms); ui `renderRps` shows both throws and YOU WIN / YOU LOSE / TIE; the next window repeats it in one line (`rpsLine`). Test `rps.test.cjs`.

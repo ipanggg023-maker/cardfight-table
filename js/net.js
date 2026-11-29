@@ -33,6 +33,61 @@ const Net = (() => {
     });
   }
   const send = (msg) => { if (conn && conn.open) conn.send(msg); };
+
+  // ---------- staying connected ----------
+  // A locked phone or a lost network often leaves a connection that still looks open. Both sides ping each other;
+  // silence for too long means it is gone. The guest then keeps trying to come back by itself.
+  const TIMING = { ping: 3000, dead: 12000, retry: 2000, answer: 15000 };
+  let beatTimer = null, lastSeen = 0, lastTick = 0;
+  let guestToken = null;          // host: who the guest is (so their new connection replaces the old one)
+  let hello = null;               // guest: what we said when joining, to say it again
+  let role = "", stopped = false, retrying = false;
+  const now = () => Date.now();
+  const alive = () => !!(conn && conn.open) && now() - lastSeen < TIMING.dead;
+  function heartbeat() {
+    clearInterval(beatTimer);
+    lastSeen = lastTick = now();
+    beatTimer = setInterval(() => {
+      const t = now();
+      // our own tab was asleep (no ticks ran): give the other side a fresh chance before judging
+      if (t - lastTick > TIMING.ping * 2) lastSeen = t;
+      lastTick = t;
+      if (!conn) return;
+      if (t - lastSeen > TIMING.dead) return lost(conn);
+      send({ t: "ping" });
+    }, TIMING.ping);
+  }
+  function lost(c) {
+    if (!c || conn !== c) return;
+    conn = null;
+    try { c.close(); } catch { /* already gone */ }
+    for (const res of waiting.values()) res({ ok: false, msg: "Connection lost: try that again" });
+    waiting.clear();
+    on({ type: "left" });
+    if (role === "guest" && !stopped) reconnect();
+  }
+  async function reconnect() {
+    if (retrying) return;
+    retrying = true;
+    for (let n = 1; !stopped && !(conn && conn.open); n++) {
+      on({ type: "retry", n });
+      try { await connect(); }
+      catch { await new Promise((ok) => setTimeout(ok, TIMING.retry)); }
+    }
+    retrying = false;
+  }
+  // the page came back to the front (screen unlocked, app switched back): check at once
+  function wake() {
+    if (stopped || !role) return;
+    if (peer && peer.disconnected && !peer.destroyed) peer.reconnect();
+    if (role === "guest" && !conn) return reconnect();
+    if (!conn) return;
+    lastSeen = Math.max(lastSeen, now() - TIMING.dead + TIMING.ping * 2); // two pings to prove it still works
+    send({ t: "ping" });
+    if (role === "host") pushState();
+  }
+  if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+  if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("online", wake);
   const collectImages = (deck) => [...(deck.ride || []), ...deck.main, ...(deck.g || []), deck.starter].forEach((c) => c && c.image && (images[c.id] = c.image));
   const peerError = (e) => ({
     "unavailable-id": "That room code is taken. Try again.",
@@ -59,13 +114,25 @@ const Net = (() => {
         if (e.type !== "unavailable-id" || tries === 2) throw new Error(peerError(e));
       }
     }
+    role = "host"; stopped = false; guestToken = null;
     peer.on("connection", (c) => {
-      if (conn && conn.open) { c.on("open", () => { c.send({ t: "full" }); setTimeout(() => c.close(), 500); }); return; }
-      conn = c;
-      c.on("data", hostData);
-      c.on("close", () => { if (conn === c) { conn = null; on({ type: "left" }); } });
+      c.on("data", (m) => {
+        if (!m || typeof m !== "object") return;
+        if (m.t === "hello") {
+          const same = !!guestToken && m.token === guestToken;   // the same player coming back
+          if (conn !== c && alive() && !same) { c.send({ t: "full" }); setTimeout(() => c.close(), 500); return; }
+          const old = conn;
+          conn = c; guestToken = m.token || null; lastSeen = now();
+          if (old && old !== c) try { old.close(); } catch { /* gone */ }
+        }
+        if (conn !== c) return;
+        lastSeen = now();
+        if (m.t !== "ping") hostData(m);
+      });
+      c.on("close", () => lost(c));
     });
-    peer.on("disconnected", () => peer.reconnect());
+    peer.on("disconnected", () => { if (!peer.destroyed) peer.reconnect(); });
+    heartbeat();
     return code;
   }
   async function hostData(m) {
@@ -105,36 +172,48 @@ const Net = (() => {
   const rematch = () => game && startHosted(game.names, game.decks, game.uids, game.extras);
 
   // ---------- guest ----------
-  async function join(roomCode, hello, cb) {
+  async function join(roomCode, info, cb) {
     on = cb;
     code = cleanCode(roomCode);
     if (code.length !== 5) throw new Error("Room codes have 5 letters");
     await loadLib();
-    collectImages(hello.deck);
+    collectImages(info.deck);
+    hello = { ...info, token: info.token || newMatchId() };
+    role = "guest"; stopped = false;
+    await connect();
+    heartbeat();
+    // Guest actions go to the host instead of the local engine.
+    for (const fn of ACTIONS) Game[fn] = (...args) => request(fn, args);
+    return hello.token;
+  }
+  // one attempt to reach the host (used again after a drop)
+  async function connect() {
+    if (peer && !peer.destroyed && peer.disconnected && peer.open === false) { peer.destroy(); peer = null; }
     if (!peer || peer.destroyed) {
       await new Promise((ok, bad) => {
-        peer = new Peer();
-        peer.on("open", ok);
-        peer.on("error", (e) => { if (!peer.open) bad(new Error(peerError(e))); else on({ type: "error", msg: peerError(e) }); });
+        const p = new Peer();
+        const timer = setTimeout(() => { p.destroy(); bad(new Error("Couldn't reach the matchmaking server.")); }, TIMING.answer);
+        p.on("open", () => { clearTimeout(timer); peer = p; ok(); });
+        p.on("error", (e) => { if (!p.open) { clearTimeout(timer); p.destroy(); bad(new Error(peerError(e))); } else if (e.type !== "peer-unavailable") on({ type: "error", msg: peerError(e) }); });
+        p.on("disconnected", () => { if (!p.destroyed) p.reconnect(); });
       });
     }
     await new Promise((ok, bad) => {
       const c = peer.connect(PREFIX + code, { reliable: true });
-      const fail = (e) => bad(new Error(peerError(e)));
+      let settled = false;
+      const end = (err) => { if (settled) return; settled = true; clearTimeout(timer); peer.off("error", fail); if (err) { try { c.close(); } catch { /* never opened */ } bad(err); } else ok(); };
+      const fail = (e) => end(new Error(peerError(e)));
+      const timer = setTimeout(() => end(new Error("The host didn't answer. Check the code.")), TIMING.answer);
       peer.once("error", fail);
-      const timer = setTimeout(() => bad(new Error("The host didn't answer. Check the code.")), 15000);
       c.on("open", () => {
-        clearTimeout(timer);
-        peer.off("error", fail);
-        conn = c;
+        if (settled) return c.close();
+        conn = c; lastSeen = now();
         c.send({ t: "hello", ...hello });
-        ok();
+        end();
       });
-      c.on("data", guestData);
-      c.on("close", () => { if (conn === c) { conn = null; on({ type: "left" }); } });
+      c.on("data", (m) => { if (conn !== c) return; lastSeen = now(); guestData(m); });
+      c.on("close", () => lost(c));
     });
-    // Guest actions go to the host instead of the local engine.
-    for (const fn of ACTIONS) Game[fn] = (...args) => request(fn, args);
   }
   function request(fn, args) {
     if (!conn || !conn.open) return Promise.resolve({ ok: false, msg: "Not connected" });
@@ -143,7 +222,8 @@ const Net = (() => {
   }
   function guestData(m) {
     if (!m || typeof m !== "object") return;
-    if (m.t === "full") return on({ type: "error", msg: "That room already has two players." });
+    if (m.t === "full") { stopped = true; return on({ type: "error", msg: "That room already has two players." }); }
+    if (m.t === "ping") return;
     if (m.t === "start") { Object.assign(images, m.images || {}); match = m.match || null; return on({ type: "start", seat: m.seat, sleeves: Array.isArray(m.sleeves) ? m.sleeves : [] }); }
     if (m.t === "state") return Game.load(m.s);
     if (m.t === "res" && waiting.has(m.id)) { waiting.get(m.id)(m.r); waiting.delete(m.id); }
@@ -154,7 +234,9 @@ const Net = (() => {
     get code() { return code; },
     get connected() { return !!(conn && conn.open); },
     get match() { return match; },
-    host, startHosted, pushState, rematch, join,
+    host, startHosted, pushState, rematch, join, wake, timing: TIMING,
+    retryNow: () => reconnect(),
+    leave: () => { stopped = true; clearInterval(beatTimer); const c = conn; conn = null; if (c) try { c.close(); } catch { /* gone */ } },
     img: (c) => (c && (c.image || images[c.id])) || "",
   };
 })();
