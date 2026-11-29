@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vanguard Table · Store</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Sarabun:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="theme.css">
 <script src="js/auth.js"></script>
 <script src="js/loader.js"></script>
 <script>Auth.require();</script>
@@ -32,7 +33,7 @@
   </section>
 
   <section id="s-shop" class="stab">
-    <div class="store-head"><h1>Store</h1><span class="coins" id="coins">◈ 0</span></div>
+    <div class="store-head"><h1>Store</h1><span class="coins" id="coins">0 coins</span></div>
     <p class="muted">Open packs with coins you win in matches. Rates are shown on every box.</p>
     <div id="boxGrid" class="box-grid"><p class="muted">Loading boxes…</p></div>
   </section>
@@ -52,7 +53,7 @@
     <div class="boxes-admin">
       <aside>
         <button class="go" id="newBox">+ New product</button>
-        <div class="fromset"><select id="boxSet"><option value="">📦 Box from a set…</option></select><button id="boxFromSet">Make box</button></div>
+        <div class="fromset"><select id="boxSet"><option value="">Box from a set…</option></select><button id="boxFromSet">Make box</button></div>
         <div id="boxList" class="box-list"></div>
       </aside>
       <div id="boxEdit" class="box-edit"><p class="muted">Pick a box or make a new one.</p></div>

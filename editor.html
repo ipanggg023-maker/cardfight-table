@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vanguard Table Editor</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Sarabun:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="editor.css">
 <link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="theme.css">
 <script src="js/auth.js"></script>
 <script src="js/loader.js"></script>
 <script>Auth.require();</script>
@@ -43,10 +44,10 @@
     <div id="cardStats" class="cstats"></div>
     <div class="qnav">
       <button id="prevCard" title="Previous card in this list (Alt+↑)">↑ Prev</button><button id="nextCard" title="Next card in this list (Alt+↓)">↓ Next</button>
-      <button id="boardBtn" title="Progress per set">📊 Progress</button>
+      <button id="boardBtn" title="Progress per set">Progress</button>
       <button id="trigBtn" title="Set the trigger type of trigger units that don't have one yet, from their pictures">⚠ Trigger types</button>
       <label class="chk" title="Pick many cards and change them together"><input type="checkbox" id="bulkMode"> Bulk edit</label>
-      <button id="rereadAll" title="Read every card's own text again with today's reader; only cards that end up with no more hand steps change (each change is in 🕘 History)">↻ Re-read all</button>
+      <button id="rereadAll" title="Read every card's own text again with today's reader; only cards that end up with no more hand steps change (each change is in 🕘 History)">Re-read all</button>
     </div>
     <div id="bulkBox" class="bulkbox" hidden></div>
     <ul id="cardList" class="clist"></ul>
@@ -59,8 +60,8 @@
 
 <section id="tab-decks" class="tab" hidden>
   <div class="listcol">
-    <div class="tools"><button id="newDeck" class="go">+ New deck</button><button id="quickDeck">✨ Quick deck</button></div>
-    <div class="tools fromset"><select id="deckSet" title="A trial deck or any set"><option value="">📦 Deck from a set…</option></select><button id="deckFromSet">Make deck</button></div>
+    <div class="tools"><button id="newDeck" class="go">+ New deck</button><button id="quickDeck">Quick deck</button></div>
+    <div class="tools fromset"><select id="deckSet" title="A trial deck or any set"><option value="">Deck from a set…</option></select><button id="deckFromSet">Make deck</button></div>
     <ul id="deckList" class="clist"></ul>
   </div>
   <div class="formcol" id="deckForm"></div>

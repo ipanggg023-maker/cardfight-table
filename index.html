@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vanguard Table</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Sarabun:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="theme.css">
 <script src="js/auth.js"></script>
 <script src="js/loader.js"></script>
 <script>Auth.require();</script>
@@ -26,10 +27,10 @@
 <!-- floating HUD: kept to the edges so the field stays clear -->
 <div class="hud-tl">
   <a href="lobby.html" class="hud-btn" title="Back to lobby" aria-label="Back to lobby">←</a>
-  <button id="soundBtn" class="hud-btn" title="Sound on / off" aria-label="Sound">🔊</button>
-  <button id="logBtn" class="hud-btn" title="Game log" aria-label="Game log">☰</button>
-  <button id="menuBtn" class="hud-btn" title="Fight menu (B)" aria-label="Fight menu">⚙</button>
-  <button id="testBtn" class="hud-btn" title="Test table controls" aria-label="Test table" hidden>🧪</button>
+  <button id="soundBtn" class="hud-btn" title="Sound on / off" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  <button id="logBtn" class="hud-btn" title="Game log" aria-label="Game log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg></button>
+  <button id="menuBtn" class="hud-btn" title="Fight menu (B)" aria-label="Fight menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+  <button id="testBtn" class="hud-btn" title="Test table controls" aria-label="Test table" hidden>Test</button>
   <span id="turnTag" class="turntag"></span>
 </div>
 <nav id="rail" class="rail" aria-label="Phases"></nav>
@@ -42,7 +43,7 @@
   <ul id="log"></ul>
 </aside>
 <aside id="testBox" class="drawer judge testbox" hidden>
-  <div class="drawer-head"><b>🧪 Test table</b><button id="testClose" class="hud-btn" aria-label="Close">✕</button></div>
+  <div class="drawer-head"><b>Test table</b><button id="testClose" class="hud-btn" aria-label="Close">✕</button></div>
   <div id="testBody"></div>
 </aside>
 <div id="banner" class="banner" hidden><span id="bannerText"></span></div>

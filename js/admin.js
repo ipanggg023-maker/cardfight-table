@@ -59,7 +59,7 @@ function renderPlayers() {
       <td>${who(u.id)}${u.id === me.id ? ' <small class="muted">(you)</small>' : ""}</td>
       <td class="muted">${esc(u.email)}</td>
       <td><span class="role r-${u.banned ? "banned" : u.role}">${u.banned ? "Banned" : u.role === "admin" ? "Admin" : "Player"}</span></td>
-      <td class="num">◈ ${u.coins.toLocaleString()}</td>${A.noCp ? "" : `<td class="num cpc">${(u.cp || 0).toLocaleString()}</td>`}
+      <td class="num">${u.coins.toLocaleString()} coins</td>${A.noCp ? "" : `<td class="num cpc">${(u.cp || 0).toLocaleString()}</td>`}
       <td class="num">${u.cards} <small class="muted">(${u.copies})</small></td>
       <td class="num">${u.matches}</td><td class="num">${u.packs}</td>
       <td class="muted">${when(u.created_at)}</td><td class="muted">${when(u.last_sign_in_at)}</td></tr>`).join("")
@@ -104,7 +104,7 @@ function renderDetail() {
     <p class="muted ad-sub">${esc(u.email)} · joined ${when(u.created_at)}</p>
     <h3>Name</h3>
     <div class="give-row"><input id="adName" value="${esc(u.name)}" maxlength="20"><button data-do="rename">Rename</button></div>
-    <h3>Coins: ◈ ${u.coins.toLocaleString()}</h3>
+    <h3>Coins: ${u.coins.toLocaleString()} coins</h3>
     <div class="give-row"><input type="number" id="adCoins" value="500" step="100"><button data-do="coins" data-sign="1">Give</button><button data-do="coins" data-sign="-1">Take</button></div>
     ${A.noCp ? "" : `<h3>CP: ${(u.cp || 0).toLocaleString()}</h3>
     <div class="give-row"><input type="number" id="adCp" value="100" step="10" min="0"><button data-do="cp" data-sign="1">Give CP</button><button data-do="cp" data-sign="-1">Take CP</button></div>`}
@@ -141,7 +141,7 @@ $("#pDetail").addEventListener("click", async (e) => {
       const n = Math.abs(+$("#adCoins").value | 0) * +b.dataset.sign;
       if (!n) return;
       await Cloud.rpc("admin_add_coins", { target: u.id, amount: n });
-      toast(`${n > 0 ? "Gave" : "Took"} ◈ ${Math.abs(n).toLocaleString()}`);
+      toast(`${n > 0 ? "Gave" : "Took"} ${Math.abs(n).toLocaleString()} coins`);
     } else if (b.dataset.do === "cp") {
       const n = Math.abs(+$("#adCp").value | 0) * +b.dataset.sign;
       if (!n) return;
@@ -304,7 +304,7 @@ async function renderPacks() {
   $("#kTable").innerHTML = `<thead><tr><th>Opened</th><th>Player</th><th>Box</th><th class="num">Cost</th><th>Cards</th></tr></thead>
     <tbody>${A.packs.map((p) => `<tr>
       <td class="muted">${when(p.at)}</td><td>${who(p.owner)}</td>
-      <td>${esc(A.boxes[p.box_id] || "(deleted box)")}</td><td class="num">◈ ${p.cost}</td>
+      <td>${esc(A.boxes[p.box_id] || "(deleted box)")}</td><td class="num">${p.cost} coins</td>
       <td class="small">${(p.cards || []).map((c) => `<span class="rar r-${esc(c.rarity)} rt-${foilOf(null, esc(c.rarity)) || "plain"}">${esc(c.rarity)}</span> ${esc(cardName(c.card))}`).join(" · ")}</td></tr>`).join("")
     || `<tr><td colspan="5" class="muted">No packs opened yet.</td></tr>`}</tbody>`;
 }
@@ -314,7 +314,7 @@ function logText(l) {
   const d = l.detail || {};
   switch (l.action) {
     case "set_role": return `made ${who(l.target)} ${d.role === "admin" ? "an admin" : "a player"}`;
-    case "add_coins": return `${d.amount >= 0 ? "gave" : "took"} ◈ ${Math.abs(d.amount).toLocaleString()} ${d.amount >= 0 ? "to" : "from"} ${who(l.target)} <span class="muted">(now ${d.now})</span>`;
+    case "add_coins": return `${d.amount >= 0 ? "gave" : "took"} ${Math.abs(d.amount).toLocaleString()} coins ${d.amount >= 0 ? "to" : "from"} ${who(l.target)} <span class="muted">(now ${d.now})</span>`;
     case "add_cp": return `${d.amount >= 0 ? "gave" : "took"} ${Math.abs(d.amount).toLocaleString()} CP ${d.amount >= 0 ? "to" : "from"} ${who(l.target)} <span class="muted">(now ${d.now})</span>`;
     case "set_banned": return `${d.banned ? "banned" : "unbanned"} ${who(l.target)}`;
     case "give_card": return `${d.amount >= 0 ? "gave" : "took"} ${Math.abs(d.amount)} × ${esc(cardName(d.card))} ${d.amount >= 0 ? "to" : "from"} ${who(l.target)} <span class="muted">(now ${d.now})</span>`;

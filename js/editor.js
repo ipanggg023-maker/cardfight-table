@@ -215,7 +215,7 @@ function renderCard() {
       </div>
     </div>
     <div class="full"><label>Official card text (checked against the blocks below) <textarea data-path="text" id="cardText">${esc(c.text)}</textarea></label></div>
-    ${c.text ? `<div class="btnrow"><button data-do="reread" title="Replace the abilities with what the reader finds in the card text">↻ Read the card text again</button></div>` : ""}
+    ${c.text ? `<div class="btnrow"><button data-do="reread" title="Replace the abilities with what the reader finds in the card text">Read the card text again</button></div>` : ""}
     <div id="textCheck" class="tcheck"></div>
     <div class="full"><label>Rulings notes (official Q&amp;A, how it works; shown in the game's card detail) <textarea data-path="notes" class="notes" placeholder="e.g. Q: Can this target a locked card? A: No.">${esc(c.notes || "")}</textarea></label></div>
     <h2>Abilities</h2>
@@ -227,7 +227,7 @@ function renderCard() {
     </div>
     <div class="btnrow">
       <button data-do="save" class="go">Save card</button>
-      <button data-do="test" title="Save, then try this card on a test table in a new tab">🧪 Test this card</button>
+      <button data-do="test" title="Save, then try this card on a test table in a new tab">Test this card</button>
       <button data-do="dup">Duplicate</button>
       <button data-do="del" class="del">Delete</button>
     </div>`;
@@ -652,7 +652,7 @@ function deckTiles() {
   const keyCard = (d) => ids[(d.ride || [])[3]] || d.main.map((x) => ids[x]).find((c) => c && +c.grade === 3) || ids[d.starter] || ids[(d.ride || [])[0]] || ids[d.main[0]];
   return `<div class="dtiles"><button type="button" class="dtile new" data-newdeck><span class="dt-plus">＋</span><span class="dt-name">New deck</span></button>${decks.map((d) => {
     const k = keyCard(d), bad = validateDeck(d, ids).length, f = formatOf(d);
-    return `<button type="button" class="dtile" data-open="${esc(d.id)}"><span class="dt-fmt f-${esc(f)}">${esc(FORMATS[f].label)}</span><span class="dt-pic">${k ? face(k) : ""}</span><span class="dt-name">${esc(d.name)}</span><span class="dt-ok ${bad ? "warn" : "ok"}">${bad ? `⚠ ${d.main.length}/50` : "✓ Legal"}</span></button>`;
+    return `<button type="button" class="dtile" data-open="${esc(d.id)}"><span class="dt-fmt f-${esc(f)}">${esc(FORMATS[f].label)}</span><span class="dt-pic">${k ? face(k) : ""}</span><span class="dt-name">${esc(d.name)}</span><span class="dt-ok ${bad ? "warn" : "ok"}">${bad ? `Needs work: ${d.main.length}/50` : "✓ Legal"}</span></button>`;
   }).join("")}</div>`;
 }
 // the big card preview on the left of the builder: the card under the pointer
@@ -912,7 +912,7 @@ function renderQuick() {
     return { n, units: cs.filter((c) => c.type === "unit").length, trig: cs.filter((c) => c.trigger).length, g3: cs.filter((c) => c.type === "unit" && c.grade === 3).length };
   }).filter((c) => c.g3 && c.n !== "-").sort((a, b) => b.units + b.trig - (a.units + a.trig));
   if (!clans.length) {
-    root.innerHTML = `<h2>✨ Quick deck</h2><p class="muted">No clan has a grade 3 unit yet. Import cards from the Card library, or fill in "Nation / clan" on your cards.</p>`;
+    root.innerHTML = `<h2>Quick deck</h2><p class="muted">No clan has a grade 3 unit yet. Import cards from the Card library, or fill in "Nation / clan" on your cards.</p>`;
     return;
   }
   if (!clans.some((c) => c.n === quick.n)) { quick.n = clans[0].n; quick.ride = ["", "", ""]; }
@@ -922,7 +922,7 @@ function renderQuick() {
   const autoRide = v ? quickRide(quick, v) : [];
   if (!root.querySelector("#quick")) {
     root.innerHTML = `<div id="quick" class="quick">
-      <h2>✨ Quick deck</h2>
+      <h2>Quick deck</h2>
       <p class="muted">Choose how you want the deck built. Everything comes from <b>your own cards</b>, and the result opens in the deck builder so you can still change it before you press Save.</p>
       <h4>1 · Format and clan</h4>
       <div class="chips-row" data-qformat id="qkFormat"></div>

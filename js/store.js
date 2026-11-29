@@ -65,7 +65,7 @@ async function load() {
 }
 function coins() { return (Auth.get() || {}).coins || 0; }
 function paintCoins() {
-  $("#coins").innerHTML = `◈ ${coins().toLocaleString()}${account && !st.noCp ? `<span class="cpbal" title="CP: copies over 4 become CP; CP crafts cards">CP ${(st.cp || 0).toLocaleString()}</span>` : ""}`;
+  $("#coins").innerHTML = `${coins().toLocaleString()} coins${account && !st.noCp ? ` <span class="cpbal" title="CP: copies over 4 become CP; CP crafts cards">CP ${(st.cp || 0).toLocaleString()}</span>` : ""}`;
   mountUserChip();
 }
 const maxCopies = () => (st.settings && st.settings.max_copies) || 4;
@@ -99,7 +99,7 @@ function renderShop() {
   const q = (st.shopQ || "").trim().toLowerCase();
   const shown = (st.shopTab === "deck" ? decks : boosters).filter((b) => !q || [b.name, b.description].some((v) => v && v.toLowerCase().includes(q)));
   $("#boxGrid").innerHTML = `<div class="shop-bar">
-      <div class="shop-tabs" role="tablist"><button role="tab" data-shoptab="booster" class="${st.shopTab === "booster" ? "on" : ""}">📦 Booster packs <small>${boosters.length}</small></button><button role="tab" data-shoptab="deck" class="${st.shopTab === "deck" ? "on" : ""}">🃏 Decks <small>${decks.length}</small></button></div>
+      <div class="shop-tabs" role="tablist"><button role="tab" data-shoptab="booster" class="${st.shopTab === "booster" ? "on" : ""}">Booster packs <small>${boosters.length}</small></button><button role="tab" data-shoptab="deck" class="${st.shopTab === "deck" ? "on" : ""}">Decks <small>${decks.length}</small></button></div>
       <input id="shopQ" type="search" placeholder="Search the Store…" value="${esc(st.shopQ || "")}" autocomplete="off"></div>
     <div class="shelf">${shown.map(productTile).join("") || `<p class="muted">${q ? "Nothing matches." : st.shopTab === "deck" ? "No decks for sale yet." : "No booster packs yet."}</p>`}</div>`;
 }
@@ -118,7 +118,7 @@ function productTile(b) {
   const pct = total ? Math.round((have / total) * 100) : 0;
   return `<article class="prod${b.active ? "" : " off"}">
       <button type="button" class="prod-cover" data-detail="${b.id}" title="See every card in it">${cover ? pic(cover) : `<span class="pic"><span class="noimg">${esc(b.name)}</span></span>`}
-        <span class="prod-price">◈ ${b.price.toLocaleString()}</span>${isDeck ? `<span class="tag deck">DECK</span>` : ""}${b.active ? "" : `<span class="tag">Hidden</span>`}</button>
+        <span class="prod-price">${b.price.toLocaleString()} coins</span>${isDeck ? `<span class="tag deck">DECK</span>` : ""}${b.active ? "" : `<span class="tag">Hidden</span>`}</button>
       <h3>${esc(b.name)}</h3>
       <div class="prog" title="${isDeck ? "Cards you already own at the deck's count" : "Different cards you already own"}"><span><i style="--p:${(pct / 100).toFixed(3)}"></i></span><small>${have} / ${total}</small></div>
       <div class="prod-buy">${isDeck
@@ -156,7 +156,7 @@ function deckHTML(b) {
         ${b.description ? `<p class="muted">${esc(b.description)}</p>` : ""}
         <p class="box-meta">${total} cards${d.ride && d.ride.filter(Boolean).length ? " · ride deck included" : ""}${fmtName ? " · " + esc(fmtName) : ""}</p>
         <details class="rates"><summary>Deck list</summary><ul class="decklist">${list}</ul></details>
-        <div class="box-buy"><button class="go" data-buydeck="${b.id}" ${coins() < b.price || !cs.length ? "disabled" : ""}>Buy deck · ◈ ${b.price.toLocaleString()}</button></div>
+        <div class="box-buy"><button class="go" data-buydeck="${b.id}" ${coins() < b.price || !cs.length ? "disabled" : ""}>Buy deck · ${b.price.toLocaleString()} coins</button></div>
       </div></article>`;
 }
 function boosterHTML(b) {
@@ -174,8 +174,8 @@ function boosterHTML(b) {
           ${b.guarantee ? `<p class="muted">The last card of every pack is ${esc(b.guarantee)} or better.</p>` : ""}
         </details>
         <div class="box-buy">
-          <button class="go" data-open="${b.id}" data-n="1" ${coins() < b.price || !cs.length ? "disabled" : ""}>Open 1 · ◈ ${b.price.toLocaleString()}</button>
-          <button data-open="${b.id}" data-n="10" ${coins() < b.price * 10 || !cs.length ? "disabled" : ""}>Open 10 · ◈ ${(b.price * 10).toLocaleString()}</button>
+          <button class="go" data-open="${b.id}" data-n="1" ${coins() < b.price || !cs.length ? "disabled" : ""}>Open 1 · ${b.price.toLocaleString()} coins</button>
+          <button data-open="${b.id}" data-n="10" ${coins() < b.price * 10 || !cs.length ? "disabled" : ""}>Open 10 · ${(b.price * 10).toLocaleString()} coins</button>
         </div>
       </div></article>`;
 }
@@ -201,7 +201,7 @@ $("#boxGrid").addEventListener("input", (e) => {
 async function buyDeck(boxId) {
   if (st.busy) return;
   const box = st.boxes.find((b) => b.id === boxId);
-  if (!box || !window.confirm(`Buy "${box.name}" for ◈ ${box.price.toLocaleString()}? Every card is added to your collection and the deck is copied into your decks.`)) return;
+  if (!box || !window.confirm(`Buy "${box.name}" for ${box.price.toLocaleString()} coins? Every card is added to your collection and the deck is copied into your decks.`)) return;
   st.busy = true;
   try {
     const res = await Cloud.rpc("buy_deck", { box: boxId });
@@ -244,7 +244,7 @@ function showOpening(box, flat) {
   $("#openCards").innerHTML = flat.map((c, i) => `<button class="pk r-${c.rarity} rt-${foilOf(null, c.rarity) || "plain"}" data-i="${i}" style="--d:${i % 10}">
       <span class="pk-in"><span class="pk-back"></span><span class="pk-front">${pic(c.card, true, c.rarity)}<span class="rar r-${c.rarity} rt-${foilOf(null, c.rarity) || "plain"}">${c.rarity}</span>${c.isNew ? '<span class="new">NEW</span>' : ""}${c.cp ? `<span class="cpgain">+${c.cp} CP</span>` : ""}<small>${esc(cardName(c.card))}</small></span></span></button>`).join("");
   $("#openAgain").disabled = coins() < box.price * st.last.n;
-  $("#openAgain").textContent = `Open ${st.last.n} more · ◈ ${(box.price * st.last.n).toLocaleString()}`;
+  $("#openAgain").textContent = `Open ${st.last.n} more · ${(box.price * st.last.n).toLocaleString()} coins`;
   $("#opening").hidden = false;
 }
 $("#openCards").addEventListener("click", (e) => { const c = e.target.closest(".pk"); if (c) c.classList.add("up"); });
@@ -348,7 +348,7 @@ $("#mineMissing").addEventListener("change", renderMine);
 // ---------- admin: boxes ----------
 function renderBoxList() {
   if ($("#boxSet") && $("#boxSet").options.length <= 1) fillBoxSets();
-  $("#boxList").innerHTML = st.boxes.map((b) => `<button class="${st.edit && st.edit.box.id === b.id ? "on" : ""}" data-box="${b.id}"><b>${b.kind === "deck" ? "🃏" : "📦"} ${esc(b.name)}</b><small>${b.active ? "In the Store" : "Hidden"} · ◈ ${b.price} · ${(st.boxCards[b.id] || []).length} cards</small></button>`).join("") || `<p class="muted">No boxes yet.</p>`;
+  $("#boxList").innerHTML = st.boxes.map((b) => `<button class="${st.edit && st.edit.box.id === b.id ? "on" : ""}" data-box="${b.id}"><b>${b.kind === "deck" ? "🃏" : "📦"} ${esc(b.name)}</b><small>${b.active ? "In the Store" : "Hidden"} · ${b.price} coins · ${(st.boxCards[b.id] || []).length} cards</small></button>`).join("") || `<p class="muted">No boxes yet.</p>`;
   renderBoxEdit();
 }
 $("#boxList").addEventListener("click", (e) => {
@@ -364,7 +364,7 @@ const setsOfCard = (c) => (c.prints && c.prints.length ? [...new Set(c.prints.ma
 function fillBoxSets() {
   const el = $("#boxSet");
   const sets = [...new Set(Object.values(st.cards).flatMap(setsOfCard))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  el.innerHTML = `<option value="">📦 Box from a set…</option>` + sets.map((s) => `<option>${esc(s)}</option>`).join("");
+  el.innerHTML = `<option value="">Box from a set…</option>` + sets.map((s) => `<option>${esc(s)}</option>`).join("");
 }
 $("#boxFromSet").addEventListener("click", () => {
   const lab = $("#boxSet").value;
@@ -391,7 +391,7 @@ function renderBoxEdit() {
   const isDeck = b.kind === "deck";
   if (isDeck) return renderDeckEdit(E, b);
   $("#boxEdit").innerHTML = `
-    <div class="be-kind"><span class="muted">Product:</span><button class="on">📦 Booster pack</button><button data-kind="deck" ${st.noDecks ? "disabled title=\"Run supabase/007_store_decks.sql first\"" : ""}>🃏 Deck</button></div>
+    <div class="be-kind"><span class="muted">Product:</span><button class="on">Booster pack</button><button data-kind="deck" ${st.noDecks ? "disabled title=\"Run supabase/007_store_decks.sql first\"" : ""}>Deck</button></div>
     <div class="be-grid">
       <label class="field">Name <input data-f="name" value="${esc(b.name)}" maxlength="60"></label>
       <label class="field">Price per pack (coins) <input data-f="price" type="number" min="0" value="${b.price}"></label>
@@ -468,7 +468,7 @@ function renderDeckEdit(E, b) {
   const total = E.cards.reduce((n, x) => n + (+x.qty || 1), 0);
   const decks = st.myDecks || [];
   $("#boxEdit").innerHTML = `
-    <div class="be-kind"><span class="muted">Product:</span><button data-kind="booster">📦 Booster pack</button><button class="on">🃏 Deck</button></div>
+    <div class="be-kind"><span class="muted">Product:</span><button data-kind="booster">Booster pack</button><button class="on">Deck</button></div>
     <div class="be-grid">
       <label class="field">Name <input data-f="name" value="${esc(b.name)}" maxlength="60"></label>
       <label class="field">Price (coins) <input data-f="price" type="number" min="0" value="${b.price}"></label>
@@ -564,7 +564,7 @@ $("#giveMe").addEventListener("click", async () => {
     const n = await Cloud.rpc("admin_add_coins", { target: me.id, amount: +$("#giveAmt").value | 0 });
     Auth.set({ ...Auth.get(), coins: n });
     paintCoins();
-    toast(`You have ◈ ${n.toLocaleString()}`);
+    toast(`You have ${n.toLocaleString()} coins`);
   } catch (err) { fail(err); }
 });
 

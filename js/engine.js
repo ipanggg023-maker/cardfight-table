@@ -108,13 +108,13 @@ const Game = (() => {
   // who goes first: both pick rock / paper / scissors (a tie goes again), the winner chooses to go first or second
   async function rpsFlow() {
     const game = S;
-    const opts = [{ id: "rock", label: "✊ Rock" }, { id: "paper", label: "✋ Paper" }, { id: "scissors", label: "✌ Scissors" }];
+    const opts = [{ id: "rock", label: "Rock" }, { id: "paper", label: "Paper" }, { id: "scissors", label: "Scissors" }];
     const beats = { rock: "scissors", paper: "rock", scissors: "paper" };
     let w = null;
     for (let round = 0; w === null && round < 20; round++) {
-      const [a] = await choose(0, "Determining who is going first: rock, paper or scissors?", opts, 1, 1, true);
+      const [a] = await choose(0, "Who goes first? Rock, paper or scissors", opts, 1, 1, true);
       if (S !== game) return;
-      const [b] = await choose(1, "Determining who is going first: rock, paper or scissors?", opts, 1, 1, true);
+      const [b] = await choose(1, "Who goes first? Rock, paper or scissors", opts, 1, 1, true);
       if (S !== game) return;
       log(`${P(0).name}: ${a} · ${P(1).name}: ${b}`);
       if (a !== b) w = beats[a] === b ? 0 : 1;
@@ -209,10 +209,10 @@ const Game = (() => {
     }
     S.battle = null;
     S.queue = [];
-    if (a && b) { S.winner = -1; log(`🤝 Draw game! (${P(0).name}: ${a} · ${P(1).name}: ${b})`); return; }
+    if (a && b) { S.winner = -1; log(`Draw game! (${P(0).name}: ${a} · ${P(1).name}: ${b})`); return; }
     const pi = a ? 0 : 1;
     S.winner = 1 - pi;
-    log(`🏆 ${P(S.winner).name} wins! (${P(pi).name}: ${S.loss[pi]})`);
+    log(`${P(S.winner).name} wins! (${P(pi).name}: ${S.loss[pi]})`);
   }
   function draw(pi, n = 1) {
     const p = P(pi);
@@ -368,7 +368,7 @@ const Game = (() => {
     const sl = P(pi).slots[k || ks[0]];
     card.down = false; card.plant = true;
     (sl.gauge = sl.gauge || []).push(card);
-    log(`🌱 ${card.name} becomes a plant gauge (${plantCards(pi).length})`);
+    log(`${card.name} becomes a plant gauge (${plantCards(pi).length})`);
     collectAll(pi, "plantGauged", { subject: card });
     return true;
   }
@@ -697,7 +697,7 @@ const Game = (() => {
       case "lockRC": { // "[COST][lock a rear-guard]"
         const ks = rcOf(pi).filter((k) => p.slots[k] && !p.slots[k].locked && match(p.slots[k].card, c.filter, { pi, ctx }));
         const us = await chooseUnits(pi, `Lock ${n} of your rear-guards`, ks.map((k) => ({ pi, key: k })), n);
-        for (const u of us) { p.slots[u.key].locked = true; p.slots[u.key].rest = false; log(`🔒 ${p.slots[u.key].card.name} is locked`); }
+        for (const u of us) { p.slots[u.key].locked = true; p.slots[u.key].rest = false; log(`${p.slots[u.key].card.name} is locked`); }
         break;
       }
       case "reveal": { // "reveal a grade 3 card with "X" from hand / ride deck": shown, stays where it is
@@ -854,7 +854,7 @@ const Game = (() => {
     if (ab.once === "divine") P(pi).divineUsed = true;
     if (ab.once === "unique") P(pi).uniqueUsed = true;
     if (card.regalis) P(pi).regalisUsed++;
-    log(`✦ ${card.name}: ${describeAbility(ab)}`);
+    log(`${card.name}: ${describeAbility(ab)}`);
     // the big skills get a cutscene of their own (the screen shows S.resolving.special during the "skill" beat)
     const special = ab.once === "divine" ? "DIVINE SKILL" : ab.once === "unique" ? "UNIQUE SKILL" : card.regalis ? "REGALIS PIECE" : "";
     S.resolving = { pi, uid: card.uid, kind: ab.kind, i, n: ((S.resolving && S.resolving.n) || 0) + 1, ...(special ? { special } : {}) }; // the screen plays a cut-in when n changes
@@ -1005,7 +1005,7 @@ const Game = (() => {
       const sl = p.slots[k];
       if (k !== key && sl && COL[k] && COL[k] === COL[key] && sl.card.harmony) {
         for (const kk of [k, key]) if (!hasState(pi, kk, "harmony")) { addMod(pi, kk, { stat: "state", name: "harmony", until: S.turn }); collect(pi, kk, "harmonized"); }
-        log(`♪ ${sl.card.name} and ${card.name} are in harmony`);
+        log(`${sl.card.name} and ${card.name} are in harmony`);
       }
     }
     collect(pi, key, "placedRC", { from, subject: card, ...(S.cause ? { byCard: S.cause.card, byPi: S.cause.pi } : {}) });
@@ -1064,7 +1064,7 @@ const Game = (() => {
     if (!to) { retireBy(pi, key, byPi); return true; }
     const c = sl.card;
     if (to !== "stay" && P(pi).slots[key] && P(pi).slots[key].card === c && takeAnywhere(pi, c)) await putCard(pi, c, to, pi);
-    log(`↺ ${c.name} ${PLACE_NAME[to] || "goes to " + to} instead of being retired`);
+    log(`${c.name} ${PLACE_NAME[to] || "goes to " + to} instead of being retired`);
     return false;
   }
   // a card goes from the hand to the drop by a cost or an effect (discarding)
@@ -1131,7 +1131,7 @@ const Game = (() => {
     const due = (S.later || []).filter((x) => x.at === at || (at === "turn" && x.at === "battle"));
     if (!due.length) return;
     S.later = (S.later || []).filter((x) => !due.includes(x));
-    for (const x of due) { if (over()) break; if (x.effs) { log(`⏰ ${x.ctx.card ? x.ctx.card.name + ": " : ""}${x.effs.map((e) => (SCHEMA.effects[e.type] ? SCHEMA.effects[e.type].text(e) : e.type)).join(", then ")}`); depth++; try { await runEffects(x.pi, x.effs, x.ctx); } finally { depth--; } continue; } if (x.e.ifCond && !condOK(x.pi, x.e.ifCond, x.ctx)) continue; log(`⏰ ${x.ctx.card ? x.ctx.card.name + ": " : ""}${SCHEMA.effects[x.e.type] ? SCHEMA.effects[x.e.type].text(x.e) : x.e.type}`); depth++; try { await effect(x.pi, x.e, x.ctx); } finally { depth--; } }
+    for (const x of due) { if (over()) break; if (x.effs) { log(`${x.ctx.card ? x.ctx.card.name + ": " : ""}${x.effs.map((e) => (SCHEMA.effects[e.type] ? SCHEMA.effects[e.type].text(e) : e.type)).join(", then ")}`); depth++; try { await runEffects(x.pi, x.effs, x.ctx); } finally { depth--; } continue; } if (x.e.ifCond && !condOK(x.pi, x.e.ifCond, x.ctx)) continue; log(`${x.ctx.card ? x.ctx.card.name + ": " : ""}${SCHEMA.effects[x.e.type] ? SCHEMA.effects[x.e.type].text(x.e) : x.e.type}`); depth++; try { await effect(x.pi, x.e, x.ctx); } finally { depth--; } }
     await settle();
   }
   // ---------- Move cards (Ability Language v2): any zone → any zone ----------
@@ -1202,8 +1202,8 @@ const Game = (() => {
       case "arms": if (canArm(side, c)) armCard(side, c); else q.drop.push(c); break;
       case "rideDeck": q.ride.push(c); break;
       case "gUp": c.down = false; q.gUp.push(c); break; // "put this unit into your G zone face up"
-      case "automod": c.down = false; q.automod.push(c); log(`⚙ ${c.name} becomes an AutoMOD gauge`); break;
-      case "prison": c.imprisoned = side; P(actor).orderZone.push(c); log(`⛓ ${c.name} is imprisoned`); break;
+      case "automod": c.down = false; q.automod.push(c); log(`${c.name} becomes an AutoMOD gauge`); break;
+      case "prison": c.imprisoned = side; P(actor).orderZone.push(c); log(`${c.name} is imprisoned`); break;
       case "RC": if (c.type === "order") q.drop.push(c); else await callAnywhere(side, c, from); break;
       case "GC":
         if (S.battle && side === 1 - S.active) { S.battle.guards.push(c); log(`${q.name} calls ${c.name} to (GC)${c.shield ? " (shield " + (+c.shield).toLocaleString() + ")" : ""}`); collect(side, null, "placedGC", { card: c, zone: "GC", subject: c, from }); }
@@ -1403,7 +1403,7 @@ const Game = (() => {
         if (!def) { log(`Ticket "${e.name}" isn't in the card library (make a card with Ticket ticked)`); return { count: 0 }; }
         const who = e.who === "opp" ? P(1 - pi) : p, out = [];
         for (let i = 0; i < Math.max(1, +e.n || 1); i++) { const t = { ...inst(def), ticket: true }; who.hand.push(t); out.push(t); }
-        log(`🎫 ${who.name} gets ${out.length} × ${def.name}`);
+        log(`${who.name} gets ${out.length} × ${def.name}`);
         return { count: out.length, cards: out };
       }
       case "crest": { // put a crest into the crest zone (CR 15.7): its abilities work there (zone "crest")
@@ -1412,14 +1412,14 @@ const Game = (() => {
         if (p.crest.some((c) => c.name === def.name)) return { count: 0 };
         const c = inst(def);
         p.crest.push(c);
-        log(`🔰 ${p.name} gets the crest ${c.name}`);
+        log(`${p.name} gets the crest ${c.name}`);
         return { count: 1, cards: [c] };
       }
       case "hollow": { // Hollow: this unit becomes hollowed (a state while it stays on its circle)
         const k = ctx.key, q = P(pi);
         if (!k || k === "vc" || !q.slots[k] || q.slots[k].card !== ctx.card || hasState(pi, k, "hollowed")) return { count: 0 };
         addMod(pi, k, { stat: "state", name: "hollowed", until: untilOf(pi, "game") });
-        log(`◆ ${ctx.card.name}: hollowed`);
+        log(`${ctx.card.name}: hollowed`);
         collect(pi, k, "hollowed");
         return { count: 1, cards: [ctx.card] };
       }
@@ -1469,7 +1469,7 @@ const Game = (() => {
       case "setState": { // "they become [X] state", "in harmony", "engorged"…
         const us = await pickUnits(pi, e, ctx);
         for (const u of us) addMod(u.pi, u.key, { stat: "state", name: e.name || "?", until: untilOf(pi, e.dur || "turn"), battle: e.dur === "battle" && !!S.battle });
-        if (us.length) log(`◆ ${us.map((u) => P(u.pi).slots[u.key].card.name).join(", ")}: ${e.name} state`);
+        if (us.length) log(`${us.map((u) => P(u.pi).slots[u.key].card.name).join(", ")}: ${e.name} state`);
         return { count: us.length };
       }
       case "rideBy": { // Superior Ride: ride a card from hand / deck / drop / soul / ride deck / this card, by an effect
@@ -1494,13 +1494,13 @@ const Game = (() => {
       case "restrict": { // "cannot attack / boost / intercept / be chosen / be retired / stand / be attacked", Resist
         const us = await pickUnits(pi, e, ctx);
         for (const u of us) addMod(u.pi, u.key, { stat: "no", what: e.what, until: untilOf(pi, e.dur || "turn"), battle: e.dur === "battle" && !!S.battle });
-        if (us.length) log(`🚫 ${us.map((u) => P(u.pi).slots[u.key].card.name).join(", ")}: ${SCHEMA.paramOptions.restrict[e.what] || e.what}`);
+        if (us.length) log(`${us.map((u) => P(u.pi).slots[u.key].card.name).join(", ")}: ${SCHEMA.paramOptions.restrict[e.what] || e.what}`);
         return { count: us.length };
       }
       case "playerRule": { // "your opponent cannot call grade 1+ from hand to GC", "cannot intercept", "must guard with 2+"…
         const who = e.who === "me" ? pi : 1 - pi;
         (S.rules = S.rules || []).push({ pi: who, what: e.what, filter: e.filter, until: untilOf(pi, e.dur || "turn"), battle: e.dur === "battle" && !!S.battle });
-        log(`🚫 ${P(who).name}: ${SCHEMA.paramOptions.prule[e.what] || e.what}`);
+        log(`${P(who).name}: ${SCHEMA.paramOptions.prule[e.what] || e.what}`);
         return { count: 1 };
       }
       case "grant": { // "this unit gets "[AUTO]…" until end of turn": gives ability number N of this card (marked "granted only")
@@ -1508,7 +1508,7 @@ const Game = (() => {
         if (!src) { log("Grant: no such ability on this card"); return { count: 0 }; }
         const us = await pickUnits(pi, e, ctx);
         for (const u of us) { const sl = P(u.pi).slots[u.key]; if (sl) (sl.extra = sl.extra || []).push({ ab: src, until: untilOf(pi, e.dur || "turn"), battle: e.dur === "battle" && !!S.battle }); }
-        if (us.length) log(`✨ ${us.map((u) => P(u.pi).slots[u.key].card.name).join(", ")} gain(s): ${describeAbility(src)}`);
+        if (us.length) log(`${us.map((u) => P(u.pi).slots[u.key].card.name).join(", ")} gain(s): ${describeAbility(src)}`);
         return { count: us.length };
       }
       case "power": case "crit": {
@@ -1557,14 +1557,14 @@ const Game = (() => {
         if (vs.card.type === "g") toGZone(p, vs.card); // a G unit already on (VC) goes face up to the G zone; the heart stays
         else { vs.heart = vs.card; vs.heartMate = vs.mate || null; vs.mate = null; }
         vs.card = g;
-        log(`⇧ ${p.name} strides ${g.name} (heart: ${vs.heart ? vs.heart.name : "-"})`);
+        log(`${p.name} strides ${g.name} (heart: ${vs.heart ? vs.heart.name : "-"})`);
         collect(pi, "vc", "onStride");
         collectAll(pi, "allyPlacedVC", { from: "G", subject: g });
         return { count: 1, cards: [g] };
       }
       case "personaRide": { // "you activate persona ride" (CR 7.15.1.4): front row +10000 this turn, draw a card
         p.personaFront = true; p.personaThisTurn = true; draw(pi, 1);
-        log(`✨ ${p.name} activates Persona Ride! Draw 1, front row +10000 this turn`);
+        log(`${p.name} activates Persona Ride! Draw 1, front row +10000 this turn`);
         return { count: 1 };
       }
       case "gauge": {
@@ -1572,17 +1572,17 @@ const Game = (() => {
         if (!sl) return { count: 0, cards: [] };
         const got = [];
         for (let i = 0; i < n && p.deck.length; i++) { const c = p.deck.pop(); c.down = true; (sl.gauge = sl.gauge || []).push(c); got.push(c); }
-        if (got.length) log(`🔧 ${sl.card.name} gets ${got.length} equip gauge (${sl.gauge.length})`);
+        if (got.length) log(`${sl.card.name} gets ${got.length} equip gauge (${sl.gauge.length})`);
         return { count: got.length, cards: got };
       }
       case "EC": p.energy = Math.min(10, p.energy + n); break;
       case "heal": { // the player chooses which damage to heal (CR 11.10.2.5)
         const hs = await chooseCards(pi, `Heal: choose ${Math.min(n, p.damage.length)} damage`, p.damage, Math.min(n, p.damage.length), Math.min(n, p.damage.length));
-        for (const h of hs) { p.damage.splice(p.damage.indexOf(h), 1); p.drop.push(h); log(`♥ ${p.name} heals ${h.name}`); }
+        for (const h of hs) { p.damage.splice(p.damage.indexOf(h), 1); p.drop.push(h); log(`${p.name} heals ${h.name}`); }
         break;
       }
       case "shield": if (S.battle) S.battle.shieldBonus += amt; break;
-      case "cantBeHit": if (S.battle) { S.battle.perfect = true; log("🛡 The attacked unit cannot be hit"); } break;
+      case "cantBeHit": if (S.battle) { S.battle.perfect = true; log("The attacked unit cannot be hit"); } break;
       case "search": {
         const zone = p[e.from || "deck"];
         const picked = await chooseCards(pi, `Search ${e.from || "deck"}: choose up to ${n}`, zone.filter((c) => match(c, e.filter, { pi, ctx })), 0, n);
@@ -1605,7 +1605,7 @@ const Game = (() => {
           if (!sl || u.key === "vc") continue;
           if (sl.card.type === "g") { leaveCircle(u.pi, u.key, "drop"); continue; } // a locked G unit goes to the G zone
           Object.assign(sl, { locked: true, rest: false, pow: 0, crit: 0, powB: 0, critB: 0 });
-          log(`🔒 ${sl.card.name} is locked`);
+          log(`${sl.card.name} is locked`);
           if (u.pi !== pi) collectAll(pi, "oppLocked", { subject: sl.card, byPi: pi, byKey: ctx.key });
         }
         break;
@@ -1619,7 +1619,7 @@ const Game = (() => {
         for (const u of await pickUnits(pi, e, ctx)) {
           if (u.key !== "vc") continue;
           const sl = P(u.pi).slots.vc;
-          if (!sl.deleted) { sl.deleted = true; log(`⛔ ${sl.card.name} is deleted`); }
+          if (!sl.deleted) { sl.deleted = true; log(`${sl.card.name} is deleted`); }
         }
         break;
       case "timeLeap": { // Time Leap (CR 7.33): bind, call a unit 1 grade higher from the deck, swap back at end of turn
@@ -1642,7 +1642,7 @@ const Game = (() => {
         const k = markKey(e.name);
         if (e.target) { // "choose one of your opponent's rear-guards, put a Cradle marker on it"
           const us = await pickUnits(pi, e, ctx);
-          for (const u of us) { const q = P(u.pi); q.marks[u.key] = q.marks[u.key] || {}; q.marks[u.key][k] = (q.marks[u.key][k] || 0) + 1; log(`◆ a ${e.name} marker on ${q.name}'s ${slotName(u.key)}`); }
+          for (const u of us) { const q = P(u.pi); q.marks[u.key] = q.marks[u.key] || {}; q.marks[u.key][k] = (q.marks[u.key][k] || 0) + 1; log(`a ${e.name} marker on ${q.name}'s ${slotName(u.key)}`); }
           return { count: us.length, cards: [] };
         }
         let keys = e.where === "self" ? (ctx.key ? [ctx.key] : []) : e.where === "vc" ? ["vc"] : e.where === "units" ? unitsOf(pi) : rcOf(pi);
@@ -1653,7 +1653,7 @@ const Game = (() => {
         for (const id of picked) {
           const [side, key] = String(id).includes(":") ? [+id.split(":")[0], id.split(":")[1]] : [pi, id];
           const q = P(side); q.marks[key] = q.marks[key] || {}; q.marks[key][k] = (q.marks[key][k] || 0) + 1;
-          log(`◆ ${q.name}: a ${e.name} marker on ${slotName(key)}`);
+          log(`${q.name}: a ${e.name} marker on ${slotName(key)}`);
         }
         return { count: picked.length, cards: [] };
       }
@@ -1661,7 +1661,7 @@ const Game = (() => {
         const songs = (p.orderZone || []).filter((c) => !c.faceDown && (c.abilities || []).some((a) => a.when === "sung") && match(c, e.filter, { pi, ctx }));
         const [song] = await chooseCards(pi, "Sing which Song?", songs, songs.length ? 1 : 0, 1);
         if (!song) { log("No face up Song to sing"); return { count: 0, cards: [] }; }
-        log(`🎵 ${p.name} sings ${song.name}`);
+        log(`${p.name} sings ${song.name}`);
         p.sungTurn = S.turn;
         collect(pi, null, "sung", { card: song, zone: "OZ", subject: song });
         await settle();
@@ -1672,7 +1672,7 @@ const Game = (() => {
         const products = (p.orderZone || []).filter((c) => !c.faceDown && (c.abilities || []).some((a) => a.when === "operated") && match(c, e.filter, { pi, ctx }));
         const [pr] = await chooseCards(pi, "Operate which Product?", products, products.length ? 1 : 0, 1);
         if (!pr) { log("No Product to operate"); return { count: 0, cards: [] }; }
-        log(`⚙ ${p.name} operates ${pr.name}`);
+        log(`${p.name} operates ${pr.name}`);
         p.operatedTurn = S.turn;
         collect(pi, null, "operated", { card: pr, zone: "OZ", subject: pr });
         collectAll(pi, "operatedAny", { subject: pr }); // "When you operate a Product"
@@ -1695,8 +1695,8 @@ const Game = (() => {
         return { count: 1, cards: [] };
       }
       case "setWorld":
-        if (e.dur === "turn") { (p.states = p.states || {})[String(e.text || "").toLowerCase()] = S.turn; log(`✦ ${p.name} is in "${e.text}" this turn`); break; } // "until end of turn, you "Final Rush""
-        p.world = e.text || ""; log(`🌐 ${p.name}'s World is now ${p.world || "(none)"}`); break;
+        if (e.dur === "turn") { (p.states = p.states || {})[String(e.text || "").toLowerCase()] = S.turn; log(`${p.name} is in "${e.text}" this turn`); break; } // "until end of turn, you "Final Rush""
+        p.world = e.text || ""; log(`${p.name}'s World is now ${p.world || "(none)"}`); break;
       case "seekMate": {
         // Seek Mate (CR 6.4, 14.11): legion with a named card from the deck; a unit only legions once
         const vs = p.slots.vc;
@@ -1710,7 +1710,7 @@ const Game = (() => {
         p.deck.splice(p.deck.indexOf(m), 1);
         vs.mate = m;
         p.legionUsed.push(vs.card.uid, m.uid);
-        log(`⚭ ${p.name}: ${vs.card.name} and ${m.name} form a Legion`);
+        log(`${p.name}: ${vs.card.name} and ${m.name} form a Legion`);
         sceneOf(pi, "legion", vs.card, m);
         await beat("legion");
         collectAll(pi, "legion", { subject: vs.card });
@@ -1756,7 +1756,7 @@ const Game = (() => {
       if (v === "I") p.hand.push({ uid: ++uidN, id: "gift-protect", name: "Protect", type: "unit", grade: 0, power: 0, shield: 0, crit: 0, sentinel: true, protect: true, abilities: [], text: "Imaginary gift. Put it on your guardian circle: discard a card, one of your units can't be hit this battle. Only exists in your hand or on the guardian circle." });
       else mark(await circle(rcOf(pi), "Protect II: put the marker on which rear-guard circle?"), "protectII");
     }
-    log(`🎁 ${p.name} gets Imaginary Gift: ${GIFT[kind]} ${v}`);
+    log(`${p.name} gets Imaginary Gift: ${GIFT[kind]} ${v}`);
   }
 
   // ---------- triggers ----------
@@ -1793,7 +1793,7 @@ const Game = (() => {
       // Only if your damage ≥ opponent's; the checked card isn't in the damage zone yet, so it doesn't count
       if (p.damage.length && p.damage.length >= o.damage.length) {
         const [h] = await chooseCards(pi, "Heal trigger: choose 1 damage to heal", p.damage, 1, 1);
-        if (h) { p.damage.splice(p.damage.indexOf(h), 1); p.drop.push(h); log(`♥ ${p.name} heals ${h.name}`); }
+        if (h) { p.damage.splice(p.damage.indexOf(h), 1); p.drop.push(h); log(`${p.name} heals ${h.name}`); }
       } else log("Heal trigger: no heal (your damage is less than your opponent's)");
     }
     // Over trigger on a drive check: the card's own "over trigger" text (AUTO "When revealed as an over trigger in your drive check")
@@ -1903,7 +1903,7 @@ const Game = (() => {
     vs.heart = vs.card; // the old vanguard becomes the heart (not a ride: no ride abilities, no gifts)
     vs.heartMate = vs.mate || null; vs.mate = null; // a legion stays a legion as the heart
     vs.card = g;
-    log(`⇧ ${p.name} strides ${g.name} (heart: ${vs.heart.name}) · discarded total grade ${total}`);
+    log(`${p.name} strides ${g.name} (heart: ${vs.heart.name}) · discarded total grade ${total}`);
     await beat("stride");
     collect(pi, "vc", "onStride");
     collectAll(pi, "allyPlacedVC", { from: "G", subject: g });
@@ -1950,7 +1950,7 @@ const Game = (() => {
   function concede(pi) {
     if (!S) return err("No game");
     if (over()) return err("Game over");
-    log(`🏳 ${P(pi).name} concedes`);
+    log(`${P(pi).name} concedes`);
     lose(pi, "concede");
     ruleActions();
     onChange();
@@ -1961,7 +1961,7 @@ const Game = (() => {
     if (S.active !== pi) return err("Only on your own turn");
     if (S.finalTurn && S.finalTurn.turn === S.turn) return err("Already declared this turn");
     S.finalTurn = { pi, turn: S.turn };
-    log(`🔥 ${P(pi).name} declares the FINAL TURN!`);
+    log(`${P(pi).name} declares the FINAL TURN!`);
     await beat("finalTurn");
   });
   const mulligan = (uids) => run(async () => {
@@ -2012,7 +2012,7 @@ const Game = (() => {
       p.personaFront = true;
       p.personaThisTurn = true;
       draw(pi, 1);
-      log("✨ Persona Ride! Draw 1, your front row gets +10000 this turn");
+      log("Persona Ride! Draw 1, your front row gets +10000 this turn");
     }
     if (card.gift) await giveGift(pi, card.gift, true); // gifts resolve before AUTOs (CR 11.6.1)
     const from = opts.from || (fromHand ? "hand" : "rideDeck");
@@ -2197,7 +2197,7 @@ const Game = (() => {
         if (bab) {
           ab = { ...ab, conds: [...(ab.conds || []), ...(bab.conds || [])], costs: [...(ab.costs || []), ...(bab.costs || [])], effects: [...(ab.effects || []), ...(bab.effects || [])] };
           if (b.regalis) p.regalisUsed++; // resolving a Regalis Piece's text uses the once-per-game limit
-          log(`⚗ Alchemagic: ${card.name} + ${b.name}`);
+          log(`Alchemagic: ${card.name} + ${b.name}`);
         }
       }
     }
@@ -2240,7 +2240,7 @@ const Game = (() => {
     if (hi >= 0) p.hand.splice(hi, 1);
     const old = p.slots[key];
     p.slots[key] = { ...slot(card), rest: old ? old.rest : false, under };
-    log(`👗 ${p.name}: ${card.name} ${card.xoverDress ? "XoverDress" : "overDress"} onto ${under.map((c) => c.name).join(" + ")}`);
+    log(`${p.name}: ${card.name} ${card.xoverDress ? "XoverDress" : "overDress"} onto ${under.map((c) => c.name).join(" + ")}`);
     sceneOf(pi, card.xoverDress ? "XoverDress" : "overDress", card);
     await beat("dress"); // both screens play the dress scene
     collect(pi, key, "dressed");
@@ -2281,7 +2281,7 @@ const Game = (() => {
     const sl = P(pi).slots[k];
     if (!sl || !sl.locked) return;
     sl.locked = false; sl.rest = false; // turned face up in the stand position (CR 7.31)
-    log(`🔓 ${sl.card.name} is unlocked`);
+    log(`${sl.card.name} is unlocked`);
     collect(pi, k, "unlocked");
     collectAll(1 - pi, "oppUnlocked", { subject: sl.card, subjectKey: k });
   }
@@ -2299,7 +2299,7 @@ const Game = (() => {
         if (sl.under && sl.under.length) p.drop.push(...sl.under);
         p.slots[k] = back ? slot(back) : null;
         if (back) p.bind.splice(p.bind.indexOf(back), 1);
-        log(`⏱ Time Leap ends: ${back ? back.name + " returns" : "the circle is empty"}`);
+        log(`Time Leap ends: ${back ? back.name + " returns" : "the circle is empty"}`);
       }
     }
   }
@@ -2307,7 +2307,7 @@ const Game = (() => {
   // No pause and no panel (the user, 2026-11-20: no manual steps): the step is skipped and the log says so.
   // judgeOp() below stays for the test table's own tools.
   async function manualEffect(pi, ctx, text) {
-    log(`⚠ ${ctx.card ? ctx.card.name + ": " : ""}not automated yet, skipped (${String(text || "").slice(0, 120)})`);
+    log(`${ctx.card ? ctx.card.name + ": " : ""}not automated yet, skipped (${String(text || "").slice(0, 120)})`);
   }
   const ZONES = ["hand", "deck", "drop", "soul", "damage", "bind", "removed", "orderZone", "automod", "gUp", "gDeck"];
   function judgeOp(op) {
@@ -2333,17 +2333,17 @@ const Game = (() => {
         else if (ZONES.includes(op.to)) p[op.to].push(c);
         else if (rcOf(op.pi).includes(op.to)) { if (p.slots[op.to]) p.drop.push(p.slots[op.to].card); p.slots[op.to] = slot(c); }
         else return err("Unknown destination");
-        log(`⚖ ${p.name}: ${c.name} → ${op.to}`);
+        log(`${p.name}: ${c.name} → ${op.to}`);
         break;
       }
-      case "power": { const sl = p.slots[op.key]; if (!sl) return err("No unit"); sl.pow += +op.amount || 0; log(`⚖ ${sl.card.name} power ${op.amount > 0 ? "+" : ""}${op.amount}`); break; }
-      case "crit": { const sl = p.slots[op.key]; if (!sl) return err("No unit"); sl.crit += +op.amount || 0; log(`⚖ ${sl.card.name} critical ${op.amount > 0 ? "+" : ""}${op.amount}`); break; }
-      case "rest": { const sl = p.slots[op.key]; if (!sl) return err("No unit"); sl.rest = !!op.value; log(`⚖ ${sl.card.name} ${sl.rest ? "rests" : "stands"}`); break; }
-      case "lock": { const sl = p.slots[op.key]; if (!sl || op.key === "vc") return err("Rear-guards only"); sl.locked = !sl.locked; log(`⚖ ${sl.card.name} ${sl.locked ? "locked" : "unlocked"}`); break; }
-      case "flip": { const c = p.damage.find((x) => x.uid === op.uid); if (!c) return err("Not in damage"); c.down = !c.down; log(`⚖ ${c.name} turned face ${c.down ? "down" : "up"}`); break; }
-      case "energy": p.energy = Math.max(0, Math.min(10, p.energy + (+op.amount || 0))); log(`⚖ ${p.name} energy ${p.energy}`); break;
-      case "shuffle": shuffle(p.deck); log(`⚖ ${p.name} shuffles the deck`); break;
-      case "draw": draw(op.pi, 1); log(`⚖ ${p.name} draws 1`); break;
+      case "power": { const sl = p.slots[op.key]; if (!sl) return err("No unit"); sl.pow += +op.amount || 0; log(`${sl.card.name} power ${op.amount > 0 ? "+" : ""}${op.amount}`); break; }
+      case "crit": { const sl = p.slots[op.key]; if (!sl) return err("No unit"); sl.crit += +op.amount || 0; log(`${sl.card.name} critical ${op.amount > 0 ? "+" : ""}${op.amount}`); break; }
+      case "rest": { const sl = p.slots[op.key]; if (!sl) return err("No unit"); sl.rest = !!op.value; log(`${sl.card.name} ${sl.rest ? "rests" : "stands"}`); break; }
+      case "lock": { const sl = p.slots[op.key]; if (!sl || op.key === "vc") return err("Rear-guards only"); sl.locked = !sl.locked; log(`${sl.card.name} ${sl.locked ? "locked" : "unlocked"}`); break; }
+      case "flip": { const c = p.damage.find((x) => x.uid === op.uid); if (!c) return err("Not in damage"); c.down = !c.down; log(`${c.name} turned face ${c.down ? "down" : "up"}`); break; }
+      case "energy": p.energy = Math.max(0, Math.min(10, p.energy + (+op.amount || 0))); log(`${p.name} energy ${p.energy}`); break;
+      case "shuffle": shuffle(p.deck); log(`${p.name} shuffles the deck`); break;
+      case "draw": draw(op.pi, 1); log(`${p.name} draws 1`); break;
       default: return err("Unknown judge action");
     }
     ruleActions();
@@ -2363,7 +2363,7 @@ const Game = (() => {
       case "ride": {
         const card = take(op.uid);
         if (!card) return err("Card not found");
-        log(`🧪 test ride`);
+        log(`test ride`);
         await doRide(pi, card, false, { effect: true, from: "test", stand: true }); // the real ride (Forerunner, gifts, ride abilities)
         break;
       }
@@ -2371,13 +2371,13 @@ const Game = (() => {
         if (!rcOf(pi).includes(op.key)) return err("Pick a rear-guard circle");
         const card = take(op.uid);
         if (!card) return err("Card not found");
-        log(`🧪 test call`);
+        log(`test call`);
         await place(pi, card, op.key);
         break;
       }
       case "fire": {
         if (!p.slots[op.key]) return err("No unit on that circle");
-        log(`🧪 event “${op.event}” on ${p.slots[op.key].card.name}`);
+        log(`event “${op.event}” on ${p.slots[op.key].card.name}`);
         collect(pi, op.key, op.event);
         await settle();
         break;
@@ -2390,7 +2390,7 @@ const Game = (() => {
           if (!c) break;
           if (op.zone === "damage") { c.down = false; p.damage.push(c); } else p[op.zone].push(c);
         }
-        log(`🧪 ${p.name}: +${n} ${op.zone === "gUp" ? "face-up G card" : op.zone}`);
+        log(`${p.name}: +${n} ${op.zone === "gUp" ? "face-up G card" : op.zone}`);
         break;
       }
       default: return err("Unknown test action");
@@ -2401,7 +2401,7 @@ const Game = (() => {
   const toBattle = () => run(async () => {
     if (S.phase !== "main") return err("Not in main phase");
     S.phase = "battle";
-    log("⚔ Battle phase");
+    log("Battle phase");
     await fireAll(S.active, "battleStart");
     await autoEndBattle();
   });
@@ -2483,7 +2483,7 @@ const Game = (() => {
       d.hand.splice(d.hand.indexOf(x), 1);
       d.drop.push(x);
       b.perfect = true;
-      log("🛡 Perfect guard!");
+      log("Perfect guard!");
     }
   });
   const intercept = (key) => run(async () => {
@@ -2585,7 +2585,7 @@ const Game = (() => {
     b.guards.filter((c) => c.type === "g").forEach((g) => toGZone(d, g));
     for (const c of b.guards.filter((x) => x.type !== "g")) { // "if this card would be put into the drop from (GC), … instead"
       const to = c.protect ? null : await replaceFor(1 - ai, c, ["wouldLeaveGC"], { key: null, zone: "GC", card: c });
-      if (to && to !== "stay") { await putCard(1 - ai, c, to, 1 - ai); log(`↺ ${c.name} ${PLACE_NAME[to] || "goes to " + to} instead of the drop`); }
+      if (to && to !== "stay") { await putCard(1 - ai, c, to, 1 - ai); log(`${c.name} ${PLACE_NAME[to] || "goes to " + to} instead of the drop`); }
       else { d.drop.push(c); if (!c.protect) collect(1 - ai, null, "leftGC", { card: c, zone: "GC", subject: c }); }
     }
     b.guards = [];

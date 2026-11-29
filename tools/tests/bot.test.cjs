@@ -83,7 +83,7 @@ test("refused moves fall back", async () => {
     const r = await Bot.step(1, "normal");
     assert.equal(r.ok, true);
     assert.equal(r.fn, "toBattle");
-    assert.ok(S.log.some((l) => l.startsWith("🤖 fallback")), "the fallback is logged");
+    assert.ok(S.log.some((l) => l.startsWith("Bot fallback")), "the fallback is logged");
   } finally { Bot.decide = real; }
 });
 

@@ -166,7 +166,7 @@ function fillDeckSets() {
   const el = $("#deckSet");
   if (!el) return;
   const sets = [...new Set(allCards.flatMap(Tools.setsOf))].sort((a, b) => (/TD/.test(b) - /TD/.test(a)) || a.localeCompare(b, undefined, { numeric: true }));
-  const html = `<option value="">📦 Deck from a set…</option>` + sets.map((s) => `<option value="${esc(s)}">${esc(s)}${/TD|SD|PS|SS/.test(s) ? "" : " (pack)"}</option>`).join("");
+  const html = `<option value="">Deck from a set…</option>` + sets.map((s) => `<option value="${esc(s)}">${esc(s)}${/TD|SD|PS|SS/.test(s) ? "" : " (pack)"}</option>`).join("");
   if (el._h !== html) { el.innerHTML = html; el._h = html; }
 }
 $("#deckFromSet").addEventListener("click", async () => {
@@ -314,7 +314,7 @@ function cardExtrasHTML(c) {
   const re = Tools.reprintsOf(c);
   return `<div class="cx">
     ${re.length ? `<label class="chk" title="Same name and same text = the same card in another set"><input type="checkbox" id="syncReprints" checked> Also update ${re.length} reprint${re.length === 1 ? "" : "s"} when saving <small class="muted">(${esc(re.slice(0, 6).map((x) => Tools.setOf(x) || x.number || "no set").join(", "))}${re.length > 6 ? "…" : ""})</small></label>` : `<span class="muted">No reprints found (same name + same text).</span>`}
-    <span class="cx-btns"><button data-x="history">🕘 History</button></span>
+    <span class="cx-btns"><button data-x="history">History</button></span>
   </div>`;
 }
 function abilityExtrasHTML(ai) { return `<button data-x="saveTpl" data-i="${ai}" title="Save this ability as a template">★ Template</button>`; }

@@ -39,6 +39,10 @@ The UI follows the 'Vanguard Table UI' design canvas (login, lobby, fight table,
 - Banners: one for every phase (`queueBanner`): End Phase (the turn that ended) → Stand & Draw → Main Phase → Battle Phase, "Your turn" / "Opponent's turn".
 - Bot levels Easy / Hard (= "normal") / Very Hard ("veryhard": guards earlier, sentinel at 4); boss levels are labelled Easy / Hard.
 
+## Play-mat look (2026-11-29, user: everything looked AI-made; picked "A play mat"; overrides the Dear Days 2 style look and the older colour / font notes)
+- `theme.css` is loaded last on every page and holds the look: wood table, matte felt (yours green, theirs dark red), printed cream lines and circles (no circle art), paper slips for pop-ups / name cards / buttons, mustard accent, solid outlines for state. Fonts Alegreya Sans + Sarabun. The navy hex colours in style.css / pages.css / editor.css were remapped to wood / paper.
+- Do not bring back: gradients, glows, chamfered buttons, spaced caps, diamond bullets, emoji (HUD icons are inline SVG; RPS is drawn; log lines have no emoji), rays / sparks, key-hint strip, per-attack flashes. Effects: a hit shakes slightly, the 6th damage and rides / wins keep their moment.
+
 ## Online play survives drops (2026-11-29)
 - net.js: both sides ping every 3 s; 12 s of silence = lost (`Net.timing`). The host accepts a new connection only on `hello` (same `token` replaces the old one; a stranger gets "full" while the guest is alive). The guest retries by itself (`retry` events, "Try now"), moves waiting on a dead line fail at once, `Net.wake()` on visibility / online.
 - ui.js: Screen Wake Lock during online matches; the guest's room + token kept 3 h in localStorage `vt-online-seat` (reloaded page shows "Rejoin game"); leaving or reloading mid-game asks first. NOT covered: the host's page being closed or reloaded loses the game.

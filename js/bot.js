@@ -278,7 +278,7 @@ const Bot = (() => {
       refused++;
     }
     const fb = fallback(Game.snapshot(seat), seat);
-    note(`🤖 fallback: ${fb.fn}`);
+    note(`Bot fallback: ${fb.fn}`);
     const r = await run(fb);
     return { ok: !!(r && r.ok !== false), fn: fb.fn };
   }

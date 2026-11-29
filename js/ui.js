@@ -935,7 +935,12 @@ document.addEventListener("click", (e) => {
 }, true);
 
 // ---------- rock-paper-scissors: what both players threw, and who won ----------
-const RPS = { rock: ["✊", "Rock"], paper: ["✋", "Paper"], scissors: ["✌", "Scissors"] };
+const rpsPic = (p) => `<svg viewBox="0 0 64 64" aria-hidden="true">${p}</svg>`;
+const RPS = {
+  rock: [rpsPic('<path d="M12 42l4-18 14-10 16 4 8 16-6 16-20 4z"/><path d="M30 14l2 14 14-10M32 28l-16-4"/>'), "Rock"],
+  paper: [rpsPic('<path d="M16 8h24l10 10v38H16z"/><path d="M40 8v10h10M23 30h20M23 39h20M23 48h12"/>'), "Paper"],
+  scissors: [rpsPic('<circle cx="18" cy="48" r="7"/><circle cx="46" cy="48" r="7"/><path d="M22 42L44 8M42 42L20 8"/>'), "Scissors"],
+};
 function renderRps(S, v) {
   let el = $("#rps");
   const R2 = S.phase === "rps" ? S.rpsShow : null;
@@ -944,23 +949,22 @@ function renderRps(S, v) {
   if (!show) { if (el) { el.hidden = true; el._h = ""; } return; }
   if (!el) { el = document.createElement("div"); el.id = "rps"; el.className = "rps"; el.setAttribute("role", "status"); document.body.appendChild(el); }
   const won = R2.winner === null ? null : R2.winner === v;
-  const side = (pi, who) => { const [icon, name] = RPS[R2.picks[pi]] || ["?", ""]; return `<div class="rps-side${R2.winner === pi ? " win" : R2.winner === null ? "" : " lose"}"><small>${who}</small><i>${icon}</i><b>${name}</b><span>${esc(S.players[pi].name)}</span></div>`; };
+  const side = (pi, who) => { const [icon, name] = RPS[R2.picks[pi]] || ["?", ""]; return `<div class="rps-side${R2.winner === pi ? " win" : R2.winner === null ? "" : " lose"}"><small>${who}</small>${icon}<b>${name}</b><span>${esc(S.players[pi].name)}</span></div>`; };
   const note = won === null ? "Throw again" : S.beat === "rpsShow" ? (won ? "You choose: go first or second" : `${esc(S.players[R2.winner].name)} chooses who goes first`) : `Waiting for ${esc(S.players[S.controller].name)} to choose…`;
-  setHTML(el, `<div class="rps-box"><div class="rps-row">${side(v, "YOU")}<em>VS</em>${side(1 - v, "OPPONENT")}</div>
-    <h2 class="${won === null ? "tie" : won ? "won" : "lost"}">${won === null ? "TIE" : won ? "YOU WIN" : "YOU LOSE"}</h2><p>${note}</p></div>`);
+  setHTML(el, `<div class="rps-box"><div class="rps-row">${side(v, "You")}<em>vs</em>${side(1 - v, "Opponent")}</div>
+    <h2 class="${won === null ? "tie" : won ? "won" : "lost"}">${won === null ? "A tie" : won ? "You win" : "You lose"}</h2><p>${note}</p></div>`);
   el.hidden = false;
 }
 // the last throw in one line (shown inside the next window)
 function rpsLine(S, v) {
   const R2 = S.phase === "rps" ? S.rpsShow : null;
   if (!R2) return "";
-  const say = (pi) => (RPS[R2.picks[pi]] || ["?", ""]).join(" ");
+  const say = (pi) => (RPS[R2.picks[pi]] || ["", "?"])[1].toLowerCase();
   return `<p class="rps-line">You ${say(v)} · ${esc(S.players[1 - v].name)} ${say(1 - v)} — <b>${R2.winner === null ? "tie" : R2.winner === v ? "you win" : "you lose"}</b></p>`;
 }
 
 // ---------- moments: the opponent's draw, key ride cut-in, SKILL strip ----------
 const MO = { oppHand: null, ride: "", resolveN: 0, logN: -1, beat: "", won: false, fight: -1, scene: 0 };
-const TRIG_TINT = { crit: "#ffd23f", draw: "#5fd0ff", front: "#ff7a3d", heal: "#6dff9a", stand: "#c8a6ff", over: "#ffffff" };
 function renderMoments(S, v) {
   // a new game: the log counter starts again (the guest's state is a new object after every snapshot, so identity can't tell)
   const fresh = (S.logN || 0) < MO.logN || MO.logN < 0;
@@ -1026,11 +1030,8 @@ function renderMoments(S, v) {
     const snd = { call: "call", attack: "attack", checkTrigger: "trigger", ride: "ride", finish: "finish" }[S.beat] || (S.beat === "result" ? (hit ? "hit" : "guard") : "");
     const trig = S.checking && S.checking.trig && S.checking.trig.type;
     if (snd) Sound.play(snd, { trig });
-    if (S.beat === "attack") Cutscene.shake(3);
-    if (hit) { Cutscene.shake(12); Cutscene.flash("#ff1f3d", 0.55, 420); }
-    if (S.beat === "result" && !hit) Cutscene.flash("#7fd2ff", 0.35, 360);
-    if (S.beat === "checkTrigger") Cutscene.flash(TRIG_TINT[trig] || "#ffd86b", 0.45, 500);
-    if (S.beat === "finish") { Cutscene.shake(18); Cutscene.flash("#ffffff", 0.7, 600); }
+    if (hit) Cutscene.shake(4); // only a hit moves the table; the 6th damage gets the one big moment
+    if (S.beat === "finish") { Cutscene.shake(10); Cutscene.flash("#ffffff", 0.4, 500); }
   }
   MO.beat = bk;
   if (S.winner !== null && !MO.won) {
@@ -1133,7 +1134,6 @@ function nextSkillBanner() {
     <b class="skb-name">${esc(card.name)}</b>${txt ? `<p class="skb-text">${esc(txt)}</p>` : ""}</div>`;
   document.body.appendChild(el);
   const T = Math.round((reduced ? 1200 : 1700) + Math.min(2600, Math.max(0, len - 120) * 7));
-  if (cond && !reduced) { Cutscene.flash(cond.type === "genBreak" ? "#b48cff" : "#ff7a3d", 0.45, 520); Cutscene.shake(6); }
   const done = () => { el.remove(); setTimeout(nextSkillBanner, 60); };
   if (reduced || !el.animate) { el.classList.add("on"); setTimeout(done, T); return; }
   const d = mine ? -1 : 1, k = (f) => f.map((x) => ({ easing: "cubic-bezier(.2,.85,.25,1)", ...x }));
@@ -1922,8 +1922,8 @@ document.addEventListener("click", (e) => {
   if (zb) { e.stopPropagation(); e.preventDefault(); return showZone(zb.dataset.zone); }
 }, true);
 
-$("#soundBtn").textContent = Sound.muted() ? "🔇" : "🔊";
-$("#soundBtn").addEventListener("click", () => { $("#soundBtn").textContent = Sound.toggle() ? "🔊" : "🔇"; });
+$("#soundBtn").classList.toggle("off", Sound.muted());
+$("#soundBtn").addEventListener("click", () => { $("#soundBtn").classList.toggle("off", !Sound.toggle()); });
 $("#logBtn").addEventListener("click", () => { $("#logDrawer").hidden = !$("#logDrawer").hidden; render(); });
 $("#logClose").addEventListener("click", () => ($("#logDrawer").hidden = true));
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#logDrawer").hidden = true; });

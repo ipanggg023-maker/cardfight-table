@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vanguard Table · Admin</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Sarabun:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="theme.css">
 <script src="js/auth.js"></script>
 <script src="js/loader.js"></script>
 <script>if (Auth.require() && !Auth.isAdmin()) location.replace("lobby.html");</script>
@@ -33,7 +34,7 @@
     <div class="mine-tools">
       <input id="pQ" placeholder="Search name or email" autocomplete="off">
       <select id="pRole"><option value="">Everyone</option><option value="admin">Admins</option><option value="player">Players</option><option value="banned">Banned</option></select>
-      <button id="pReload">↻ Reload</button>
+      <button id="pReload">Reload</button>
     </div>
     <div class="admin-split">
       <div class="atable-wrap"><table class="atable" id="pTable"></table></div>

@@ -28,7 +28,7 @@ function mountUserChip() {
   const u = Auth.get();
   document.querySelectorAll("[data-userchip]").forEach((el) => {
     if (!u) return;
-    const sub = u.guest ? "Guest · this computer only" : `${u.role === "admin" ? "Admin" : "Player"} · ◈ ${(u.coins || 0).toLocaleString()} coins`;
+    const sub = u.guest ? "Guest · this computer only" : `${u.role === "admin" ? "Admin" : "Player"} · ${(u.coins || 0).toLocaleString()} coins`;
     el.innerHTML = `<span class="uc-text"><b></b><small>${sub}</small></span>
       <span class="uc-av" style="background:${u.color}"></span>
       <button type="button" class="uc-out">Sign out</button>`;
