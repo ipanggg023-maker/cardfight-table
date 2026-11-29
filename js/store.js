@@ -134,7 +134,7 @@ function renderProduct(b) {
   const { have, total } = progressOf(b);
   const rank = (r) => (typeof rarityRank === "function" ? rarityRank(r.rarity) : 0);
   cs.sort((a, c) => rank(c) - rank(a) || cardName(a.card_id).localeCompare(cardName(c.card_id)));
-  $("#boxGrid").innerHTML = `<div class="shop-bar"><button class="ghost" data-shopback>◀ Store</button><h2 class="pd-title">${esc(b.name)}</h2><span class="pd-prog">Collected <b>${have} / ${total}</b></span></div>
+  $("#boxGrid").innerHTML = `<div class="shop-bar"><button class="ghost" data-shopback>Back to the Store</button><h2 class="pd-title">${esc(b.name)}</h2><span class="pd-prog">Collected <b>${have} / ${total}</b></span></div>
     <div class="pd-head">${isDeck ? deckHTML(b) : boosterHTML(b)}</div>
     <div class="pd-cards">${cs.map((r) => `<div class="pdc${st.owned[r.card_id] ? "" : " missing"}" data-ci="${esc(r.card_id)}" data-cr="${esc(isDeck ? "" : r.rarity)}" title="Card details">${pic(r.card_id, false, isDeck ? "" : r.rarity)}
       ${isDeck ? `<span class="pdn">${+r.qty || 1}×</span>` : `<span class="rar r-${esc(r.rarity)} rt-${foilOf(null, r.rarity) || "plain"}">${esc(r.rarity)}</span>`}
@@ -348,7 +348,7 @@ $("#mineMissing").addEventListener("change", renderMine);
 // ---------- admin: boxes ----------
 function renderBoxList() {
   if ($("#boxSet") && $("#boxSet").options.length <= 1) fillBoxSets();
-  $("#boxList").innerHTML = st.boxes.map((b) => `<button class="${st.edit && st.edit.box.id === b.id ? "on" : ""}" data-box="${b.id}"><b>${b.kind === "deck" ? "🃏" : "📦"} ${esc(b.name)}</b><small>${b.active ? "In the Store" : "Hidden"} · ${b.price} coins · ${(st.boxCards[b.id] || []).length} cards</small></button>`).join("") || `<p class="muted">No boxes yet.</p>`;
+  $("#boxList").innerHTML = st.boxes.map((b) => `<button class="${st.edit && st.edit.box.id === b.id ? "on" : ""}" data-box="${b.id}"><b>${b.kind === "deck" ? "Deck" : "Box"} · ${esc(b.name)}</b><small>${b.active ? "In the Store" : "Hidden"} · ${b.price} coins · ${(st.boxCards[b.id] || []).length} cards</small></button>`).join("") || `<p class="muted">No boxes yet.</p>`;
   renderBoxEdit();
 }
 $("#boxList").addEventListener("click", (e) => {

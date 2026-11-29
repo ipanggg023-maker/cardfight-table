@@ -108,7 +108,7 @@ function renderList() {
   setHTML($("#cardStats"), Object.entries(CardCheck.STATUS).filter(([k]) => tally[k]).map(([k, v]) => `<button data-st="${k}" class="${qs === k ? "on" : ""}" title="${v.label}">${v.icon} ${tally[k].toLocaleString()}</button>`).join(""));
   setHTML($("#cardList"), found.slice(0, LIMIT)
     .map((c) => `<li data-id="${esc(c.id)}" class="${cur && cur.id === c.id ? "on" : ""}${typeof picked !== "undefined" && picked.has(c.id) ? " picked" : ""}">${typeof Tools !== "undefined" && Tools.inBox(c.id) ? '<span class="inbox" title="In a Store box">◈</span>' : ""}<span class="st st-${CardCheck.analyze(c).status}" title="${CardCheck.STATUS[CardCheck.analyze(c).status].label}">${CardCheck.STATUS[CardCheck.analyze(c).status].icon}</span><span class="g">${c.type === "order" ? "ORD" : "G" + c.grade}</span>${esc(c.name)}
-      <span class="x">${c.type === "trigger" && !c.trigger ? "⚠" : ""}${c.trigger ? TRIG[c.trigger].icon : ""}${c.sentinel ? "◆" : ""}${(c.abilities || []).length ? "✦" + c.abilities.length : ""}</span></li>`).join("")
+      <span class="x">${c.type === "trigger" && !c.trigger ? "!" : ""}${c.trigger ? TRIG[c.trigger].icon : ""}${c.sentinel ? "◆" : ""}${(c.abilities || []).length ? "✦" + c.abilities.length : ""}</span></li>`).join("")
     || `<li class="muted">No cards</li>`) ;
   if (found.length > LIMIT) $("#cardList").insertAdjacentHTML("beforeend", `<li class="muted">… ${(found.length - LIMIT).toLocaleString()} more. Search or filter to see them.</li>`), ($("#cardList")._h = null);
 }
@@ -241,13 +241,13 @@ function renderCheck() {
   if (!box || !cur) return;
   const r = CardCheck.analyze({ ...cur, abilities: JSON.parse(JSON.stringify(cur.abilities || [])) });
   const S = CardCheck.STATUS[r.status];
-  const icon = { ok: "✅", flag: "✅", warn: "⚠", missing: "❌", note: "ℹ" };
+  const icon = { ok: "✓", flag: "✓", warn: "!", missing: "✕", note: "i" };
   setHTML(box, `<div class="tc-head"><b>${S.icon} ${S.label}</b><span class="muted">Text check: each line of the card text and the block that does it</span></div>
     ${r.items.map((it) => `<div class="tc-item tc-${it.state}"${it.ab !== null ? ` data-goab="${it.ab}"` : ""}>
       <span class="tc-ic">${icon[it.state]}</span>
-      <div><p>${esc(it.text)}</p>${it.ab !== null ? `<small class="tc-link">→ Ability ${it.ab + 1}${it.manual ? " (✋ Manual)" : ""}</small>` : ""}
+      <div><p>${esc(it.text)}</p>${it.ab !== null ? `<small class="tc-link">→ Ability ${it.ab + 1}${it.manual ? " (Manual)" : ""}</small>` : ""}
       ${it.notes.length && it.state !== "ok" ? `<ul>${it.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : it.state === "flag" ? `<small class="muted">${esc(it.notes[0])}</small>` : ""}</div></div>`).join("") || '<p class="muted">No card text. Paste the official text above to check the blocks against it.</p>'}
-    ${r.extraBlocks.length ? `<p class="tc-extra">⚠ Ability ${r.extraBlocks.map((i) => i + 1).join(", ")} doesn't match any line of the text.</p>` : ""}`);
+    ${r.extraBlocks.length ? `<p class="tc-extra">Ability ${r.extraBlocks.map((i) => i + 1).join(", ")} doesn't match any line of the text.</p>` : ""}`);
   document.querySelectorAll("#cardForm .abil").forEach((el, i) => {
     const it = r.items.find((x) => x.ab === i);
     el.dataset.state = it ? it.state : "extra";
@@ -549,7 +549,7 @@ function renderDeckForm() {
     root.innerHTML = `<div class="dkb">
       <aside class="dkb-left"><div class="dkb-prev" id="dkPrev"><p class="muted">Point at a card to see it here.</p></div><div class="dkb-chart" id="dkChart"></div></aside>
       <section class="dkb-mid">
-        <div class="dkb-head"><button type="button" id="dkBack" class="ghost" title="Back to all decks">◀ Decks</button><h2 id="dkTitle"></h2></div>
+        <div class="dkb-head"><button type="button" id="dkBack" class="ghost" title="Back to all decks">Back to decks</button><h2 id="dkTitle"></h2></div>
         <details class="dkb-set" ${d.main.length ? "" : "open"}><summary>Deck settings</summary>
         <div class="fgrid">
           <label>Deck name <input type="text" id="deckName" value="${esc(d.name)}"></label>

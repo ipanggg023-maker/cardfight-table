@@ -24,7 +24,7 @@
     <button data-tab="formats">Formats</button>
     <button data-tab="backup">Backup</button>
     <a href="lobby.html" class="playlink">← Lobby</a>
-    <a href="index.html" class="playlink">▶ Play</a>
+    <a href="index.html" class="playlink">Play</a>
     <div class="userchip" data-userchip></div>
   </nav>
 </header>
@@ -36,7 +36,7 @@
       <select id="qg"><option value="">All grades</option><option>0</option><option>1</option><option>2</option><option>3</option><option value="o">Orders</option></select>
       <select id="qn" title="Clan / nation"></select>
       <select id="qr" title="Race"></select>
-      <select id="qs" title="Status (text check)"><option value="">All statuses</option><option value="gaps">⚠ Needs work</option><option value="none">◻ No blocks yet</option><option value="manual">✋ Uses Manual</option><option value="auto">✅ Automatic</option><option value="vanilla">· No abilities</option></select>
+      <select id="qs" title="Status (text check)"><option value="">All statuses</option><option value="gaps">Needs work</option><option value="none">No blocks yet</option><option value="manual">Uses Manual</option><option value="auto">Automatic</option><option value="vanilla">· No abilities</option></select>
       <select id="qset" title="Set" hidden></select>
       <select id="qsort" title="Order"><option value="">Order: grade</option><option value="name">Order: name</option><option value="status">Order: needs work first</option><option value="box">Order: in Store boxes first</option><option value="set">Order: set + number</option></select>
       <button id="newCard" class="go">+ New card</button>
@@ -45,9 +45,9 @@
     <div class="qnav">
       <button id="prevCard" title="Previous card in this list (Alt+↑)">↑ Prev</button><button id="nextCard" title="Next card in this list (Alt+↓)">↓ Next</button>
       <button id="boardBtn" title="Progress per set">Progress</button>
-      <button id="trigBtn" title="Set the trigger type of trigger units that don't have one yet, from their pictures">⚠ Trigger types</button>
+      <button id="trigBtn" title="Set the trigger type of trigger units that don't have one yet, from their pictures">Trigger types</button>
       <label class="chk" title="Pick many cards and change them together"><input type="checkbox" id="bulkMode"> Bulk edit</label>
-      <button id="rereadAll" title="Read every card's own text again with today's reader; only cards that end up with no more hand steps change (each change is in 🕘 History)">Re-read all</button>
+      <button id="rereadAll" title="Read every card's own text again with today's reader; only cards that end up with no more hand steps change (each change is in History)">Re-read all</button>
     </div>
     <div id="bulkBox" class="bulkbox" hidden></div>
     <ul id="cardList" class="clist"></ul>
@@ -79,7 +79,7 @@
     <div class="onl-box everything">
       <h3>Import everything</h3>
       <p class="muted">Every set at once: one card per game card (reprints merge; each card lists all the sets it was printed in), abilities read from the text, tickets, tokens and crests included. Cards you already have are updated, but abilities you changed, your pictures and trigger types you picked are kept. Pictures follow the two picture options below.</p>
-      <p class="muted">Not in the data: rarity, trigger icons when the text doesn't say (marked ⚠), how many copies a trial deck has. Your data stays in your own database, never in the GitHub repo.</p>
+      <p class="muted">Not in the data: rarity, trigger icons when the text doesn't say (marked !), how many copies a trial deck has. Your data stays in your own database, never in the GitHub repo.</p>
       <div class="btnrow"><button id="cgsEverything" class="go">Import every set</button></div>
       <p id="cgsEvStatus" class="muted"></p>
     </div>
@@ -90,7 +90,7 @@
       <label class="chk"><input type="checkbox" id="cgsImages" checked> Show and keep card images (private play only)</label>
       <label class="chk"><input type="checkbox" id="cgsLocal"> Use pictures from the <b>vanguard_images</b> folder (downloaded with Edit.py)</label>
       <div class="btnrow"><button id="cgsRelink">Switch my imported cards to local pictures</button></div>
-      <p class="muted">The files have no trigger icons. When a trigger's text doesn't say its type, pick it from the picture before importing. Cards left on "?" are marked ⚠ in the Cards tab.</p>
+      <p class="muted">The files have no trigger icons. When a trigger's text doesn't say its type, pick it from the picture before importing. Cards left on "?" are marked ! in the Cards tab.</p>
     </div>
   </div>
   <div class="formcol">

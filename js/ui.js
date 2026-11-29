@@ -347,16 +347,16 @@ const view = () => (ui.online ? ui.online.seat : ui.bot ? 0 : Game.state().contr
 const cardClass = (src, s = {}, extra = "", c = null) => { const f = src && c ? foilOf(c) : ""; return `card${c && Pics.sideways(c) ? " ord" : ""}${src ? " img" : ""}${src && c && Pics.wide(c) ? " wide" : ""}${s.rest ? " rest" : ""}${f ? ` foiled f-${f}` : ""}${extra}`; };
 const cardBg = (src) => (src ? `linear-gradient(#0000 78%,#0007),url("${src.replace(/"/g, "%22")}")` : "");
 function cardInner(c, pi = null, key = null) {
-  if (c.type === "locked") return `<div class="cn facedown">🔒 Locked</div>`;
-  if (c.type === "deleted") return `<div class="cn facedown">⛔ Deleted</div><div class="cs"><span class="cp">${fmt(pi !== null && key ? Game.power(pi, key) : 0)}</span></div>`;
+  if (c.type === "locked") return `<div class="cn facedown">Locked</div>`;
+  if (c.type === "deleted") return `<div class="cn facedown">Deleted</div><div class="cs"><span class="cp">${fmt(pi !== null && key ? Game.power(pi, key) : 0)}</span></div>`;
   const pw = pi !== null && key ? Game.power(pi, key) : c.power;
   const cr = pi !== null && key ? Game.crit(pi, key) : c.crit || 1;
   return `<div class="ctop"><span class="cg">${c.type === "order" ? "ORD" : "G" + c.grade}</span>
       ${c.trigger ? `<span class="ct t-${c.trigger}">${(typeof TrigIcon !== "undefined" ? TrigIcon.mini(c.trigger) : TRIG[c.trigger].icon)}</span>` : ""}${c.sentinel ? `<span class="ct t-sent">◆</span>` : ""}${(c.abilities || []).length ? `<span class="ab">✦</span>` : ""}</div>
     <div class="cn">${esc(c.name)}</div>
-    ${pi !== null && key === "vc" && Game.state().players[pi].slots.vc && Game.state().players[pi].slots.vc.heart ? `<div class="heart">♥ ${esc(Game.state().players[pi].slots.vc.heart.name)}</div>` : ""}
+    ${pi !== null && key === "vc" && Game.state().players[pi].slots.vc && Game.state().players[pi].slots.vc.heart ? `<div class="heart">Heart: ${esc(Game.state().players[pi].slots.vc.heart.name)}</div>` : ""}
     ${pi !== null && key === "vc" && Game.state().players[pi].slots.vc && Game.state().players[pi].slots.vc.mate ? `<div class="heart mate">⚭ ${esc(Game.state().players[pi].slots.vc.mate.name)}</div>` : ""}
-    <div class="cs${key !== null && c.type !== "order" ? " ust" : ""}">${key !== null && c.type !== "order" ? `<span class="cc">★${cr}</span>${typeof TrigIcon !== "undefined" ? TrigIcon.sword() : ""}` : ""}${c.type === "order" ? "" : `<span class="cp${pw !== c.power ? " buffed" : ""}">${fmt(pw)}</span>`}${cr > 1 && key === null ? `<span class="cc">★${cr}</span>` : ""}${c.shield && key === null ? `<span class="csh">🛡${c.shield / 1000}k</span>` : ""}</div>${Pics.url(c) ? foilLayers(foilOf(c)) : ""}`; // shield only off the field (hand, guardians); foil by rarity
+    <div class="cs${key !== null && c.type !== "order" ? " ust" : ""}">${key !== null && c.type !== "order" ? `<span class="cc">★${cr}</span>${typeof TrigIcon !== "undefined" ? TrigIcon.sword() : ""}` : ""}${c.type === "order" ? "" : `<span class="cp${pw !== c.power ? " buffed" : ""}">${fmt(pw)}</span>`}${cr > 1 && key === null ? `<span class="cc">★${cr}</span>` : ""}${c.shield && key === null ? `<span class="csh"><i class="shi"></i>${c.shield / 1000}k</span>` : ""}</div>${Pics.url(c) ? foilLayers(foilOf(c)) : ""}`; // shield only off the field (hand, guardians); foil by rarity
 }
 function cardHTML(c, s = {}, pi = null, key = null, extra = "") {
   seen.set(c.uid, c);
@@ -460,7 +460,7 @@ function renderSide(root, pi, side) {
     el.className = "slot accel";
     el.style.cssText = opp ? `left:${100 - x}%;top:${100 - y}%` : `left:${x}%;top:${y}%`;
     el.dataset.side = side; el.dataset.key = a.key;
-    el.innerHTML = `<span class="sl">ACCEL</span>`;
+    el.innerHTML = `<span class="sl">Accel</span>`;
     root.querySelector(".mat").appendChild(el);
     P.slots[a.key] = el;
   }
@@ -551,7 +551,7 @@ function renderSide(root, pi, side) {
   const acts = S.controller === pi && S.winner === null;
   setHTML(P.plate, `<div class="cp-av" style="--h:${hue(p.name)}">${esc((p.name || "?").trim().charAt(0).toUpperCase())}</div>
     <div class="cp-main">
-      <div class="pname">${esc(p.name)}${pi === S.active ? '<span class="turnmark">TURN</span>' : ""}${acts ? '<span class="actmark" title="This player acts now">● acting</span>' : ""}${ui.bot && pi === ui.bot.seat && ui.botThinking ? '<span class="thinking">thinking…</span>' : ""}</div>
+      <div class="pname">${esc(p.name)}${pi === S.active ? '<span class="turnmark">Turn</span>' : ""}${acts ? '<span class="actmark" title="This player acts now">● acting</span>' : ""}${ui.bot && pi === ui.bot.seat && ui.botThinking ? '<span class="thinking">thinking…</span>' : ""}</div>
       <div class="cp-stats"><span class="st dmg${p.damage.length >= 5 ? " hot" : ""}" title="Damage"><small>Damage</small><b>${p.damage.length}/${p.maxDamage || 6}</b></span><span class="st" title="Cards in deck"><small>Deck</small><b>${p.deck.length}</b></span><span class="st" title="Cards in hand"><small>Hand</small><b>${p.hand.length}</b></span></div>
       <div class="cp-dmg" title="Damage zone">${Array.from({ length: p.maxDamage || 6 }, (_, i) => `<i class="${i < p.damage.length ? (p.damage[i].down ? "d" : "u") : ""}"></i>`).join("")}</div>
       <div class="chips">${chip("Soul", p.soul.length, "", "soul")}${chip("CB", Game.faceUp(p), "cb", "", "Face-up damage you can Counter-Blast")}${p.useEnergy ? chip("Energy", p.energy, "en") : ""}${p.bind.length ? chip("Bind", p.bind.length, "", "bind") : ""}${p.removed && p.removed.length ? chip("Removed", p.removed.length, "", "removed") : ""}${(p.orderZone || []).length ? chip("Orders", p.orderZone.length, "oz", "orderZone") : ""}${(p.automod || []).length ? chip("AutoMOD", p.automod.length, "am", "automod") : ""}${Game.worldOf(pi) ? chip("World", esc(Game.worldOf(pi)), "world") : ""}${p.giftType ? chip("Gift", `${p.giftType[0].toUpperCase() + p.giftType.slice(1)} ${(p.giftVariant || {})[p.giftType] || ""}`, "gift") : ""}${(p.gDeck && p.gDeck.length) || (p.gUp && p.gUp.length) ? chip("G zone", `${(p.gDeck || []).length}·${(p.gUp || []).length}↑`, "gz", "gzone") : ""}</div>
@@ -820,11 +820,11 @@ const FX = (() => {
         const fresh = S.log.slice(0, n).reverse();
         const ai = S.active;
         for (const line of fresh) {
-          if (/→ HIT!/.test(line) && S.battle) { const t = slotEl(1 - ai, S.battle.tgt); burst("HIT!", t, "#ff5f6d", true); shake(cardIn(t)); slashAt(cardIn(t)); }
-          else if (/→ guarded/.test(line)) burst("GUARD", $("#gc"), "#5fd0ff", true);
-          else if (/Persona Ride!/.test(line)) { burst("PERSONA RIDE", slotEl(ai, "vc"), "#f2b94b", true); ring(slotEl(ai, "vc"), "#f2b94b"); }
+          if (/→ HIT!/.test(line) && S.battle) { const t = slotEl(1 - ai, S.battle.tgt); burst("Hit", t, "#ff5f6d", true); shake(cardIn(t)); slashAt(cardIn(t)); }
+          else if (/→ guarded/.test(line)) burst("Guard", $("#gc"), "#5fd0ff", true);
+          else if (/Persona Ride!/.test(line)) { burst("Persona ride", slotEl(ai, "vc"), "#f2b94b", true); ring(slotEl(ai, "vc"), "#f2b94b"); }
           else if (/ rides /.test(line)) ring(slotEl(ai, "vc"), "#5fd0ff");
-          else if (/ strides /i.test(line)) { burst("STRIDE", slotEl(ai, "vc"), "#b896ff", true); ring(slotEl(ai, "vc"), "#b896ff"); }
+          else if (/ strides /i.test(line)) { burst("Stride", slotEl(ai, "vc"), "#b896ff", true); ring(slotEl(ai, "vc"), "#b896ff"); }
         }
       }
       // the attacker lunges toward its target once per attack
@@ -1045,7 +1045,7 @@ function renderMoments(S, v) {
   if (R && R.n !== MO.resolveN) {
     MO.resolveN = R.n;
     const c = cardByUid(S, R.uid);
-    if (R.special && c) { Cutscene.play("skill", { card: c, mine: R.pi === v, title: R.special, sub: "" }); Sound.play("skill"); }
+    if (R.special && c) { Cutscene.play("skill", { card: c, mine: R.pi === v, title: R.special.charAt(0) + R.special.slice(1).toLowerCase(), sub: "" }); Sound.play("skill"); }
     else if (c && (R.kind === "AUTO" || R.kind === "ACT" || R.kind === "ORDER" || R.kind === "BLITZ")) {
       const ab = Number.isInteger(R.i) && c.abilities ? c.abilities[R.i] : null;
       skillBanner(c, R.pi === v, R.kind, ab, reduced);
@@ -1125,12 +1125,12 @@ function nextSkillBanner() {
   const label = kind === "ORDER" || kind === "BLITZ" ? "ORDER" : kind;
   // special skill kinds get their own tag and colour: Generation Break, Limit Break, a labelled ability (Magia, Operate…)
   const cond = ((ab && ab.conds) || []).find((c) => c.type === "genBreak" || c.type === "limitBreak");
-  const special = cond ? (cond.type === "genBreak" ? `GENERATION BREAK ${cond.n || ""}` : `LIMIT BREAK ${cond.n || ""}`) : ab && ab.keyword && ab.keyword !== "Stride" ? String(ab.keyword).toUpperCase() : "";
+  const special = cond ? (cond.type === "genBreak" ? `Generation Break ${cond.n || ""}` : `Limit Break ${cond.n || ""}`) : ab && ab.keyword && ab.keyword !== "Stride" ? String(ab.keyword) : "";
   if (cond) el.classList.add(cond.type === "genBreak" ? "gb" : "lb");
   else if (special) el.classList.add("kw");
   el.innerHTML = `<div class="skb-band"><i class="skb-shine"></i></div>
     <div class="skb-art">${src ? `<img src="${esc(src)}" alt="">` : `<span>${esc(card.name)}</span>`}<i class="skb-glint"></i></div>
-    <div class="skb-body"><div class="skb-head"><span class="skb-kind">${esc(label)}</span>${special ? `<span class="skb-sp">${esc(special.trim())}</span>` : ""}<span class="skb-who">${mine ? "YOUR SKILL" : "OPPONENT'S SKILL"}</span></div>
+    <div class="skb-body"><div class="skb-head"><span class="skb-kind">${esc(label)}</span>${special ? `<span class="skb-sp">${esc(special.trim())}</span>` : ""}<span class="skb-who">${mine ? "Your skill" : "Opponent's skill"}</span></div>
     <b class="skb-name">${esc(card.name)}</b>${txt ? `<p class="skb-text">${esc(txt)}</p>` : ""}</div>`;
   document.body.appendChild(el);
   const T = Math.round((reduced ? 1200 : 1700) + Math.min(2600, Math.max(0, len - 120) * 7));
@@ -1235,7 +1235,7 @@ function renderCheckZoom(S, v) {
   const fresh = CZ.uid !== chk.card.uid;
   if (fresh && chk.stage === "shown" && !S.pending) camIn(chk.pi, v);
   CZ.key = key; CZ.uid = chk.card.uid; CZ.last = { pi: chk.pi, type: chk.type, trigger: chk.card.trigger };
-  const label = chk.type === "Drive" ? `DRIVE CHECK${chk.of > 1 ? ` ${chk.n}/${chk.of}` : ""}` : `DAMAGE CHECK${chk.of > 1 ? ` ${chk.n}/${chk.of}` : ""}`;
+  const label = chk.type === "Drive" ? `Drive check${chk.of > 1 ? ` ${chk.n}/${chk.of}` : ""}` : `Damage check${chk.of > 1 ? ` ${chk.n}/${chk.of}` : ""}`;
   const t = chk.stage === "trigger" && chk.trig ? chk.trig : null;
   const tname = t && TRIG[t.type] ? TRIG[t.type].name : "";
   if (fresh) {
@@ -1251,7 +1251,7 @@ function renderCheckZoom(S, v) {
   const tag = box.querySelector(".czt");
   if (t && tag) {
     tag.style.setProperty("--c", CZ_COLOR[t.type] || "#f2b94b"); box.style.setProperty("--tc", CZ_COLOR[t.type] || "#f2b94b");
-    tag.innerHTML = `<small>GET TRIGGER</small>${typeof TrigIcon !== "undefined" ? `<span class="czicon">${TrigIcon.block(t.type, { power: t.power })}</span>` : ""}<b>${esc(tname)}</b>`;
+    tag.innerHTML = `<small>Trigger</small>${typeof TrigIcon !== "undefined" ? `<span class="czicon">${TrigIcon.block(t.type, { power: t.power })}</span>` : ""}<b>${esc(tname)}</b>`;
     tag.hidden = false;
     box.classList.add("trig");
     // the units that got the trigger's power show it for a moment
@@ -1338,7 +1338,7 @@ function render() {
   // battle panel: ATTACK (booster included) with drive and critical · DEFENSE with the guard; numbers count up when they change
   const B = S.battle, atkV = B ? Game.attackPower() : 0, defV = B ? Game.defensePower() : 0;
   const drv = B && B.att === "vc" && S.players[S.active].slots.vc ? Game.driveOf(S.players[S.active].slots.vc.card) + (S.players[S.active].driveBonus || 0) : 0;
-  let mid = B ? `<small>ATTACK</small><b class="cu" data-k="atk"></b><span class="bsub">${drv ? `Drive ${drv} · ` : ""}★${Game.crit(S.active, B.att)}</span>` : "";
+  let mid = B ? `<small>Attack</small><b class="cu" data-k="atk"></b><span class="bsub">${drv ? `Drive ${drv} · ` : ""}★${Game.crit(S.active, B.att)}</span>` : "";
   const gsh = B ? B.guards.reduce((n, c) => n + (c.shield || 0), 0) : 0;
   // choosing a target (Dear Days 2): the unit under the pointer previews ATTACK vs DEFENSE before you attack
   const pk = !B && ui.attacker && !ui.boostAsk && ui.hoverTgt && S.phase === "battle" && myMove() && Game.frontOf(1 - S.active).includes(ui.hoverTgt) ? ui.hoverTgt : null;
@@ -1347,17 +1347,17 @@ function render() {
   if (pts && pts.card && S.players[S.active].slots[ui.attacker]) {
     const bk = ui.boost ? Game.boosterFor(S.active, ui.attacker) : null;
     const ap = Game.power(S.active, ui.attacker) + (bk ? Game.power(S.active, bk) : 0), dp = Game.power(1 - S.active, pk);
-    mid = `<small>ATTACK</small><b class="pv">${fmt(ap)}</b><span class="bsub">${ap >= dp ? "Hits if not guarded" : "Short by " + fmt(dp - ap)}</span>`;
-    defPrev = `<small>DEFENSE</small><b class="pv">${fmt(dp)}</b><span class="bsub">${esc(pts.card.name)}</span>`;
+    mid = `<small>Attack</small><b class="pv">${fmt(ap)}</b><span class="bsub">${ap >= dp ? "Hits if not guarded" : "Short by " + fmt(dp - ap)}</span>`;
+    defPrev = `<small>Defense</small><b class="pv">${fmt(dp)}</b><span class="bsub">${esc(pts.card.name)}</span>`;
   }
   document.querySelector(".center").classList.toggle("previewing", !!defPrev);
-  setHTML($("#def"), defPrev || B ? defPrev || `<small>DEFENSE</small><b class="cu" data-k="def"></b>${gsh ? `<span class="gsh">🛡 +${fmt(gsh)} guard</span>` : ""}${B.perfect ? `<span class="perfect">🛡 Can't be hit</span>` : ""}` : "");
+  setHTML($("#def"), defPrev || B ? defPrev || `<small>Defense</small><b class="cu" data-k="def"></b>${gsh ? `<span class="gsh">Guard +${fmt(gsh)}</span>` : ""}${B.perfect ? `<span class="perfect">Can't be hit</span>` : ""}` : "");
   // revealed cards (drive / damage checks): beside the table, as small pictures you can point at; inline only when there's no side room
   const rb = $("#revealBox");
   const side = window.innerWidth - (document.querySelector(".mat") ? document.querySelector(".mat").getBoundingClientRect().right : window.innerWidth) >= 150;
   if (rb) {
     rb.hidden = !(S.reveal.length && side);
-    setHTML(rb, S.reveal.length && side ? `<small>REVEALED</small>${S.reveal.slice(-6).map((r) => `<div class="rvc${r.card.trigger ? " rt" : ""}">${cardHTML(r.card, {}, null, null, " mini")}<span>${r.type}${r.card.trigger && TRIG[r.card.trigger] ? " " + TRIG[r.card.trigger].icon : ""}</span></div>`).join("")}` : "");
+    setHTML(rb, S.reveal.length && side ? `<small>Revealed</small>${S.reveal.slice(-6).map((r) => `<div class="rvc${r.card.trigger ? " rt" : ""}">${cardHTML(r.card, {}, null, null, " mini")}<span>${r.type}${r.card.trigger && TRIG[r.card.trigger] ? " " + TRIG[r.card.trigger].icon : ""}</span></div>`).join("")}` : "");
   }
   if (S.reveal.length && !side) mid += `<span class="reveal">${S.reveal.map((r) => `<span class="rv ${r.card.trigger ? "rt" : ""}">${r.type}: ${esc(r.card.name)} ${r.card.trigger ? TRIG[r.card.trigger].icon : ""}</span>`).join("")}</span>`;
   setHTML($("#mid"), mid);
@@ -1472,13 +1472,13 @@ function actionsHTML(S, v) {
       // abilities: the unit glows and is used from its own menu (aura)
     }
     const me = S.players[S.active];
-    if (me.useEnergy && me.energy >= 7 && me.egTurn !== S.turn) h += b("egdraw", "⚡ Energy-Blast 7: draw 1", "on");
-    if (S.turn === 1) return h + hint("First turn: no attacks") + b("end", "End turn ▶", "go");
-    return h + b("end", "End turn", "ghost") + b("battle", "Battle ▶", "go");
+    if (me.useEnergy && me.energy >= 7 && me.egTurn !== S.turn) h += b("egdraw", "Energy-Blast 7: draw 1", "on");
+    if (S.turn === 1) return h + hint("First turn: no attacks") + b("end", "End turn", "go");
+    return h + b("end", "End turn", "ghost") + b("battle", "Battle", "go");
   }
   if (S.phase === "battle") {
     h += hint(ui.attacker ? (ui.boostAsk ? "Pick the booster" : "Tap a target") : "Tap a standing front unit to attack");
-    return h + b("end", "End turn ▶", ui.attacker ? "ghost" : "go");
+    return h + b("end", "End turn", ui.attacker ? "ghost" : "go");
   }
   return "";
 }
@@ -1837,7 +1837,7 @@ function renderDoing(S, v) {
   if (!on) { bar.hidden = true; menu.hidden = true; DO.uid = null; document.querySelectorAll(".dsel").forEach((el) => el.classList.remove("dsel")); return; }
   const mine = myStep(S, v), by = S.players[S.judge.by];
   bar.hidden = false;
-  setHTML(bar, `<div class="tb-text"><b>✋ ${esc(S.judge.name || "Card")}</b><span>${esc(S.judge.text)}</span></div>
+  setHTML(bar, `<div class="tb-text"><b>${esc(S.judge.name || "Card")}</b><span>${esc(S.judge.text)}</span></div>
     ${mine ? `<div class="tb-help">Do it on the table: click a card, then where it goes (or use the menu beside it).</div>
     <div class="tb-btns"><button class="go" data-opt="done">Done ✓</button><button data-opt="skip" class="ghost">Skip</button>
       <span class="tb-sep"></span><button data-dop="draw">Draw 1</button><button data-dop="shuffle">Shuffle deck</button><button data-dop="deck">Look at deck</button>
@@ -2087,7 +2087,7 @@ function renderFightMenu() {
     ${tog("confirm", "Confirmations", "End the phase? · Take the attack?")}
     <label class="fm-tog"><input type="checkbox" data-sound ${Sound.muted && !Sound.muted() ? "checked" : ""}><span><b>Sound</b><small>Game sounds</small></span></label>
     <h4>Fight</h4>
-    <div class="fm-acts"><button class="go" data-fm="final" ${canFinal ? "" : "disabled"}>🔥 Declare the Final Turn</button><button class="danger" data-fm="concede" ${S.winner === null ? "" : "disabled"}>🏳 Concede</button></div>
+    <div class="fm-acts"><button class="go" data-fm="final" ${canFinal ? "" : "disabled"}>Declare the Final Turn</button><button class="danger" data-fm="concede" ${S.winner === null ? "" : "disabled"}>Concede</button></div>
     <h4>Keys</h4>
     <p class="muted fm-note"><kbd>Z</kbd> / <kbd>Enter</kbd> the main button · <kbd>X</kbd> cancel, No, end the phase · <kbd>S</kbd> your soul · <kbd>B</kbd> this menu · right-click a card to pin it</p>`);
 }

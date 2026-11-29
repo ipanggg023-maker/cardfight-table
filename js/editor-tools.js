@@ -48,7 +48,7 @@ const Tools = (() => {
     ["Column: +5000 if another unit is in this unit's column (Friend)", { kind: "CONT", zone: "RC", once: "", conds: [{ type: "count", what: "myColumn", op: "ge", n: 1 }], costs: [], effects: [{ type: "power", target: "self", amount: 5000 }] }],
     ["RevolDress: at the end of its battle, ride it as [Stand] (CB 1)", { kind: "AUTO", zone: "RC", when: "battleEnd", once: "turn", conds: [], costs: [{ type: "CB", n: 1 }], effects: [{ type: "rideBy", from: "self", stand: true }] }],
     ["Prison: imprison 1 of your opponent's rear-guards", { kind: "ORDER", once: "", conds: [], costs: [], effects: [{ type: "move", from: "oppRC", to: "prison", n: 1, chooser: "me" }] }],
-    ["✋ Manual effect (type what the card does)", { kind: "AUTO", zone: "VC/RC", when: "attack", once: "", conds: [], costs: [], effects: [{ type: "manual", text: "Describe what the card does" }] }],
+    ["Manual effect (type what the card does)", { kind: "AUTO", zone: "VC/RC", when: "attack", once: "", conds: [], costs: [], effects: [{ type: "manual", text: "Describe what the card does" }] }],
   ];
   let mine = null; // [{id, name, data}] from the server (admins) or localStorage (guests)
   const LS = "vt-ab-templates";
@@ -148,8 +148,8 @@ function renderBoard() {
   }
   const keys = Object.keys(rows).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const pct = (r) => Math.round((((r.auto || 0) + (r.manual || 0) + (r.vanilla || 0)) / r.n) * 100);
-  box.innerHTML = `<div class="bd-head"><b>Progress by set</b><span class="muted">done = ✅ automatic + ✋ manual + · no abilities</span><button data-board="close">✕</button></div>
-    <table class="bd"><thead><tr><th>Set</th><th>Cards</th><th>Done</th><th>✅</th><th>✋</th><th>⚠</th><th>◻</th><th>·</th></tr></thead><tbody>
+  box.innerHTML = `<div class="bd-head"><b>Progress by set</b><span class="muted">done = ✓ automatic + ✎ manual + · no abilities</span><button data-board="close">✕</button></div>
+    <table class="bd"><thead><tr><th>Set</th><th>Cards</th><th>Done</th><th>✓</th><th>✎</th><th>!</th><th>–</th><th>·</th></tr></thead><tbody>
     ${keys.map((k) => { const r = rows[k], p = pct(r); return `<tr data-set="${esc(k === "(no set)" ? "" : k)}"><td>${esc(k)}</td><td>${r.n}</td><td><span class="bar"><i style="transform:scaleX(${p / 100})"></i></span> ${p}%</td><td>${r.auto || ""}</td><td>${r.manual || ""}</td><td>${r.gaps || ""}</td><td>${r.none || ""}</td><td>${r.vanilla || ""}</td></tr>`; }).join("")}</tbody></table>`;
 }
 $("#qset").addEventListener("change", renderList);
@@ -198,7 +198,7 @@ function renderTrigPick() {
   const todo = cards.filter((c) => c.type === "trigger" && !c.trigger);
   const sets = [...new Set(todo.flatMap(Tools.setsOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const list = todo.filter((c) => !TP.set || Tools.setsOf(c).includes(TP.set));
-  box.innerHTML = `<div class="bd-head"><b>⚠ Trigger types</b><span class="muted">${todo.length.toLocaleString()} trigger units without a type. Look at the icon on the picture and click its type.</span>
+  box.innerHTML = `<div class="bd-head"><b>Trigger types</b><span class="muted">${todo.length.toLocaleString()} trigger units without a type. Look at the icon on the picture and click its type.</span>
       <select id="tpSet"><option value="">All sets</option>${sets.map((s) => `<option ${s === TP.set ? "selected" : ""}>${esc(s)}</option>`).join("")}</select><button data-tp="close">✕</button></div>
     <div class="tp-grid">${list.slice(0, TP.shown).map((c) => `<div class="tp-card" data-id="${esc(c.id)}">${face(c)}<small>${esc(c.name)}</small><span class="tp-btns">${Object.entries(TRIG).map(([k, x]) => `<button data-tpk="${k}" title="${esc(x.name)}">${x.icon}</button>`).join("")}</span></div>`).join("") || '<p class="muted">Nothing left here.</p>'}</div>
     ${list.length > TP.shown ? `<div class="btnrow"><button data-tp="more">Show more (${(list.length - TP.shown).toLocaleString()} left)</button></div>` : ""}`;
@@ -409,7 +409,7 @@ if (rereadBtn) {
     const plan = rereadPlan(await DB.all("cards"));
     if (!plan.length) return toast("Every card already matches today's reader");
     const fewer = plan.reduce((n, p) => n + p.fewer, 0);
-    if (!window.confirm(`${plan.length} card(s) get the new reading (${fewer} hand step(s) fewer in total). Each change is kept in 🕘 History. Go ahead?`)) return;
+    if (!window.confirm(`${plan.length} card(s) get the new reading (${fewer} hand step(s) fewer in total). Each change is kept in History. Go ahead?`)) return;
     await DB.putMany("cards", plan.map((p) => p.next));
     await reload();
     // the open card: show the new reading (with unsaved edits it stays as it is; saving it then keeps its own abilities)

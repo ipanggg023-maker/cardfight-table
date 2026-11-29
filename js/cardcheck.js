@@ -11,7 +11,7 @@ const CardCheck = (() => {
     manual: { icon: "✎", label: "Uses Manual" },
     gaps: { icon: "!", label: "Needs work" },
     none: { icon: "–", label: "No blocks yet" },
-    vanilla: { icon: "✓", label: "No abilities (nothing to do)" },
+    vanilla: { icon: "·", label: "No abilities (nothing to do)" },
   };
   // Patterns in card text that no block can do yet (from docs/abilities/catalogue.md). Remove a row when its block exists.
   // Covered since Ability Language v2 step 1–3: for each, if you did, choose one of the following, top/bottom of deck,
