@@ -119,13 +119,16 @@ const Game = (() => {
       log(`${P(0).name}: ${a} · ${P(1).name}: ${b}`);
       if (a !== b) w = beats[a] === b ? 0 : 1;
       else log("A tie: again");
+      S.rpsShow = { picks: [a, b], winner: w, round: round + 1 }; // both screens show who threw what and who won
       onChange();
+      await beat("rpsShow");
+      if (S !== game) return;
     }
     if (w === null) w = Math.floor(Math.random() * 2);
     const [f] = await choose(w, "You won! Choose either to go first or go second.", [{ id: "1st", label: "Go first" }, { id: "2nd", label: "Go second" }], 1, 1, true);
     if (S !== game) return;
     const first = f === "2nd" ? 1 - w : w;
-    Object.assign(S, { first, active: first, controller: first, phase: "mulligan" });
+    Object.assign(S, { first, active: first, controller: first, phase: "mulligan", rpsShow: null });
     log(`Game start! ${P(first).name} goes first (draws on turn 1 but can't attack)`);
     onChange();
   }

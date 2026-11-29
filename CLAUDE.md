@@ -39,6 +39,10 @@ The UI follows the 'Vanguard Table UI' design canvas (login, lobby, fight table,
 - Banners: one for every phase (`queueBanner`): End Phase (the turn that ended) → Stand & Draw → Main Phase → Battle Phase, "Your turn" / "Opponent's turn".
 - Bot levels Easy / Hard (= "normal") / Very Hard ("veryhard": guards earlier, sentinel at 4); boss levels are labelled Easy / Hard.
 
+## Upright phones and rock-paper-scissors (2026-11-29; overrides the "turn your phone sideways" cover)
+- Portrait ≤ 600px: `body.tall` + `MAT_LAYOUT_TALL` (mats.js; `matLayout()` in ui.js, `TALL` media query, redraws on rotate): order / crest left, trigger / drop right, damage as upright cards side by side under the circles (`dmgAxis: "x"`), plates compact (opponent top-right, you bottom-left), dock bottom-right, the hand a sideways-scrolling strip (bigger while picking). CSS "v17".
+- RPS: engine `S.rpsShow` {picks:[p0,p1], winner, round} + beat `rpsShow` (2600 ms); ui `renderRps` shows both throws and YOU WIN / YOU LOSE / TIE; the next window repeats it in one line (`rpsLine`). Test `rps.test.cjs`.
+
 ## Centre windows and card window (2026-11-29, user: "like DD2"; overrides the older "no panels" and docked card detail notes)
 - `#popup` (ui.js `showPop` / `abilityPop` / `renderAsk`, style.css v15): confirmations, "Select the ability to resolve" (the card, its printed line, tray of waiting cards, Activate / Don't use / Detail), yes / no and "choose one" questions, and a glowing card with several actions. "Look at the field" folds it. Choosing on the table (units, targets, guards, hand, `#cardrow`, ride step) stays in the strip `#pickbar`. Z = the gold button, X only ever says no / cancel. Engine ability options carry `abi` (index in card.abilities) for the printed line.
 - No card detail panel any more (`#info` is gone): double-click, right-click, long press or C opens the card window (`openDetail` → `CardInfo.open`, js/cardinfo.js is loaded by index.html).

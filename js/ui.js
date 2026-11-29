@@ -363,8 +363,13 @@ const boxCSS = (r, opp) => {
   return `left:${l}%;top:${t}%;width:${rr - l}%;height:${b - t}%`;
 };
 // Damage box i (0–5) inside the damage zone, as top/height % of the zone (mirrored on the opponent's mat)
+// phones held upright get the tall table (js/mats.js MAT_LAYOUT_TALL); turning the phone redraws it
+const TALL = window.matchMedia ? matchMedia("(orientation: portrait) and (max-width: 600px)") : { matches: false };
+const matLayout = () => (TALL.matches ? MAT_LAYOUT_TALL : MAT_LAYOUT);
+if (TALL.addEventListener) TALL.addEventListener("change", () => { if (Game.state()) { FX.reset(); scheduleRender(); } });
 function dmgBox(i, opp) {
-  const [top, bot] = MAT_LAYOUT.dmgSlots[i];
+  const [top, bot] = matLayout().dmgSlots[i];
+  if (matLayout().dmgAxis === "x") return `left:${opp ? 100 - bot : top}%;width:${bot - top}%;top:0;height:100%;z-index:${i + 1}`;
   return `top:${opp ? 100 - bot : top}%;height:${bot - top}%;z-index:${i + 1}`;
 }
 const backHTML = (cls = "") => `<span class="cback${cls}"></span>`;
@@ -384,8 +389,8 @@ const zoneCard = (c, extra = "") => cardHTML(c, {}, null, null, " zc" + extra);
 function renderSide(root, pi, side) {
   const S = Game.state(), p = S.players[pi], v = view(), opp = side === "opp";
   setSleeve(root, pi);
-  const L = MAT_LAYOUT;
-  const skey = `${pi}|v6`;
+  const L = matLayout();
+  const skey = `${pi}|v6|${L.dmgAxis || "y"}`;
   if (root._skey !== skey) {
     root._skey = skey;
     root.innerHTML = `<div class="mat classic v6 ${side}">
@@ -418,7 +423,8 @@ function renderSide(root, pi, side) {
   }
   for (const a of p.accel || []) {
     if (P.slots[a.key]) continue;
-    const x = a.side === "L" ? -9 - 19 * a.idx : 109 + 19 * a.idx, y = MAT_LAYOUT.slots.fl[1];
+    // accel circles sit beside the table; upright phones have no room there, so they sit over the side columns
+    const x = TALL.matches ? (a.side === "L" ? 10 + 8 * a.idx : 90 - 8 * a.idx) : a.side === "L" ? -9 - 19 * a.idx : 109 + 19 * a.idx, y = matLayout().slots.fl[1];
     const el = document.createElement("div");
     el.className = "slot accel";
     el.style.cssText = opp ? `left:${100 - x}%;top:${100 - y}%` : `left:${x}%;top:${y}%`;
@@ -897,6 +903,30 @@ document.addEventListener("click", (e) => {
   openAbMenu(anchor, [...ui.usable.get(key).map((x) => ({ ...x, main: true })), ...(normal ? [normal] : [])], key);
 }, true);
 
+// ---------- rock-paper-scissors: what both players threw, and who won ----------
+const RPS = { rock: ["✊", "Rock"], paper: ["✋", "Paper"], scissors: ["✌", "Scissors"] };
+function renderRps(S, v) {
+  let el = $("#rps");
+  const R2 = S.phase === "rps" ? S.rpsShow : null;
+  // shown while the moment plays, then stays for whoever is only waiting (a window of your own replaces it)
+  const show = !!R2 && (S.beat === "rpsShow" || !(S.pending && S.pending.player === v));
+  if (!show) { if (el) { el.hidden = true; el._h = ""; } return; }
+  if (!el) { el = document.createElement("div"); el.id = "rps"; el.className = "rps"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  const won = R2.winner === null ? null : R2.winner === v;
+  const side = (pi, who) => { const [icon, name] = RPS[R2.picks[pi]] || ["?", ""]; return `<div class="rps-side${R2.winner === pi ? " win" : R2.winner === null ? "" : " lose"}"><small>${who}</small><i>${icon}</i><b>${name}</b><span>${esc(S.players[pi].name)}</span></div>`; };
+  const note = won === null ? "Throw again" : S.beat === "rpsShow" ? (won ? "You choose: go first or second" : `${esc(S.players[R2.winner].name)} chooses who goes first`) : `Waiting for ${esc(S.players[S.controller].name)} to choose…`;
+  setHTML(el, `<div class="rps-box"><div class="rps-row">${side(v, "YOU")}<em>VS</em>${side(1 - v, "OPPONENT")}</div>
+    <h2 class="${won === null ? "tie" : won ? "won" : "lost"}">${won === null ? "TIE" : won ? "YOU WIN" : "YOU LOSE"}</h2><p>${note}</p></div>`);
+  el.hidden = false;
+}
+// the last throw in one line (shown inside the next window)
+function rpsLine(S, v) {
+  const R2 = S.phase === "rps" ? S.rpsShow : null;
+  if (!R2) return "";
+  const say = (pi) => (RPS[R2.picks[pi]] || ["?", ""]).join(" ");
+  return `<p class="rps-line">You ${say(v)} · ${esc(S.players[1 - v].name)} ${say(1 - v)} — <b>${R2.winner === null ? "tie" : R2.winner === v ? "you win" : "you lose"}</b></p>`;
+}
+
 // ---------- moments: the opponent's draw, key ride cut-in, SKILL strip ----------
 const MO = { oppHand: null, ride: "", resolveN: 0, logN: -1, beat: "", won: false, fight: -1, scene: 0 };
 const TRIG_TINT = { crit: "#ffd23f", draw: "#5fd0ff", front: "#ff7a3d", heal: "#6dff9a", stand: "#c8a6ff", over: "#ffffff" };
@@ -1266,6 +1296,7 @@ function render() {
   const S = Game.state();
   if (!S) return;
   const v = view();
+  document.body.classList.toggle("tall", TALL.matches);
   preloadPictures(); // cheap after the first time: every picture is already in the cache
   FX.before();
   placePlates();
@@ -1327,6 +1358,7 @@ function render() {
   if (hEl && hEl.textContent !== hTxt) hEl.textContent = hTxt;
   if (!$("#logDrawer").hidden) setHTML($("#log"), S.log.map((l) => `<li>${esc(l)}</li>`).join(""));
   renderPending(S, v);
+  renderRps(S, v);
   renderDoing(S, v);
   renderCheckZoom(S, v);
   renderMoments(S, v);
@@ -1548,7 +1580,8 @@ function renderAsk(S, v) {
     const yesNo = p.options.some((o) => o.label === "Yes");
     const opts = p.options.map((o) => `<button class="${ui.pick.has(String(o.id)) || (yesNo && o.label === "Yes") ? "go" : "ghost"}" data-opt="${esc(o.id)}">${esc(o.label)}</button>`).join("");
     const long = p.options.some((o) => String(o.label).length > 24);
-    showPop(`<h2 class="pop-q">${esc(p.prompt)}</h2>${count ? `<small>${count}</small>` : ""}<div class="pop-btns${long ? " stack" : ""}">${opts}${okBtn}</div>`, "q|" + p.prompt + "|" + p.options.map((o) => o.id).join(","), "choose");
+    if (S.beat === "rpsShow") return true;
+    showPop(`${rpsLine(S, v)}<h2 class="pop-q">${esc(p.prompt)}</h2>${count ? `<small>${count}</small>` : ""}<div class="pop-btns${long ? " stack" : ""}">${opts}${okBtn}</div>`, "q|" + p.prompt + "|" + p.options.map((o) => o.id).join(","), "choose");
     return true;
   }
   setHTML(bar, `<span class="pb-q">${esc(p.prompt)}</span>${how ? `<small>${how}${multi ? ` · ${count}` : ""}</small>` : ""}${okBtn}`);

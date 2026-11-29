@@ -1019,11 +1019,6 @@ body.game { --ch: calc(var(--mh) * 0.43); --cw: calc(var(--ch) * 0.716); }
   .dock, #actions.dock { transform: scale(.85); transform-origin: 100% 100%; }
   .banner span { font-size: .85rem; }
 }
-/* phones held upright: the game screen asks to turn the phone (every other page works upright) */
-@media (orientation: portrait) and (max-width: 600px) {
-  body.game::after { content: "↻  Turn your phone sideways to play"; position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
-    padding: 24px; text-align: center; background: #050b16; color: #fff; font: 700 1.1rem var(--display); letter-spacing: .04em; }
-}
 /* tablets and small laptops (900–1300 px wide): the table takes the width; the card detail shows over it instead of in a column */
 @media (min-width: 901px) and (max-width: 1300px) and (min-height: 601px) {
   body.game { --mw: min(calc(100vw - 230px), calc((100vh - 20px) / 2.45 / 0.3609)); }
@@ -1494,3 +1489,101 @@ body.cam #revealBox, body.cam #actions, body.cam .hud-tl { opacity: 0; transitio
 }
 @media (max-width: 520px) { .pop-card { width: 90px; } .pop-card.wide { width: 120px; } }
 @media (prefers-reduced-motion: reduce) { .popup .pop { animation: none; } }
+
+/* ---------- v16: rock-paper-scissors result: both throws side by side, the winner lit ---------- */
+.rps { position: fixed; inset: 0; z-index: 41; display: grid; place-items: center; padding: 12px; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, #020814e6, #02081488 60%, #02081440); }
+.rps[hidden] { display: none; }
+.rps-box { display: grid; justify-items: center; gap: 10px; width: min(440px, 94vw); padding: 18px 16px 14px; border-radius: 10px; border: 1px solid #f2b94b80;
+  background: linear-gradient(180deg, #172c4cfa, #08101ffc); box-shadow: 0 24px 60px #000c; animation: popIn .25s cubic-bezier(.2,.85,.25,1) both; }
+.rps-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; width: 100%; }
+.rps-row > em { font: 900 1.2rem var(--display); color: var(--gold); }
+.rps-side { display: grid; justify-items: center; gap: 2px; padding: 10px 4px; border-radius: 8px; border: 2px solid #2c4a74; background: #0b1628; min-width: 0; }
+.rps-side small { font: 800 .65rem var(--display); letter-spacing: .14em; color: var(--muted); }
+.rps-side i { font-style: normal; font-size: 3.6rem; line-height: 1.1; animation: rpsThrow .4s cubic-bezier(.2,1.6,.4,1) both; }
+.rps-side b { font: 800 1rem var(--display); color: #fff; }
+.rps-side span { font-size: .72rem; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rps-side.win { border-color: var(--gold); box-shadow: 0 0 18px #f2b94b88; }
+.rps-side.lose { opacity: .55; }
+@keyframes rpsThrow { from { transform: translateY(-24px) scale(1.6); opacity: 0; } }
+.rps-box h2 { margin: 0; font: italic 900 2rem var(--display); letter-spacing: .08em; text-shadow: 0 3px 0 #000; }
+.rps-box h2.won { color: var(--gold); } .rps-box h2.lost { color: #ff6d7d; } .rps-box h2.tie { color: #c9d6ea; }
+.rps-box p { margin: 0; font-size: .82rem; color: #c9d6ea; text-align: center; }
+.rps-line { margin: 0; font-size: .85rem; color: #c9d6ea; text-align: center; } .rps-line b { color: var(--gold); text-transform: uppercase; }
+@media (orientation: landscape) and (max-height: 600px) { .rps-box { padding: 8px 14px; gap: 4px; } .rps-side { padding: 4px; } .rps-side i { font-size: 2.2rem; } .rps-box h2 { font-size: 1.3rem; } }
+@media (prefers-reduced-motion: reduce) { .rps-box, .rps-side i { animation: none; } }
+
+/* ---------- v17: phones held upright (body.tall, set by ui.js with the tall table layout) ----------
+   Top: buttons and the opponent's plate, the phase badge. Middle: the two halves and the guardian row.
+   Bottom: your plate and the action buttons, then the hand (scrolls sideways). */
+body.game.tall { --hud-h: 70px; --foot-h: 142px; --mw: min(calc(100vw - 6px), calc((100vh - var(--hud-h) - var(--foot-h)) / 1.7));
+  --mh: calc(var(--mw) * 0.769); --ch: calc(var(--mh) * 0.305); --cw: calc(var(--ch) * 0.716); --gap: calc(var(--mh) * 0.17); overflow: hidden; }
+@supports (height: 100dvh) { body.game.tall { --mw: min(calc(100vw - 6px), calc((100dvh - var(--hud-h) - var(--foot-h)) / 1.7)); } }
+body.game.tall .table { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; padding: var(--hud-h) 0 0 !important; display: grid;
+  grid-template-rows: var(--mh) var(--gap) var(--mh) 1fr !important; grid-template-columns: 100%; justify-items: center; align-content: start; gap: 0; }
+body.game.tall .center { width: var(--mw); height: var(--gap); }
+body.game.tall .center .pw { min-width: 0; padding: 2px 6px; font-size: .7rem; }
+body.game.tall .center .pw b { font-size: 1.1rem; } body.game.tall .center .pw .bsub { font-size: .56rem; }
+body.game.tall .hud-tl { top: 4px; bottom: auto; left: 4px; transform: scale(.82); transform-origin: 0 0; gap: 4px; }
+body.game.tall .rail { position: fixed; top: 42px; left: 4px; right: auto; width: auto; display: flex; gap: 6px; align-items: center; }
+body.game.tall .rail .ph:not(.on), body.game.tall .rail .ph-hint { display: none; }
+body.game.tall .rail .ph-head { font-size: .66rem; padding: 2px 6px; }
+body.game.tall .rail .ph.on { margin: 0; padding: 2px 10px; } body.game.tall .rail .ph.on span { font-size: .78rem; }
+body.game.tall .plate, body.game.tall.plate-out .plate { position: fixed !important; min-width: 0; max-width: 56vw; width: auto !important; padding: 3px 6px; gap: 4px; }
+body.game.tall .plate .cp-av, body.game.tall .plate .chips, body.game.tall .plate .cp-dmg { display: none !important; }
+body.game.tall .plate .pname { font-size: .68rem; gap: 4px; } body.game.tall .plate .cp-stats { gap: 6px; }
+body.game.tall .plate .cp-stats b { font-size: .78rem; } body.game.tall .plate .cp-stats small { font-size: .5rem; }
+body.game.tall .mat.opp .plate { top: 4px !important; right: 4px !important; left: auto !important; bottom: auto !important; display: block; }
+body.game.tall .mat.me .plate { left: 4px !important; right: auto !important; top: auto !important; bottom: 100px !important; }
+body.game.tall .dock, body.game.tall #actions.dock { left: auto; right: 4px; bottom: 100px; max-width: 44vw; padding: 0; background: none; gap: 4px; flex-wrap: nowrap; justify-content: flex-end; }
+body.game.tall .dock .hint { display: none; }
+body.game.tall .dock button, body.game.tall .dock button.go { font-size: .78rem; padding: 9px 10px; }
+body.game.tall .hand { --cw: 62px; --ch: 87px; position: fixed !important; left: 0; right: 0; bottom: 0; transform: none !important; width: 100%; max-width: 100% !important;
+  height: 96px; min-height: 0; margin: 0; padding: 6px 8px 3px; display: flex; flex-wrap: nowrap; justify-content: safe center; align-items: flex-end;
+  overflow-x: auto; overflow-y: hidden; pointer-events: auto; z-index: 7; border: 0; background: linear-gradient(0deg, #050b16f2 60%, #050b1600); scrollbar-width: none; contain: none; }
+body.game.tall .hand > * { pointer-events: auto; flex: none; }
+body.game.tall .hand .hc, body.game.tall .hand:hover .hc { transform: none; margin-left: -6px; }
+body.game.tall .hand .hc:first-child { margin-left: 0; }
+body.game.tall .hand .hc.picked, body.game.tall .hand .hc.chosen > .card { transform: translateY(-5px); }
+body.game.tall .hand .hc.can-play::before { top: -2px; height: 7px; width: 12px; }
+/* picking from the hand (mulligan, guard, costs): a bigger hand over a dimmed table */
+body.game.tall.hand-big { --foot-h: 142px; }
+body.game.tall.hand-big .hand { --cw: 86px; --ch: 120px; height: 134px; z-index: 30; }
+body.game.tall.hand-big::before { display: block; }
+body.game.tall.hand-big .mat.me .plate, body.game.tall.hand-big #actions { bottom: 138px !important; }
+/* the damage cards stand upright, side by side */
+body.game.tall .mat.v6 .dslot, body.game.tall .mat.v6.opp .dslot { right: auto; }
+body.game.tall .mat.v6 .dslot > i { right: 50%; transform: translate(50%, -50%); }
+body.game.tall .mat.v6 .dmgc { inset: 0; padding: 0; overflow: hidden; }
+body.game.tall .mat.v6 .dmgc .dpic, body.game.tall .mat.v6.opp .dmgc .dpic { left: 0; top: 0; width: 100%; height: 100%; transform: none; }
+body.game.tall .mat.v6 .dmgc .cback.side { position: absolute; inset: 0; width: 100%; height: 100%; transform: none; }
+body.game.tall .mat.v6 .dmgc > span { font-size: .5rem; }
+/* smaller labels and chips on the small cards */
+body.game.tall .mat.v6 .mz > small, body.game.tall .mat.v6 .zl { font-size: .45rem; letter-spacing: 0; }
+body.game.tall .mat.v6 .mz > b { font-size: .75rem; }
+body.game.tall .mat .cs.ust { font-size: .6rem; padding: 0 3px; white-space: nowrap; }
+body.game.tall .mat .card { font-size: .5rem; }
+body.game.tall .pickbar { top: 40px; left: 50%; max-width: 98vw; width: max-content; padding: 5px 10px; gap: 4px 6px; z-index: 32; }
+body.game.tall .pickbar .pb-q { font-size: .8rem; } body.game.tall .pickbar small { font-size: .66rem; }
+body.game.tall .pickbar button { padding: 6px 10px; font-size: .76rem; }
+body.game.tall .pickbar .gcount { font-size: .62rem; gap: 3px; margin-left: 0; }
+body.game.tall .reveal-box, body.game.tall .keyhints { display: none; }
+body.game.tall .czoom .czb { font-size: 1rem; }
+body.game.tall .banner span { font-size: 1.2rem; padding: 6px 30px 8px; }
+body.game.tall .drawer { width: min(92vw, 340px); }
+body.game.tall .popup .pop { width: 96vw; padding: 12px 12px 8px; }
+body.game.tall .popup .pop .pop-btns button { min-width: 0; padding: 10px 16px; }
+body.game.tall .cinfo .ci-box { max-height: 94dvh; overflow-y: auto; }
+/* one compact plate: name, then Damage · Deck · Hand on one line */
+body.game { touch-action: manipulation; } /* a double tap reads the card instead of zooming the page */
+body.game.tall .plate .pname { flex-wrap: nowrap; white-space: nowrap; line-height: 1.2; }
+body.game.tall .plate .actmark, body.game.tall .plate .thinking { display: none; }
+body.game.tall .plate .cp-stats { display: flex; gap: 3px; }
+body.game.tall .plate .cp-stats .st { display: inline-flex; flex-direction: row; align-items: baseline; gap: 3px; padding: 0 4px; min-width: 0; }
+body.game.tall .plate.acting { box-shadow: 0 0 0 2px #6fd39a88; }
+body.game.tall .mat .cs.ust { font-size: .52rem; gap: 1px; padding: 0 2px; letter-spacing: 0; }
+body.game.tall .mat .cs.ust svg, body.game.tall .mat .cs.ust img { width: .8em; height: .8em; }
+body.game.tall .plate, body.game.tall.plate-out .plate { width: max-content !important; grid-template-columns: auto !important; }
+body.game.tall .plate .cp-main { min-width: 0; width: max-content; }
+body.game.tall .plate .cp-stats .st { flex: none; width: auto; white-space: nowrap; }
+body.game.tall .plate .cp-stats .st small { display: inline !important; position: static; }
+body.game.tall .plate .cp-stats .st b { position: static; }

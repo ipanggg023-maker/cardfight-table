@@ -19,3 +19,21 @@ const MAT_LAYOUT = {
   deck: [84.6, 51, 95.93, 94],          // DECK
   plate: [0, 0, 10, 10],                // the player plate lives in the screen corner (position fixed); this box is unused
 };
+
+// Phones held upright: a taller half (390 : 300). Five columns: order / crest · the circles · trigger / drop,
+// and a third row with the damage cards side by side (overlapping), the ride deck (G zone) and the deck.
+const MAT_LAYOUT_TALL = {
+  slots: { fl: [30, 16.5], vc: [50, 16.5], fr: [70, 16.5], bl: [30, 48.5], bc: [50, 48.5], br: [70, 48.5] },
+  field: [20.6, 0.4, 79.4, 64.6],
+  damage: [1.5, 67.5, 58.5, 98.5],
+  dmgAxis: "x",
+  dmgSlots: [0, 1, 2, 3, 4, 5].map((i) => [i * 14.15, i * 14.15 + 29.25]), // [left, right] in % of the damage box
+  order: [1.5, 1, 18.5, 32],
+  crest: [1.5, 33, 18.5, 64],
+  trigger: [81.5, 1, 98.5, 32],
+  drop: [81.5, 33, 98.5, 64],
+  ride: [61.5, 67.5, 78.5, 98.5],
+  gzone: [61.5, 67.5, 78.5, 98.5],
+  deck: [81.5, 67.5, 98.5, 98.5],
+  plate: [0, 0, 10, 10],
+};
