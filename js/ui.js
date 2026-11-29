@@ -3,6 +3,8 @@
 const $ = (s) => document.querySelector(s);
 const fmt = (n) => n.toLocaleString("en-US");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+const PREF = (() => { const p = { cut: true, fx: true, confirm: true }; try { Object.assign(p, JSON.parse(localStorage.getItem("vt-fight") || "{}")); } catch { /* private mode */ } return p; })();
+function savePref() { try { localStorage.setItem("vt-fight", JSON.stringify(PREF)); } catch { /* private mode */ } if (typeof Cutscene !== "undefined" && Cutscene.setPrefs) Cutscene.setPrefs(PREF); }
 const hue = (s) => [...String(s || "x")].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);
 
 const ui = { sel: null, mode: null, attacker: null, boost: true, unitSel: null, mull: new Set(), pick: new Set(), online: null };
@@ -304,7 +306,7 @@ function cardInner(c, pi = null, key = null) {
     <div class="cn">${esc(c.name)}</div>
     ${pi !== null && key === "vc" && Game.state().players[pi].slots.vc && Game.state().players[pi].slots.vc.heart ? `<div class="heart">♥ ${esc(Game.state().players[pi].slots.vc.heart.name)}</div>` : ""}
     ${pi !== null && key === "vc" && Game.state().players[pi].slots.vc && Game.state().players[pi].slots.vc.mate ? `<div class="heart mate">⚭ ${esc(Game.state().players[pi].slots.vc.mate.name)}</div>` : ""}
-    <div class="cs">${c.type === "order" ? "" : `<span class="cp${pw !== c.power ? " buffed" : ""}">${fmt(pw)}</span>`}${cr > 1 ? `<span class="cc">★${cr}</span>` : ""}${c.shield && key === null ? `<span class="csh">🛡${c.shield / 1000}k</span>` : ""}</div>${Pics.url(c) ? foilLayers(foilOf(c)) : ""}`; // shield only off the field (hand, guardians); foil by rarity
+    <div class="cs${key !== null && c.type !== "order" ? " ust" : ""}">${key !== null && c.type !== "order" ? `<span class="cc">★${cr}</span>${typeof TrigIcon !== "undefined" ? TrigIcon.sword() : ""}` : ""}${c.type === "order" ? "" : `<span class="cp${pw !== c.power ? " buffed" : ""}">${fmt(pw)}</span>`}${cr > 1 && key === null ? `<span class="cc">★${cr}</span>` : ""}${c.shield && key === null ? `<span class="csh">🛡${c.shield / 1000}k</span>` : ""}</div>${Pics.url(c) ? foilLayers(foilOf(c)) : ""}`; // shield only off the field (hand, guardians); foil by rarity
 }
 function cardHTML(c, s = {}, pi = null, key = null, extra = "") {
   seen.set(c.uid, c);
@@ -592,7 +594,7 @@ document.addEventListener("pointerover", (e) => {
 // Battle moments (attack, hit, guard, triggers, ride) are read from new log lines. Only transform / opacity animate.
 // Players who prefer reduced motion get no animations.
 const FX = (() => {
-  const reduced = () => !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const reduced = () => FX_FAST();
   const EASE = "cubic-bezier(.2,.8,.2,1)";
   let layer = null, svg = null, prev = null, prevWhere = new Map(), lastN = 0, lastView = null, lastBattle = "", pow = new Map();
   function ensure() {
@@ -751,6 +753,10 @@ const FX = (() => {
         for (const [uid, o] of prev) if (!now.has(uid)) { const z = zoneEl(where.get(uid)); if (z) ghost(o, z.getBoundingClientRect()); }
       }
       prev = null;
+      if (!reduced() && !switched && !newGame) for (const [uid, w] of where) {
+        const was = prevWhere.get(uid);
+        if (was && /:hand$/.test(was) && /:slot:/.test(w)) { const [pi, , key] = w.split(":"); const el = slotEl(pi, key); ring(el, "#ffd86b"); setTimeout(() => ring(el, "#6fd39a"), 160); }
+      }
       prevWhere = where;
       // battle moments from the log lines written since the last redraw
       const n = Math.min(S.log.length, Math.max(0, (S.logN || 0) - lastN));
@@ -844,7 +850,11 @@ document.addEventListener("click", (e) => {
   const gb = t.closest && t.closest("#pickbar [data-grd]");
   if (gb) {
     e.stopPropagation();
-    if (gb.dataset.grd === "done") { ui.gpick = null; ui.sel = null; act(Game.confirmGuard()); return; }
+    if (gb.dataset.grd === "done") {
+      const B0 = Game.state().battle, go = () => { ui.gpick = null; ui.sel = null; act(Game.confirmGuard()); };
+      if (B0 && !B0.perfect && Game.attackPower() >= Game.defensePower()) return askConfirm("Take the attack?", go);
+      go(); return;
+    }
     const list = [...(ui.gpick || [])]; ui.gpick = null;
     (async () => { for (const u of list) { const r = await Game.guard(u); if (r && !r.ok) { toast(r.msg); break; } } render(); })();
     return;
@@ -902,6 +912,8 @@ function renderMoments(S, v) {
   if (S.beat === "fightStart" && MO.fight !== S.logN) {
     MO.fight = S.logN;
     const first = S.players[S.first];
+    const side = (pi) => { const p = S.players[pi], key = (p.ride || []).slice().sort((a, b) => (+b.grade || 0) - (+a.grade || 0))[0] || (p.slots.vc && p.slots.vc.card); return { name: p.name, hue: hue(p.name), card: key }; };
+    Cutscene.play("vs", { left: side(v), right: side(1 - v) });
     Cutscene.play("fight", { mine: S.first === v, sub: S.first === v ? "You go first" : `${first ? first.name : "Opponent"} goes first` });
     Sound.play("keyRide");
     if (!reduced) setTimeout(() => ["#me", "#opp"].forEach((id, i) => {
@@ -910,6 +922,12 @@ function renderMoments(S, v) {
       try { el.animate([{ transform: "perspective(700px) rotateY(90deg) scale(1.15)" }, { transform: "perspective(700px) rotateY(0deg) scale(1.08)", offset: 0.6 }, { transform: "none" }], { duration: 520, delay: i * 120, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards", composite: "add" }); } catch { /* old browser */ }
       setTimeout(() => FX.ring && FX.ring(P.slots.vc, "#f2b94b"), 300 + i * 120);
     }), 1350);
+  }
+  // Final Turn (fight menu): a big call-out on both screens
+  if (S.beat === "finalTurn" && S.finalTurn && MO.final !== S.finalTurn.turn) {
+    MO.final = S.finalTurn.turn;
+    Cutscene.play("final", { mine: S.finalTurn.pi === v, sub: S.players[S.finalTurn.pi].name });
+    Sound.play("skill");
   }
   // overDress / XoverDress / Legion (engine S.scene + beat "dress" / "legion"): a full-screen scene with the card
   const SC = S.scene;
@@ -1015,7 +1033,7 @@ function nextSkillBanner() {
   const src = Pics.url(card);
   let txt = "";
   try { txt = ab ? printedLine(card, ab) || describeAbility(ab) : ""; } catch { txt = ""; }
-  txt = txt.replace(/^\[(AUTO|ACT|CONT|ORDER|BLITZ)\]\s*/i, "");
+  txt = txt.replace(/^\[(AUTO|ACT|CONT|ORDER|BLITZ)\]\s*:?\s*/i, "");
   const el = document.createElement("div");
   // long texts (newer cards often have several sentences): smaller letters, more lines, more time on screen
   const len = txt.length, size = len > 340 ? " xlong" : len > 170 ? " long" : "";
@@ -1183,10 +1201,10 @@ function checkZoomOut(box, v) {
 }
 
 // Every battle moment waits on screen (js/pace.js) so both players can follow it; the test table and hidden tabs barely wait
-Game.setPace((kind) => new Promise((ok) => setTimeout(ok, Pace.ms(kind, { reduced: FX_FAST(), hidden: document.hidden, test: !!ui.test }))));
+Game.setPace((kind) => new Promise((ok) => setTimeout(ok, Pace.ms(kind, { reduced: FX_FAST(), hidden: document.hidden, test: !!ui.test, noCut: !PREF.cut }))));
 // Dear Days 2 flow on the game screen: the battle phase ends by itself, every AUTO waits for Activate (text shown)
 Game.setFlow({ autoEnd: true, confirmAuto: true });
-function FX_FAST() { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
+function FX_FAST() { return !PREF.fx || !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
 
 // ---------- full render ----------
 function render() {
@@ -1249,6 +1267,7 @@ function render() {
   const usable = usableMap(S, v);
   const picked = (c) => (handPick && handPick.has(String(c.uid)) ? (ui.pick.has(String(c.uid)) ? " chosen" : " can-choose") : "") + ((S.phase === "mulligan" ? ui.mull.has(c.uid) : ui.sel === c.uid) ? " picked" : "") + (usable.has(`uid:${c.uid}`) ? " aura" : "");
   renderHand(mine.hand, picked);
+  markPlayable(S, v);
   setHTML($("#actions"), actionsHTML(S, v));
   const hEl = $("#rail .ph-hint"), hTxt = ($("#actions .hint") || {}).textContent || "";
   if (hEl && hEl.textContent !== hTxt) hEl.textContent = hTxt;
@@ -1258,6 +1277,8 @@ function render() {
   renderCheckZoom(S, v);
   renderMoments(S, v);
   renderAura(S, v, usable);
+  renderKeyHints();
+  if (!$("#fightMenu").hidden) renderFightMenu();
   if (ui.test) renderTest(S);
   $("#win").hidden = S.winner === null;
   if (S.winner !== null) $("#winText").textContent = S.winner < 0 ? "Draw game!" : `${S.players[S.winner].name} wins!`;
@@ -1530,10 +1551,10 @@ function onAction(a, el) {
     case "stride": return act(Game.stride());
     case "skipStride": return act(Game.skipStride());
     case "gguard": return act(Game.gGuard());
-    case "battle": Object.assign(ui, { sel: null, unitSel: null, mode: null }); ui.confirmAsk = { text: "End the Main Phase?", run: () => act(Game.toBattle()) }; return render();
+    case "battle": Object.assign(ui, { sel: null, unitSel: null, mode: null }); return askConfirm("End the Main Phase?", () => act(Game.toBattle()));
     case "boost": ui.boost = !ui.boost; return render();
     case "confirm": ui.sel = null; return act(Game.confirmGuard());
-    case "end": Object.assign(ui, { sel: null, attacker: null, unitSel: null, mode: null, boostAsk: false }); ui.confirmAsk = { text: Game.state().phase === "battle" ? "End the Battle Phase?" : "End your turn?", run: () => act(Game.endTurn()) }; return render();
+    case "end": Object.assign(ui, { sel: null, attacker: null, unitSel: null, mode: null, boostAsk: false }); return askConfirm(Game.state().phase === "battle" ? "End the Battle Phase?" : "End your turn?", () => act(Game.endTurn()));
     case "restart":
       if (ui.online) {
         if (ONLINE !== "host") return toast("The host starts the next game");
@@ -1848,3 +1869,118 @@ $("#testBody").addEventListener("click", async (e) => {
 });
 $("#testBtn").addEventListener("click", () => { $("#testBox").hidden = !$("#testBox").hidden; render(); });
 $("#testClose").addEventListener("click", () => { $("#testBox").hidden = true; });
+
+// ---------- fight menu, keyboard play, playable markers (2026-11-29, docs/research/dd2-battle-deep.md) ----------
+if (typeof Cutscene !== "undefined" && Cutscene.setPrefs) Cutscene.setPrefs(PREF);
+// a yes / no question in the question bar, unless the player switched confirmations off in the fight menu
+function askConfirm(text, run) {
+  if (!PREF.confirm) { run(); return; }
+  ui.confirmAsk = { text, run };
+  render();
+}
+// hand cards you can play right now (main phase: units up to your vanguard's grade, orders) carry a marker
+function markPlayable(S, v) {
+  const on = S.phase === "main" && S.active === v && !S.pending && !S.battle && S.winner === null && myMove();
+  const vc = S.players[v].slots.vc, vg = vc ? +vc.card.grade || 0 : -1;
+  document.querySelectorAll("#hand [data-hand]").forEach((el) => {
+    const c = on && S.players[v].hand.find((x) => String(x.uid) === el.dataset.hand);
+    el.classList.toggle("can-play", !!(c && ((c.type === "order") || (c.type !== "g" && (+c.grade || 0) <= vg))));
+  });
+}
+// trigger information (fight menu): for you, each trigger type out of the deck (not in deck or hand) / in the deck list;
+// for the opponent, the ones seen in open zones / "?"
+const TRIG_ORDER = ["crit", "draw", "front", "heal", "over", "stand"];
+function zoneCards(S, pi, open) {
+  const p = S.players[pi], out = [];
+  const zones = open ? ["drop", "damage", "soul", "bind", "removed", "orderZone", "gUp"] : ["deck", "hand", "drop", "damage", "soul", "bind", "removed", "orderZone", "gUp", "ride"];
+  for (const z of zones) out.push(...(p[z] || []));
+  for (const s of Object.values(p.slots)) if (s && s.card) out.push(s.card, ...(s.heart ? [s.heart] : []), ...(s.mate ? [s.mate] : []), ...(s.under || []));
+  if (S.battle && pi === 1 - S.active) out.push(...S.battle.guards);
+  if (S.checking && S.checking.pi === pi) out.push(S.checking.card);
+  return out.filter((c) => c && !c.hidden);
+}
+function trigInfo(S, pi, own) {
+  const all = zoneCards(S, pi, !own), hidden = own ? new Set([...S.players[pi].deck, ...S.players[pi].hand]) : null;
+  const row = {};
+  for (const t of [...TRIG_ORDER, "sent"]) {
+    const is = (c) => (t === "sent" ? !!c.sentinel : c.trigger === t);
+    const total = all.filter(is).length, out = own ? all.filter((c) => is(c) && !hidden.has(c)).length : total;
+    row[t] = own ? (total ? `${out}/${total}` : "0/0") : `${out}/?`;
+  }
+  return row;
+}
+function renderFightMenu() {
+  const S = Game.state(), box = $("#fightMenu");
+  if (!S || !box) return;
+  const v = view(), me = trigInfo(S, v, true), op = trigInfo(S, 1 - v, false);
+  const head = [...TRIG_ORDER, "sent"].map((t) => `<th title="${t === "sent" ? "Sentinels" : esc(TRIG[t].name)}">${t === "sent" ? "◆" : typeof TrigIcon !== "undefined" ? TrigIcon.mini(t) : TRIG[t].icon}</th>`).join("");
+  const cells = (r) => [...TRIG_ORDER, "sent"].map((t) => `<td>${esc(r[t])}</td>`).join("");
+  const canFinal = S.winner === null && S.active === v && !["mulligan", "rps"].includes(S.phase) && !(S.finalTurn && S.finalTurn.turn === S.turn) && !ui.test;
+  const tog = (k, label, sub) => `<label class="fm-tog"><input type="checkbox" data-pref="${k}" ${PREF[k] ? "checked" : ""}><span><b>${label}</b><small>${sub}</small></span></label>`;
+  setHTML(box, `<div class="drawer-head"><b>Fight menu</b><button class="hud-btn" data-fm="close" aria-label="Close">✕</button></div>
+    <h4>Trigger information</h4>
+    <table class="fm-trig"><tr><th></th>${head}</tr><tr><th>You</th>${cells(me)}</tr><tr><th>${esc(S.players[1 - v].name)}</th>${cells(op)}</tr></table>
+    <p class="muted fm-note">You: out of the deck / in your deck list. Opponent: seen so far.</p>
+    <h4>Options</h4>
+    ${tog("cut", "Cut-ins", "Ride, persona, stride, skill and dress scenes")}
+    ${tog("fx", "Effects", "Attack paths, bursts, flashes, card movement")}
+    ${tog("confirm", "Confirmations", "End the phase? · Take the attack?")}
+    <label class="fm-tog"><input type="checkbox" data-sound ${Sound.muted && !Sound.muted() ? "checked" : ""}><span><b>Sound</b><small>Game sounds</small></span></label>
+    <h4>Fight</h4>
+    <div class="fm-acts"><button class="go" data-fm="final" ${canFinal ? "" : "disabled"}>🔥 Declare the Final Turn</button><button class="danger" data-fm="concede" ${S.winner === null ? "" : "disabled"}>🏳 Concede</button></div>
+    <h4>Keys</h4>
+    <p class="muted fm-note"><kbd>Z</kbd> / <kbd>Enter</kbd> the main button · <kbd>X</kbd> cancel, No, end the phase · <kbd>S</kbd> your soul · <kbd>B</kbd> this menu · right-click a card to pin it</p>`);
+}
+function toggleFightMenu(open) {
+  const box = $("#fightMenu");
+  box.hidden = open === undefined ? !box.hidden : !open;
+  if (!box.hidden) renderFightMenu();
+}
+$("#menuBtn").addEventListener("click", () => toggleFightMenu());
+$("#fightMenu").addEventListener("change", (e) => {
+  const k = e.target.dataset.pref;
+  if (k) { PREF[k] = e.target.checked; savePref(); render(); return; }
+  if (e.target.hasAttribute("data-sound")) { $("#soundBtn").click(); renderFightMenu(); }
+});
+$("#fightMenu").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-fm]");
+  if (!b || b.disabled) return;
+  if (b.dataset.fm === "close") return toggleFightMenu(false);
+  if (b.dataset.fm === "final") { toggleFightMenu(false); const r = await Game.finalTurn(view()); if (r && !r.ok) toast(r.msg); return; }
+  if (b.dataset.fm === "concede") {
+    if (!window.confirm("Concede this fight? Your opponent wins.")) return;
+    toggleFightMenu(false);
+    const r = await Game.concede(view());
+    if (r && !r.ok) toast(r.msg);
+  }
+});
+// keyboard play (Dear Days 2 can be played from the keyboard): Z / Enter = the main button, X = cancel / No / end the
+// phase, S = your soul, B = the fight menu. The strip at the bottom says what Z and X do right now (mouse computers only).
+function keyTarget(kind) {
+  const vis = (el) => el && !el.disabled && el.offsetParent !== null;
+  const bar = $("#pickbar"), inBar = bar && !bar.hidden ? [...bar.querySelectorAll("button")].filter(vis) : [];
+  if (kind === "primary") return inBar.find((b) => b.classList.contains("go")) || [...document.querySelectorAll("[data-pickok]")].find(vis) || [...document.querySelectorAll("#actions button.go")].find(vis) || null;
+  return inBar.find((b) => b.classList.contains("ghost")) || [...document.querySelectorAll("#actions button.ghost")].find(vis) || null;
+}
+function renderKeyHints() {
+  const box = $("#keyHints");
+  if (!box) return;
+  const fine = !(window.matchMedia && !matchMedia("(pointer: fine)").matches);
+  box.hidden = !fine;
+  if (!fine) return;
+  const lab = (b) => { const t = (b.querySelector("b") || b).textContent.replace(/\s+/g, " ").trim(); return t.length > 22 ? t.slice(0, 21) + "…" : t; };
+  const p = keyTarget("primary"), x = keyTarget("secondary");
+  setHTML(box, `${p ? `<span><kbd>Z</kbd>${esc(lab(p))}</span>` : ""}${x ? `<span><kbd>X</kbd>${esc(lab(x))}</span>` : ""}<span><kbd>S</kbd>Soul</span><span><kbd>B</kbd>Menu</span>`);
+}
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const t = e.target;
+  if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+  if ($("#setup") && !$("#setup").hidden) return;
+  const k = e.key.toLowerCase();
+  if ((k === "enter" || k === " ") && t && t.tagName === "BUTTON") return; // the focused button handles it
+  if (k === "z" || k === "enter") { const b = keyTarget("primary"); if (b) { e.preventDefault(); b.click(); } }
+  else if (k === "x" || k === "backspace") { const b = keyTarget("secondary"); if (b) { e.preventDefault(); b.click(); } }
+  else if (k === "b") { e.preventDefault(); toggleFightMenu(); }
+  else if (k === "s") { const sb = document.querySelector("#me .soulb"); if (sb) sb.click(); }
+});

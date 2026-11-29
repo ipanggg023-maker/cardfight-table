@@ -28,12 +28,15 @@
   <a href="lobby.html" class="hud-btn" title="Back to lobby" aria-label="Back to lobby">←</a>
   <button id="soundBtn" class="hud-btn" title="Sound on / off" aria-label="Sound">🔊</button>
   <button id="logBtn" class="hud-btn" title="Game log" aria-label="Game log">☰</button>
+  <button id="menuBtn" class="hud-btn" title="Fight menu (B)" aria-label="Fight menu">⚙</button>
   <button id="testBtn" class="hud-btn" title="Test table controls" aria-label="Test table" hidden>🧪</button>
   <span id="turnTag" class="turntag"></span>
 </div>
 <nav id="rail" class="rail" aria-label="Phases"></nav>
 <div id="actions" class="dock"></div>
 <aside id="info" class="info" hidden></aside>
+<aside id="fightMenu" class="drawer fmenu" hidden aria-label="Fight menu"></aside>
+<div id="keyHints" class="keyhints" aria-hidden="true"></div>
 <aside id="logDrawer" class="drawer" hidden>
   <div class="drawer-head"><b>Game log</b><span class="userchip" data-userchip></span><button id="logClose" class="hud-btn" aria-label="Close">✕</button></div>
   <ul id="log"></ul>

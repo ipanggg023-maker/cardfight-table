@@ -3,7 +3,7 @@
 // fight (the start of a game), win, lose. Cutscene.shake(px), Cutscene.flash(color) for hits and triggers. Transform / opacity only (Web Animations).
 // Reduced motion: a plain fade of the title, no rays, no shake. Scenes queue: one plays at a time.
 const Cutscene = (() => {
-  const reduced = () => (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches) || document.hidden;
+  const reduced = () => (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches) || document.hidden || (typeof P !== "undefined" && !P.fx);
   const LOOK = {
     ride:    { title: "RIDE", sub: "Grade 3", hue: "gold", ms: 1500 },
     persona: { title: "PERSONA RIDE", sub: "Front row +10000 · draw 1", hue: "gold", ms: 2200, double: true },
@@ -12,6 +12,8 @@ const Cutscene = (() => {
     dress:   { title: "overDress", sub: "", hue: "teal", ms: 1900, double: true },
     xover:   { title: "XoverDress", sub: "", hue: "teal", ms: 1900, double: true },
     legion:  { title: "LEGION", sub: "", hue: "azure", ms: 2200, double: true },
+    final:   { title: "FINAL TURN", sub: "", hue: "crimson", ms: 2000, double: true, noArt: true },
+    vs:      { title: "VS", sub: "", hue: "gold", ms: 2000, noArt: true },
     fight:   { title: "FIGHT!", sub: "", hue: "gold", ms: 1600, double: true, noArt: true },
     win:     { title: "VICTORY", sub: "", hue: "gold", ms: 1900, noArt: true },
     lose:    { title: "DEFEAT", sub: "", hue: "ash", ms: 1700, noArt: true },
@@ -23,8 +25,12 @@ const Cutscene = (() => {
   const anim = (el, frames, { easing, ...opt } = {}) =>
     (el && el.animate ? el.animate(easing ? frames.map((f) => ({ easing, ...f })) : frames, { fill: "both", ...opt }) : null);
 
+  // fight menu toggles (ui.js PREF): cut-ins off skips every scene but the result; effects off = no shake / flash
+  const P = { cut: true, fx: true };
+  function setPrefs(p) { P.cut = p.cut !== false; P.fx = p.fx !== false; }
   function play(kind, opt = {}) {
     if (!LOOK[kind] || typeof document === "undefined") return;
+    if (!P.cut && kind !== "win" && kind !== "lose") return;
     queue.push({ kind, opt });
     if (!busy) next();
   }
@@ -32,7 +38,7 @@ const Cutscene = (() => {
     const it = queue.shift();
     if (!it) { busy = false; return; }
     busy = true;
-    const ms = show(it.kind, it.opt);
+    const ms = it.kind === "vs" ? showVs(it.opt) : show(it.kind, it.opt);
     setTimeout(next, ms + 60);
   }
 
@@ -94,6 +100,37 @@ const Cutscene = (() => {
     return T;
   }
 
+  // the VS screen before a fight (our own look): two halves split by a slanted line, each player's colour, name and
+  // key card, a big VS stamped in the middle. opt = {left: {name, hue, card}, right: {…}}
+  function showVs({ left = {}, right = {} } = {}) {
+    const T = 2000;
+    const root = document.createElement("div");
+    root.className = "cscene vsc";
+    const half = (o, cls) => {
+      const src = o.card && typeof Pics !== "undefined" ? Pics.url(o.card) : "";
+      return `<div class="vs-half ${cls}" style="--h:${+o.hue || 210}"><div class="vs-card">${src ? `<img src="${esc(src)}" alt="">` : ""}</div>
+        <div class="vs-name"><i>${esc((o.name || "?").trim().charAt(0).toUpperCase())}</i><b>${esc(o.name || "")}</b></div></div>`;
+    };
+    root.innerHTML = `${half(left, "l")}${half(right, "r")}<div class="vs-line"></div><div class="vs-word">VS</div><div class="cs-flash"></div>`;
+    document.body.appendChild(root);
+    const end = () => root.remove();
+    if (reduced()) {
+      anim(root, [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: 1200 });
+      setTimeout(end, 1250);
+      return 1200;
+    }
+    const q = (c) => root.querySelector(c), k = "cubic-bezier(.2,.85,.25,1)";
+    anim(root, [{ opacity: 1 }, { opacity: 1, offset: 0.88 }, { opacity: 0 }], { duration: T });
+    anim(q(".vs-half.l"), [{ transform: "translateX(-60%)" }, { transform: "translateX(0)", offset: 0.18 }, { transform: "translateX(-2%)" }], { duration: T, easing: k });
+    anim(q(".vs-half.r"), [{ transform: "translateX(60%)" }, { transform: "translateX(0)", offset: 0.18 }, { transform: "translateX(2%)" }], { duration: T, easing: k });
+    anim(q(".vs-line"), [{ transform: "translate(-50%, -50%) rotate(14deg) scaleY(0)" }, { transform: "translate(-50%, -50%) rotate(14deg) scaleY(1)", offset: 0.2 }, { transform: "translate(-50%, -50%) rotate(14deg) scaleY(1)" }], { duration: T, easing: k });
+    anim(q(".vs-word"), [{ transform: "translate(-50%, -50%) scale(3.4)", opacity: 0 }, { transform: "translate(-50%, -50%) scale(3.4)", opacity: 0, offset: 0.2 }, { transform: "translate(-50%, -50%) scale(.9)", opacity: 1, offset: 0.32 }, { transform: "translate(-50%, -50%) scale(1.05)", opacity: 1 }], { duration: T, easing: "cubic-bezier(.3,1.6,.5,1)" });
+    anim(q(".cs-flash"), [{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 0.8, offset: 0.32 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }], { duration: T });
+    setTimeout(() => shake(10), T * 0.32);
+    setTimeout(end, T + 40);
+    return T;
+  }
+
   // the table shakes (the main table element only, so fixed overlays stay put)
   function shake(px = 8) {
     if (reduced()) return;
@@ -115,5 +152,5 @@ const Cutscene = (() => {
     a.onfinish = a.oncancel = () => el.remove();
     setTimeout(() => el.remove(), ms + 200);
   }
-  return { play, shake, flash, busy: () => busy, LOOK };
+  return { play, shake, flash, setPrefs, busy: () => busy, LOOK };
 })();

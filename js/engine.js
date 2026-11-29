@@ -1894,6 +1894,25 @@ const Game = (() => {
     collect(di, null, "placedGC", { card: g, zone: "GC" });
     await settle();
   });
+  // the in-fight menu (Dear Days 2): Concede ends the game at once (not through run(), so it works during a choice too);
+  // Final Turn is a call-out the turn player makes once a turn (beat "finalTurn", both screens play it)
+  function concede(pi) {
+    if (!S) return err("No game");
+    if (over()) return err("Game over");
+    log(`🏳 ${P(pi).name} concedes`);
+    lose(pi, "concede");
+    ruleActions();
+    onChange();
+    return OK;
+  }
+  const finalTurn = (pi) => run(async () => {
+    if (S.phase === "mulligan" || S.phase === "rps") return err("The fight hasn't started");
+    if (S.active !== pi) return err("Only on your own turn");
+    if (S.finalTurn && S.finalTurn.turn === S.turn) return err("Already declared this turn");
+    S.finalTurn = { pi, turn: S.turn };
+    log(`🔥 ${P(pi).name} declares the FINAL TURN!`);
+    await beat("finalTurn");
+  });
   const mulligan = (uids) => run(async () => {
     if (S.phase !== "mulligan") return err("Not in mulligan");
     const p = P(S.controller);
@@ -2599,7 +2618,7 @@ const Game = (() => {
     FRONT, RC, UNITS, BACK_OF, frontOf, rcOf, unitsOf,
     newGame, state: () => S, setOnChange: (f) => (onChange = f), setPace: (f) => (pace = f), snapshot, load, checkTiming,
     power, crit, faceUp, nextRide, rideFree: (pi) => P(pi).freeRideTurn === S.turn, rideAlt: (pi) => (rideAltSB(pi) && P(pi).soul.length >= rideAltSB(pi) ? rideAltSB(pi) : 0), boosterFor, canAttack, actList, attackPower, defensePower,
-    setFlow, answer, mulligan, rideFromDeck, rideFromHand, skipRide, call, move, activate, playOrder,
+    setFlow, answer, mulligan, concede, finalTurn, rideFromDeck, rideFromHand, skipRide, call, move, activate, playOrder,
     toBattle, attack, guard, intercept, confirmGuard, endTurn, energyDraw, judgeOp, testOp, zoneActs, activateZone, overDress, xoverDress, dressTargets, orderZoneActs, activateOrderZone, stride, skipStride, gGuard, canStride, canGGuard, gFaceUp,
     driveOf, canBoostIcon, canInterceptIcon, trigPower, giftPower, worldOf,
   };

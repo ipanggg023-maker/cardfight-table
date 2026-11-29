@@ -39,6 +39,14 @@ The UI follows the 'Vanguard Table UI' design canvas (login, lobby, fight table,
 - Banners: one for every phase (`queueBanner`): End Phase (the turn that ended) → Stand & Draw → Main Phase → Battle Phase, "Your turn" / "Opponent's turn".
 - Bot levels Easy / Hard (= "normal") / Very Hard ("veryhard": guards earlier, sentinel at 4); boss levels are labelled Easy / Hard.
 
+## DD2 deep study, round 3 (2026-11-29, docs/research/dd2-battle-deep.md)
+- Unit stats outside the card: a unit on a circle renders `.cs.ust` ("★N ⚔power", gold) above the card (beside it, upright, when rested); the pill stays for hand / guardians.
+- Fight menu (⚙ `#menuBtn`, key B, drawer `#fightMenu`, `renderFightMenu`): trigger information (`trigInfo`: you = out of the deck / in the list, opponent = seen / ?), switches in `PREF` (localStorage `vt-fight`): cut (Cutscene.setPrefs skips every scene but win / lose; Pace `noCut` shortens those beats to 450 ms), fx (`FX_FAST()`), confirm (`askConfirm` skips "End the … Phase?" and "Take the attack?"), sound; Final Turn (engine `finalTurn(pi)`: own turn, once a turn, `S.finalTurn`, beat `finalTurn` → Cutscene "final"); Concede (engine `concede(pi)`, works mid-choice; net.js lets the guest concede / declare only for itself).
+- "Take the attack?" when No Guard / Done leaves the attack at least the defense.
+- Keyboard: Z / Enter = the main button (`keyTarget("primary")`: the gold button of the question bar, else the dock's), X / Backspace = the steel one, S = your soul, B = the menu; `#keyHints` strip (mouse computers) names what Z / X do now.
+- VS screen before FIGHT! (`Cutscene.play("vs", {left, right})` = `showVs`: each player's colour, name, ride deck's top grade card); fightStart beat 3600 ms.
+- Call: a gold then green ring on the circle when a card goes from hand to a circle (FX.after, prevWhere). Playable hand cards (`markPlayable`, main phase: units up to the vanguard's grade, orders) get `.can-play` (gold marker).
+
 ## Round 2 of the DD2-style look (2026-11-29)
 - Long skill texts: the skill banner grows (`.long` > 170 chars, `.xlong` > 340: smaller letters, up to 10 lines, on screen up to 4.3 s). Battle polish (style.css "v12"): lit floor + faint grid (`body.game::before`; hand-big reuses it as the dim), glassy zones, gold phase band, chamfered ATTACK / DEFENSE plates.
 - Special skills: engine `S.scene` {pi, kind overDress / XoverDress / legion, uid, mate, n} + beats `dress` (1900) / `legion` (2200) → Cutscene kinds dress / xover (teal) / legion (azure). Skill banner: Generation Break / Limit Break abilities (cond genBreak / limitBreak) get class gb / lb, a stamped tag, a flash and a shake; `ab.keyword` labels show as a tag.

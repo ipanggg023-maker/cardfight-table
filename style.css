@@ -1340,3 +1340,58 @@ img.ti-pic { object-fit: contain; } img.ti-block { width: 100%; height: auto; di
 .cscene.wide-art .cs-art { aspect-ratio: 1.457; height: min(52vh, 62vw); }
 @media (max-width: 700px) { .cscene.wide-art .cs-art { height: auto; width: 88vw; } }
 .mz.trig .tzc .zc.wide { width: var(--ch); height: var(--cw); }
+
+/* ---------- v13 (2026-11-29, docs/research/dd2-battle-deep.md) ---------- */
+/* unit stats outside the card: "★1 ⚔12000" in big gold digits just above each unit */
+.mat .slot > .card .cs.ust { top: auto; bottom: 100%; transform: translate(-50%, -1px); padding: 0 7px 1px; border-radius: 4px;
+  background: linear-gradient(180deg, #000c, #0009); box-shadow: 0 0 0 1px #f2b94b44; gap: 3px; align-items: center; line-height: 1.1;
+  font: 900 italic clamp(.72rem, calc(var(--ch) * .13), 1.3rem) var(--display); z-index: 3; }
+.mat .slot > .card .cs.ust .cp { color: #ffe08a; text-shadow: 0 2px 0 #000, 0 0 8px #f2b94b88; display: inline-block; }
+.mat .slot > .card .cs.ust .cp.buffed { color: #fff36b; text-shadow: 0 2px 0 #000, 0 0 12px #ffd23f; }
+.mat .slot > .card .cs.ust .cc { color: #ffe08a; font-size: .72em; }
+.mat .slot > .card .cs.ust .ti-sword { height: 1.05em; width: auto; margin: 0 1px 0 2px; }
+.mat .slot > .card.rest .cs.ust { bottom: auto; top: 50%; left: auto; right: 100%; transform: translate(50%, -50%) rotate(-90deg) translateY(-130%); }
+.mat .slot > .card .cs.ust.pop { animation: none; }
+.mat .slot > .card .cs.ust.pop .cp { animation: ustPop .55s cubic-bezier(.3,1.6,.5,1); }
+@keyframes ustPop { 0% { transform: scale(1); } 35% { transform: scale(1.45); color: #fff; } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .mat .slot > .card .cs.ust.pop .cp { animation: none; } }
+/* fight menu (gear, B): trigger information, options, Final Turn, Concede */
+.drawer.fmenu { width: min(420px, 94vw); }
+.fmenu h4 { margin: 14px 0 6px; font: 800 .8rem var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.fm-trig { width: 100%; border-collapse: collapse; font: 700 .82rem var(--display); text-align: center; }
+.fm-trig th, .fm-trig td { padding: 5px 2px; border-bottom: 1px solid #ffffff14; }
+.fm-trig tr > th:first-child { text-align: left; font-size: .74rem; color: var(--muted); max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fm-trig .ti-mini { width: 20px; height: 20px; }
+.fm-note { font-size: .72rem; margin: 6px 0 0; }
+.fm-tog { display: flex; gap: 10px; align-items: center; padding: 6px 0; cursor: pointer; }
+.fm-tog input { width: 18px; height: 18px; accent-color: var(--gold); }
+.fm-tog span { display: grid; } .fm-tog b { font: 700 .86rem var(--display); } .fm-tog small { color: var(--muted); font-size: .72rem; }
+.fm-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; margin-right: 4px; border-radius: 4px; text-align: center; font: 800 .72rem var(--display);
+  color: #1d1404; background: linear-gradient(180deg, #fff, #c9d3e0); box-shadow: 0 2px 0 #6b7787; }
+/* key hints strip (mouse computers): bottom centre-right, above the dock */
+.keyhints { position: fixed; right: 16px; bottom: 74px; z-index: 6; display: flex; gap: 10px; font: 700 .72rem var(--display); color: #c9d6ea;
+  padding: 4px 10px; border-radius: 4px; background: #060c18cc; box-shadow: inset 0 0 0 1px #ffffff1a; pointer-events: none; }
+.keyhints:empty, .keyhints[hidden] { display: none; }
+body.hand-big .keyhints { z-index: 31; }
+/* hand cards you can play now: a gold marker above them */
+body.game .hand .hc.can-play::before { content: ""; position: absolute; left: 50%; top: -12px; width: 18px; height: 12px; transform: translateX(-50%); z-index: 4;
+  background: linear-gradient(180deg, #ffe7a0, #f2b94b); clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 0 4px #f2b94b); }
+body.game .hand .hc { position: relative; }
+/* VS screen (js/cutscene.js showVs) */
+.cscene.vsc { background: #05090fe6; }
+.vs-half { position: absolute; top: 0; bottom: 0; width: 56%; display: grid; place-items: center; overflow: hidden; }
+.vs-half.l { left: 0; clip-path: polygon(0 0, 100% 0, 80% 100%, 0 100%); background: linear-gradient(135deg, hsl(var(--h) 60% 30%), hsl(var(--h) 50% 10%)); }
+.vs-half.r { right: 0; clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%); background: linear-gradient(225deg, hsl(var(--h) 60% 30%), hsl(var(--h) 50% 10%)); }
+.vs-card { width: min(30vh, 34vw); aspect-ratio: .716; border-radius: 10px; overflow: hidden; box-shadow: 0 20px 50px #000c, 0 0 0 2px #ffffff33; transform: rotate(-4deg); }
+.vs-half.r .vs-card { transform: rotate(4deg); }
+.vs-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vs-name { position: absolute; bottom: 14%; display: flex; gap: 10px; align-items: center; padding: 6px 18px; background: #000b; border-radius: 4px; }
+.vs-half.l .vs-name { left: 8%; } .vs-half.r .vs-name { right: 8%; }
+.vs-name i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 800 1rem var(--display); font-style: normal; color: #fff;
+  background: radial-gradient(circle at 35% 30%, hsl(var(--h) 70% 62%), hsl(var(--h) 60% 30%)); box-shadow: 0 0 0 2px #fff8; }
+.vs-name b { font: 800 italic clamp(1rem, 2.4vw, 1.6rem) var(--display); color: #fff; text-shadow: 0 2px 0 #000; }
+.vs-line { position: absolute; left: 50%; top: 50%; width: 6px; height: 130vh; background: linear-gradient(180deg, #fff0, #fff, #fff0); box-shadow: 0 0 24px #fff; }
+.vs-word { position: absolute; left: 50%; top: 50%; font: 900 italic clamp(4rem, 14vw, 9rem) var(--display); letter-spacing: -.02em;
+  background: linear-gradient(180deg, #fff6c4, #f2b94b 55%, #b8801a); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 0 #000) drop-shadow(0 0 24px #f2b94baa); }
