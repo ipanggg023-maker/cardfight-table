@@ -313,7 +313,7 @@ const TextParse = (() => {
     if (upToN) out.deckMax = toNum(upToN[1]);
     // "[CONT]:The normal ride of this card from a grade 3 card with a Kai icon and a different card name from this card also becomes a persona ride."
     if (/normal ride of this card from a grade 3 card with a kai icon and a different card name[^.]*also becomes a persona ride/i.test(text)) out.personaFromKai = true;
-    if (/this card'?s \[auto\] ability can be resolved even if you have resolved a regalis piece ability this fight/i.test(text)) out.regalisAgain = true;
+    if (/this card'?s \[auto\] ability can be resolved even if you have resolved a \[?regalis piece\]? ability this fight/i.test(text)) out.regalisAgain = true;
     // "[CONT](Deck):If you have a vanguard with "Youth" …, while this card is revealed by a Crimson Moon card's ability, this card is regarded as a Crimson Moon card"
     const asClan = text.match(/while this card is revealed by an? ([A-Z][\w ]*?) card'?s ability, this card is regarded as an? \1 card/);
     if (asClan) out.alsoClan = [asClan[1]];
@@ -379,7 +379,7 @@ const TextParse = (() => {
     else if (/\bunits?\b/i.test(t) && /cards?/i.test(t) === false && /grade/i.test(t)) f.ctype = "anyunit";
     if ((m = t.match(/\b(critical|front|draw|heal|over|stand)\]? triggers?\b/i))) f.trig = m[1].toLowerCase() === "critical" ? "crit" : m[1].toLowerCase();
     else if (/\btrigger units? or more|non-trigger|without a trigger/i.test(t)) f.trig = "none";
-    if (/\bsentinels?\b/i.test(t)) f.sentinel = "yes";
+    if (/\bsentinels?\b/i.test(t)) f.sentinel = /non-?sentinels?|other than (?:a )?sentinels?/i.test(t) ? "no" : "yes";
     if (/^(?:an? )?unit cards?$/i.test(t.trim())) f.ctype = "anyunit";
     if (/^(?:an? )?trigger cards?$/i.test(t.trim())) f.trig = "any";
     if ((m = t.match(/\[([A-Za-z!' ]+)\] state/))) f.state = m[1];
@@ -390,10 +390,16 @@ const TextParse = (() => {
     if (/with the same grade as the sum of the grades of the cards \[?(?:soul-blast|counter-blast|discarded)\]? for this cost/i.test(t)) { f.gradeAsPaid = "sum"; delete f.gmin; delete f.gmax; }
     else if (/with the same grade as the card \[?(?:soul-blast|counter-blast|discarded)\]? for this cost/i.test(t)) { f.gradeAsPaid = "one"; delete f.gmin; delete f.gmax; }
     if ((m = t.match(/with the \[([A-Za-z !']+)\] ability/i))) f.skill = m[1].trim();
+    if ((m = t.match(/with the (left|right) deity arms ability/i))) f.armsSide = m[1].toLowerCase();
+    else if (/\barms cards?\b|^(?:an? |one )?arms$/i.test(t.trim())) f.arms = true;
+    // "a card with the [A] ability or the [B] ability or … one Arms card": any of them
+    const kinds = [...t.matchAll(/\[([A-Za-z !']+)\] ability/g)].map((x) => ({ skill: x[1].trim() }));
+    const orArms = /\bor (?:up to )?(?:one |an? )?arms\b(?! ability)/i.test(t);
+    if (kinds.length && (kinds.length > 1 || orArms) && /\bor\b/i.test(t)) { if (orArms) kinds.push({ arms: true }); return { anyOf: kinds }; }
     if ((m = t.match(/other than "([^"]+)"/i))) f.notName = m[1];
     if ((m = t.match(/without "([^"]+)" in (?:its|their) card names?/i))) f.nameNot = m[1];
     if (/with a different card name from (?:your|the) vanguard/i.test(t)) f.diffNameVC = true;
-    if (/(?:with )?a different card name from this (?:unit|card)/i.test(t)) f.diffNameSelf = true;
+    if (/(?:with )?a different card name from this(?: (?:unit|card))?(?=\s|$)/i.test(t)) f.diffNameSelf = true; // the pick reader may have eaten the last "card"
     return Object.keys(f).length ? f : undefined;
   }
 
@@ -509,6 +515,11 @@ const TextParse = (() => {
     [/when (?:its|this unit'?s) attack or the attack (?:it|this unit) boosted hits a vanguard/i, "hitOrBoost", "RC", { conds: [{ type: "targetVC" }] }],
     [/when (?:its|this unit'?s) attack or the attack (?:it|this unit) boosted hits/i, "hitOrBoost", "RC"],
     [/when this card (?:is|becomes) armed/i, "armed", null],
+    [/when (?:this unit|your vanguard) (?:is|becomes) armed/i, "vcArmed", null],
+    [/when (?:an?|your) unit (with (?:"[^"]+"(?:,? or )?)+ in (?:its|their) card names?) is placed on \(RC\) by your ((?:grade \d or (?:greater|less) )?vanguard)'?s (?:ability|effect) other than during (?:the |your )?battle phase/i, "allyPlacedRC", null, { subjectText: 1, byVCText: 2, conds: [{ type: "battlePhase", not: true }] }],
+    [/when (?:an?|your) unit (with (?:"[^"]+"(?:,? or )?)+ in (?:its|their) card names?) is placed on \(RC\) by your ((?:grade \d or (?:greater|less) )?vanguard)'?s (?:ability|effect)/i, "allyPlacedRC", null, { subjectText: 1, byVCText: 2 }],
+    [/when this unit (?:boosts in the \[x?overdress\] state|in the \[x?overdress\] state boosts)/i, "boost", null, { conds: [{ type: "dressed" }] }],
+    [/when this unit is placed on \(RC\) by the \[(?:x)?overdress\] ability/i, "dressed", "RC"],
     [/when you play (?:an? )?"([^"]+)"/i, "orderPlayed", null, { nameSubject: 1 }],
     [/when (this unit|this card) is put on \(vc\)|when this unit is put on your \(vc\)/i, "placedVC", "VC"],
     [/when (this unit|this card) is put on \(rc\)|when this unit is put on your \(rc\)/i, "placedRC", "RC"],
@@ -548,6 +559,7 @@ const TextParse = (() => {
     [/at the beginning of the guard step|at the beginning of your opponent'?s guard step/i, "guardStart", null],
     [/at the (?:beginning|start) of your (ride phase|turn|stand phase|draw phase)/i, "turnStart", null],
     [/at the beginning of your opponent'?s (turn|ride phase)/i, "oppTurnStart", null],
+    [/at the end of the battle (?:that )?your ((?:grade \d or (?:greater|less) )?vanguard(?: with (?:"[^"]+"(?:,? or )?)+ in its card name)?) attacked/i, "vcBattleEnd", null, { subjectText: 1 }],
     [/at the end of the battle (?:that )?(?:this unit|it) attacked a rear-guard/i, "battleEnd", null, { conds: [{ type: "targetRC" }] }],
     [/at the end of the battle (?:that )?(?:this unit|it) attacked a vanguard/i, "battleEnd", null, { conds: [{ type: "targetVC" }] }],
     [/at the end of the battle (that |this unit |it )?(this unit |it )?(attacked|boosted)/i, "battleEnd", null],
@@ -672,7 +684,9 @@ const TextParse = (() => {
     if ((m = t.match(/limit-?break (\d)/i))) add({ type: "limitBreak", n: +m[1] });
     if ((m = t.match(/generation break (\d)/i))) add({ type: "genBreak", n: +m[1] });
     if ((m = t.match(/ritual (\d)/i))) add({ type: "ritual", n: +m[1] });
-    if ((m = t.match(/if you have an? (vanguard )?(?:with|named) "([^"]+)"/i)) || (m = t.match(/if your vanguard is "([^"]+)"/i)) || (m = t.match(/vanguard with "([^"]+)" in its card name/i)))
+    const vcAny = t.match(/vanguard with ((?:"[^"]+"(?:,? (?:or|and\/or) )?){2,}) in (?:its|their) card names?/i);
+    if (vcAny) add({ type: "unit", who: "vc", filter: { ...(filt((t.match(/grade \d or (?:greater|less)/i) || [""])[0]) || {}), nameAny: [...vcAny[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]) } });
+    else if ((m = t.match(/if you have an? (vanguard )?(?:with|named) "([^"]+)"/i)) || (m = t.match(/if your vanguard is "([^"]+)"/i)) || (m = t.match(/vanguard with "([^"]+)" in its card name/i)))
       add({ type: "vcName", text: m[m.length - 1] });
     if ((m = t.match(/if (?:you have a |your vanguard is (?:an? )?)grade (\d)( or greater)?( vanguard)?/i))) add({ type: "vcGrade", n: +m[1] });
     if ((m = t.match(/(?:if )?your opponent'?s vanguard is (?:an? )?grade (\d)( or greater)?/i)) || (m = t.match(/if your opponent has an? grade (\d) or greater vanguard/i))) add({ type: "oppVcGrade", n: +m[1] });
@@ -790,9 +804,10 @@ const TextParse = (() => {
     if (/your card was not put in(?:to)? your order zone by a card'?s ability this turn/i.test(t)) add({ type: "ozPutThisTurn", byAbility: true, not: true });
     if (!out.some((c) => c.type === "vcName") && (m = t.match(/your vanguard is .*?with "([^"]+)" in its card name/i))) add({ type: "vcName", text: m[1] });
     if (/if you went second/i.test(t)) add({ type: "wentSecond" });
+    if (/other than during (?:the |your )?battle phase/i.test(t)) add({ type: "battlePhase", not: true });
     if (/if you went first/i.test(t)) add({ type: "wentFirst" });
     if (/if your vanguard is in legion|\[legion\]/i.test(t)) add({ type: "legion" });
-    if (/overdress state|if this unit is in overdress/i.test(t)) add({ type: "dressed" });
+    if (/overdress\]? state|if this unit is in overdress/i.test(t)) add({ type: "dressed" });
     if ((m = t.match(/if it is the (second|third|fourth|fifth|\d+)(st|nd|rd|th)? battle of (that|the) turn( or (more|later))?/i)))
       add({ type: "count", what: "battleNo", op: m[4] ? "ge" : "eq", n: { second: 2, third: 3, fourth: 4, fifth: 5 }[m[1].toLowerCase()] || +m[1] });
     if ((m = t.match(/if you are in "([^"]+)"/i))) add({ type: "world", text: m[1] });
@@ -1017,6 +1032,8 @@ const TextParse = (() => {
       if (/for each (?:unit|card|rear-guard)s? (?:\[[^\]]+\]|[a-z]+ed|put into [a-z ]+?|called|retired|bound) by this effect/i.test(t)) return { per: "lastCount" };
       const pg = t.match(rx(`for every ${N} (?:plant )?gauges? (?:that )?(?:this unit|you) (?:has|have)`));
       if (pg) return { per: "myPlantGauge", perDiv: toNum(pg[1]) }; // "+5000 for every three gauges that this unit have"
+      if (/for each card your vanguard is armed with/i.test(t)) return { per: "myArms" };
+      if (/for each grade of (?:that|this) unit/i.test(t)) return { perGrade: true };
       const pm = t.match(/for each (.*?)(card|unit)s? in (your (?:opponent'?s )?(soul|drop|hand|damage zone|bind zone|g zone|order zone))|for each of your (.*?)(rear-guards|units)/i);
       if (!pm) return {};
       if (pm[6]) return { per: /units/i.test(pm[6]) ? "myUnits" : "myRC", perFilter: filt(pm[5] || "") };
@@ -1035,7 +1052,7 @@ const TextParse = (() => {
     if (/^reveal it$/i.test(t) && ctx.pendingReveal) { const pr = ctx.pendingReveal; ctx.pendingReveal = null; return [{ type: "revealPick", from: pr.from, filter: pr.filter, upTo: /you may/i.test(c) }]; }
     // "your vanguard and this unit get [Power]+5000"
     if ((m = t.match(/^your vanguard and this unit (get .+)$/i))) { const one = effectOf("this unit " + m[1].replace(/^get /i, "gets "), ctx) || []; return [...one.map((x) => ({ ...x, target: "vc" })), ...one]; }
-    if ((m = t.match(rx(`^choose (up to )?${N} of (your|your opponent'?s) .*?(rear-guards?|units?|vanguards?)`))) && !/,/.test(t)) { ctx.last = targetOf(t); ctx.lastUsed = false; return []; }
+    if ((m = t.match(rx(`^choose (up to )?${N} of (your|your opponent'?s) .*?(rear-guards?|units?|vanguards?)`))) && !/,|being attacked/.test(t)) { ctx.last = targetOf(t); ctx.lastUsed = false; return []; }
     if (/^choose (one of )?your vanguards?$/i.test(t)) { ctx.last = { target: "vc" }; return []; }
     // "choose a column, [Stand] all of your rear-guards in that column, and they get …"
     if ((m = t.match(/^choose (a|one|two) columns?$/i))) { ctx.last = { target: "thatUnit" }; ctx.lastUsed = true; return [{ type: "chooseColumn", n: /two/i.test(m[1]) ? 2 : 1 }]; }
@@ -1308,7 +1325,7 @@ const TextParse = (() => {
     }
     if (/^reveal it(,| and)?$|^reveal it to your opponent$/i.test(t)) return [];
     // search the deck
-    if ((m = t.match(rx(`^search (your deck |your deck and drop |your deck or drop (?:zone )?|your deck and drop zone |your deck or hand |your hand or deck )for (up to )?${N} (.*?)(?:cards?|units?|orders?)?(?: from your deck)?(?:,|$)`)))) { ctx.search = { n: toNum(m[3]), upTo: !!m[2], filter: filt(m[4]), from: /hand/i.test(m[1]) ? "deck|hand" : /drop/i.test(m[1]) ? "deck|drop" : "deck" }; return []; }
+    if ((m = t.match(rx(`^search (your deck |your deck and drop |your deck or drop (?:zone )?|your deck and drop zone |your deck or hand |your hand or deck )for (up to )?${N} ((?:"[^"]*"|[^"])*?)(?:cards?|units?|orders?)?(?: from your deck)?(?:,|$)`)))) { ctx.search = { n: toNum(m[3]), upTo: !!m[2], filter: filt(m[4]), from: /hand/i.test(m[1]) ? "deck|hand" : /drop/i.test(m[1]) ? "deck|drop" : "deck" }; return []; }
     if (ctx.search && /^discard (it|them)$/i.test(t)) { const S2 = ctx.search; ctx.search = null; return [{ type: "move", from: "deck", to: "drop", n: S2.n, upTo: true, filter: S2.filter }]; }
     if (ctx.search && /^(reveal (it|them)(,| and| to your opponent,? and)? )?(put (it|them) into (your )?hand|call (it|them) to( an open| separate| separate open| open)? \(rc\)|put (it|them) into (your )?soul)/i.test(t)) {
       const s = ctx.search; ctx.search = null;
@@ -1335,6 +1352,10 @@ const TextParse = (() => {
       if (!tail.trim()) return [];
       return effectOf(tail.replace(/^,?\s*(and )?/, ""), ctx);
     }
+    if (ctx.pick && /^arm (it|them) to (?:your vanguard|this unit|one of your vanguards)$/i.test(t)) { const P = ctx.pick; ctx.pick = null; return [{ type: "move", from: P.from, to: "arms", n: P.n, upTo: P.upTo, filter: { ...P.filter, arms: true } }]; }
+    // "arm one to your vanguard from among them, and put the rest into soul"
+    if (ctx.pick && /^arm one to your vanguard from among them$/i.test(t)) { const P = ctx.pick; ctx.pick = null; const e = { type: "move", from: P.from, to: "arms", n: P.n, upTo: P.upTo, filter: { ...P.filter, arms: true }, armOne: "drop" }; ctx.armMove = e; return [e]; }
+    if (ctx.armMove && /^put the rest into (?:your )?(soul|drop|hand)$/i.test(t)) { ctx.armMove.armOne = t.match(/(soul|drop|hand)$/i)[1].toLowerCase(); ctx.armMove = null; return []; }
     if (ctx.pick && /^return (it|them) to (your )?hand$/i.test(t)) { const P = ctx.pick; ctx.pick = null; return [{ type: "move", from: P.from, to: "hand", n: P.n, upTo: P.upTo, filter: P.filter, ...(P.fromLast ? { fromLast: true } : {}) }]; }
     if (ctx.pick && /^(reveal it,? and )?(put (it|them) into (your |the )?(hand|soul|drop)|call (it|them) to( an open| separate open| separate| open| an?)? \(rc\)|put (it|them) on the (top|bottom) of (your|the) deck|bind (it|them)|put (it|them) into (your |the )?damage zone|put (it|them) into (your |the )?order zone)/i.test(t)) {
       const P = ctx.pick; ctx.pick = null;
@@ -1495,6 +1516,17 @@ const TextParse = (() => {
       revealOpts = [{ filter: kind(a), to: /\(RC\)/i.test(toA) ? "RC" : "hand" }, { filter: kind(b), to: /\(RC\)/i.test(toB) ? "RC" : "hand" }];
       return `Reveal up to one of the top ${n} cards of your deck.`;
     });
+    // "choose an arms card from your drop or a card with … from your drop": one choice of either kind
+    raw = String(raw).replace(/choose an arms card from your drop or a card (with the \[[^\]]+\] ability(?: or \[[^\]]+\] ability)*) from your drop/i, (x, w) => "choose one card " + w.replace(/or \[/g, "or the [") + " or arms card from your drop");
+    // "up to two Arms cards with different card names"
+    let diffNames = false;
+    raw = String(raw).replace(/(\barms cards) with different card names/i, (x, a) => { diffNames = true; return a; });
+    // "If you chose a card with "X" …, you may [overDress] it on a "Y" on your (RC) instead of calling it."
+    let dressAlt = null;
+    raw = String(raw).replace(/\s*if you chose a card with "([^"]+)" in its card name, you may \[overDress\] it on a "([^"]+)" on your \(RC\) instead of calling it\.?/i, (x, a, b) => { dressAlt = { filter: { name: a }, on: { name: b } }; return ""; });
+    // "perform one of the following, and shuffle the deck. If you went second, perform all of the following instead of one."
+    let allIf = null;
+    raw = String(raw).replace(/(perform one of the following), and shuffle the deck\.\s*if you went (second|first), perform all of the following instead of one\./i, (x, a, w) => { allIf = { type: w.toLowerCase() === "second" ? "wentSecond" : "wentFirst" }; return a + "."; });
     raw = String(raw).replace(/, or up to one "/gi, ' or up to one "'); // "… from this card, or up to one "X" from among them": one choice
     // a looked-at card goes to (RC) or hand by what it is: the step reads as "… put it into hand" + toIf
     let toIf = null, restDOB = false;
@@ -1550,6 +1582,8 @@ const TextParse = (() => {
       if (blast) blast.filter = { name: named[1] }; else unread.push(`the cards paid must have "${named[1]}" in their names`);
       rest = rest.slice(named[0].length);
     }
+    const vAtt = rest.match(/^during the battle your vanguard attacked,\s*/i);
+    if (vAtt) { ab.conds.push({ type: "inBattleAtt" }); rest = rest.slice(vAtt[0].length); }
     // leading "during your (opponent's) turn / main phase / battle phase," before the timing
     const lead = rest.match(/^during your (opponent'?s )?(turn|main phase|battle phase),\s*/i);
     if (lead) { ab.conds.push({ type: lead[1] ? "oppTurn" : /main/i.test(lead[2]) ? "mainPhase" : /battle/i.test(lead[2]) ? "battlePhase" : "myTurn" }); rest = rest.slice(lead[0].length); }
@@ -1842,6 +1876,9 @@ const TextParse = (() => {
     const searchStep = !lookStep && [...ab.effects].reverse().find((e) => e.type === "move" && /deck/.test(String(e.from || "")) && e.to === "hand");
     if ((lookStep || searchStep) && toIf) (lookStep || searchStep).toIf = toIf;
     if (lookStep && restDOB) lookStep.rest = "dropOrBottom";
+    if (diffNames) { const e = ab.effects.find((x) => x.type === "move" && x.filter && x.filter.arms); if (e) e.diffNames = true; }
+    if (dressAlt) { const e = ab.effects.find((x) => x.type === "move" && x.to === "RC"); if (e) e.dressAlt = dressAlt; }
+    if (allIf) { const e = ab.effects.find((x) => x.type === "chooseOpts"); if (e) e.allIf = allIf; }
     if (revealOpts) {
       const at = ab.effects.findIndex((e) => e.type === "revealLook");
       const add = [{ type: "chooseOpts", n: 1, onlyIf: "did", keepLast: true },
@@ -1875,8 +1912,8 @@ const TextParse = (() => {
       let l = raw.trim();
       if (!l) continue;
       // a keyword label in front of the ability: "Magia-[AUTO](VC)…", "Operate - [AUTO]Order Zone:…", "Powerful－[AUTO]…", "Time Leap-[ACT]…"
-      const lab = l.match(/^([^\[・•\n]{2,40}?)\s*[-–－]\s*(?=\[(AUTO|ACT|CONT)\])/i);
-      if (lab) { l = l.slice(lab[0].length); labelOf.set(l, lab[1].trim()); }
+      const lab = l.match(/^(\[DressBoost\]|[^\[・•\n]{2,40}?)\s*[-–－]\s*(?=\[(AUTO|ACT|CONT)\])/i);
+      if (lab) { l = l.slice(lab[0].length); labelOf.set(l, lab[1].replace(/[\[\]]/g, "").trim()); }
       // "When this card is placed on a (RC) … during your turn, or discarded from hand while riding … during your turn, X": two timings, the same steps
       const two = l.match(/^(\[AUTO\][^:]*:)\s*(when this card is placed on an? \(RC\) [^,]+?), or (discarded from hand [^,]+?), ([\s\S]+)$/i);
       if (two) { lines.push(`${two[1]}${two[2]}, ${two[4]}`, `${two[1]}When this card is ${two[3]}, ${two[4]}`); continue; }
@@ -1927,7 +1964,7 @@ const TextParse = (() => {
       // cards from your drop to the deck, search for the named mate and Legion (CR 6.4); the mate's name is the Seek Mate text
       const lg = body.match(/^\[legion (\d+)\]\s*"([^"]+)"\s*$/i);
       if (lg) { out.push({ kind: "ACT", zone: "VC", once: "", conds: [{ type: "oppVcGrade", n: 3 }], costs: [{ type: "dropToTop", n: 4 }], effects: [{ type: "seekMate", text: lg[2] }], legionPower: +lg[1] }); continue; }
-      if (/^this card'?s \[auto\] ability can be resolved even if you have resolved a regalis piece ability this fight\.?$/i.test(body)) continue; // card field regalisAgain
+      if (/^this card'?s \[auto\] ability can be resolved even if you have resolved a \[?regalis piece\]? ability this fight\.?$/i.test(body)) continue; // card field regalisAgain
       if (/^(?:if you have a vanguard with "[^"]+" in its card name, )?while this card is revealed by an? [\w ]+ card'?s ability, this card is regarded as an? [\w ]+ card\.?$/i.test(body)) continue; // card field alsoClan
       if (/^this card cannot be chosen or moved to other zones by any player'?s card abilities\.?$/i.test(body)) continue; // card field bindLocked
       if (/^this card cannot be bound other than for the cost of your <[^>]+> ability\.?$/i.test(body)) continue; // only its own deck's costs bind it: nothing to do

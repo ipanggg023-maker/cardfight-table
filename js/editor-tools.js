@@ -394,6 +394,7 @@ function rereadPlan(cards) {
     const flags = {};
     for (const k of ["kai", "aichi", "personaFromKai", "personaFromAichi", "regalisAgain", "bindLocked"]) if (r[k] && !c[k]) flags[k] = true;
     if (r.alsoClan && canon(r.alsoClan) !== canon(c.alsoClan || null)) flags.alsoClan = r.alsoClan;
+    if (r.alias && !(c.alias || []).length) flags.alias = r.alias; // "also regarded as" (an Arms can need that name)
     const same = canon(abilities) === canon(c.abilities || []);
     if (same && !Object.keys(flags).length) continue;
     out.push({ card: c, next: { ...c, ...flags, abilities: same ? c.abilities : abilities }, fewer: before - after });

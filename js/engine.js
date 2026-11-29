@@ -221,6 +221,25 @@ const Game = (() => {
   }
   const faceUp = (p) => p.damage.filter((c) => !c.down).length;
   // Card filter (Ability Language v2). env = {pi, ctx} enables the fields that compare with your vanguard / this card.
+  // Arms (CR 17.7): which side the card arms ("left" / "right" Deity Arms, "" = plain Arms)
+  const armsSideOf = (c) => { const m = c && String(c.text || "").match(/(left|right) deity arms\s*[-–－]/i); return m ? m[1].toLowerCase() : ""; };
+  // the vanguard can arm it when its name (or "also regarded as" name) holds the Arms card's name
+  function canArm(pi, card) {
+    const vs = P(pi).slots.vc;
+    if (!vs || !card || !card.arms) return false;
+    const need = String(card.armsName || "").toLowerCase();
+    return !need || [vs.card, vs.heart, vs.mate].filter(Boolean).some((c) => [c.name, ...(c.alias || [])].some((n) => String(n).toLowerCase().includes(need)));
+  }
+  // attach it: one Arms of each side (and of each name) stays, the older one goes to the drop
+  function armCard(pi, card) {
+    const p = P(pi), vs = p.slots.vc, side = armsSideOf(card);
+    vs.arms = vs.arms || [];
+    for (const old of vs.arms.filter((a) => a.name === card.name || (side && armsSideOf(a) === side))) { vs.arms.splice(vs.arms.indexOf(old), 1); p.drop.push(old); }
+    vs.arms.push(card);
+    log(`${card.name} is attached to ${vs.card.name} (Arms)`);
+    collect(pi, null, "armed", { card, zone: "VC", subject: card });
+    collectAll(pi, "vcArmed", { subject: card }); // "when your vanguard is armed" / "when this unit is armed"
+  }
   function match(c, f, env = {}) {
     if (!f || !c) return !!c || !f;
     if (f.anyOf) return f.anyOf.some((x) => match(c, x, env)); // either kind of card
@@ -257,6 +276,8 @@ const Game = (() => {
       const has = k === "overdress" ? !!(c.overDress || c.xoverDress || c.dress) : k === "xoverdress" ? !!c.xoverDress : k === "persona ride" ? !!c.persona : String(c.text || "").toLowerCase().includes("[" + k + "]");
       if (!has) return false;
     }
+    if (f.arms && !c.arms) return false; // "an Arms card"
+    if (f.armsSide && armsSideOf(c) !== f.armsSide) return false; // "a card with the Left Deity Arms ability"
     if (f.sentinel === "yes" && !c.sentinel) return false;
     if (f.sentinel === "no" && c.sentinel) return false;
     if (env.pi !== undefined && S) {
@@ -1076,6 +1097,7 @@ const Game = (() => {
         if (!letters.length) { opts = new Set(); last = { count: 0, cards: [] }; continue; }
         const opt = letters.map((L) => ({ id: L, label: `${L}: ${effs.filter((x) => x.opt === L).map((x) => SCHEMA.effects[x.type] ? SCHEMA.effects[x.type].text(x) : x.type).join(", then ")}` }));
         const k = Math.max(1, +e.n || 1);
+        if (e.allIf && condOK(pi, e.allIf, ctx)) { opts = new Set(letters); if (!e.keepLast) last = { count: opts.size, cards: [] }; continue; }
         opts = new Set(await choose(pi, `Choose ${k} of the following`, opt, Math.min(k, opt.length), Math.min(k, opt.length)));
         if (!e.keepLast) last = { count: opts.size, cards: [] }; // keepLast: the options act on the card the step before handled
         continue;
@@ -1147,6 +1169,8 @@ const Game = (() => {
       const i = (q[z] || []).indexOf(card);
       if (i >= 0) { q[z].splice(i, 1); return true; }
     }
+    const armed = q.slots.vc && q.slots.vc.arms;
+    if (armed && armed.includes(card)) { armed.splice(armed.indexOf(card), 1); return true; }
     for (const k of unitsOf(side)) {
       if (q.slots[k] && q.slots[k].card === card) {
         if (k === "vc") return false; // the vanguard only leaves by riding
@@ -1172,6 +1196,7 @@ const Game = (() => {
       case "damageUp": c.down = false; q.damage.push(c); break;
       case "damageDown": c.down = true; q.damage.push(c); break;
       case "orderZone": q.orderZone.push(c); ozNote(side, c, true); break;
+      case "arms": if (canArm(side, c)) armCard(side, c); else q.drop.push(c); break;
       case "rideDeck": q.ride.push(c); break;
       case "gUp": c.down = false; q.gUp.push(c); break; // "put this unit into your G zone face up"
       case "automod": c.down = false; q.automod.push(c); log(`⚙ ${c.name} becomes an AutoMOD gauge`); break;
@@ -1189,7 +1214,7 @@ const Game = (() => {
       default: q.drop.push(c);
     }
   }
-  const ZONE_NAME = { hand: "hand", deck: "deck", deckTop: "top of the deck", drop: "drop", soul: "soul", damage: "damage zone", bind: "bind zone", gzone: "G zone", orderZone: "order zone",
+  const ZONE_NAME = { arms: "vanguard (Arms)", hand: "hand", deck: "deck", deckTop: "top of the deck", drop: "drop", soul: "soul", damage: "damage zone", bind: "bind zone", gzone: "G zone", orderZone: "order zone",
     deckBottom: "bottom of the deck", damageUp: "damage zone", damageDown: "damage zone (face down)", RC: "RC", removed: "removed zone",
     myRC: "rear-guards", myUnits: "units", myFrontRC: "front row rear-guards", myBackRC: "back row rear-guards", self: "this card" };
   let colKey = null; // the circle of the card whose ability moves cards ("in the same column as this unit")
@@ -1223,11 +1248,19 @@ const Game = (() => {
       const zonesOf = String(e.from).includes("|") ? String(e.from).split("|").map((z) => q[ZONE_OF[z] || z] || []) : null;
       const pool = look || (zonesOf ? zonesOf.flat() : q[ZONE_OF[e.from] || "drop"]);
       const only = e.fromPaid ? ctx.paid || [] : e.fromLast ? (ctx.last && ctx.last.cards) || [] : e.eventCard ? (ctx.subject ? [ctx.subject] : []) : null; // "the cards the step before handled" / "the card the timing is about"
-      const cands = pool.filter((c) => match(c, e.filter, env) && (!only || only.includes(c)));
+      const cands = pool.filter((c) => match(c, e.filter, env) && (!only || only.includes(c)) && (e.to !== "arms" || (e.armOne ? c.arms : canArm(pi, c))));
       if (look && e.reveal) log(`${q.name} reveals ${look.map((c) => c.name).join(", ") || "nothing"}`);
       if (e.all) picked = cands.slice();
       else if (e.random) { const tmp = cands.slice(); shuffle(tmp); picked = tmp.slice(0, n); }
       else if (deckTop && !e.look) picked = cands.slice(-n); // "put the top N cards into …": no choice
+      else if (e.diffNames) { // "up to two … with different card names": one at a time
+        while (picked.length < n) {
+          const left = cands.filter((c) => !picked.some((x) => x.name === c.name));
+          const [c] = left.length ? await chooseCards(chooser, `${zn(e.from)}: choose up to ${n} with different names (${picked.length} picked)`, left, e.upTo ? 0 : 1, 1) : [];
+          if (!c) break;
+          picked.push(c);
+        }
+      }
       else picked = await chooseCards(chooser, `${look ? `Top ${look.length} cards` : `${chooser !== side ? "Opponent's " : ""}${zn(e.from)}`}: choose ${e.upTo ? "up to " : ""}${n} → ${zn(e.to)}`, cands, e.upTo ? 0 : Math.min(n, cands.length), Math.min(n, cands.length));
       for (const c of picked) { if (zonesOf) { const z = zonesOf.find((arr) => arr.includes(c)); if (z) z.splice(z.indexOf(c), 1); } else pool.splice(pool.indexOf(c), 1); }
       if (look) {
@@ -1249,8 +1282,20 @@ const Game = (() => {
     // "call each of them to (RC) in the same column": one column, front and back
     let pairKeys = null;
     if (e.to === "RCpairCol" && picked.length) { const [col] = await choose(pi, "Call them to which column?", [{ id: "L", label: "Left column" }, { id: "R", label: "Right column" }], 1, 1); pairKeys = col === "R" ? ["fr", "br"] : ["fl", "bl"]; }
+    let armIt = null;
+    if (e.armOne && picked.length) { const able = picked.filter((c) => canArm(pi, c)); [armIt] = able.length ? await chooseCards(pi, "Arm one of them to your vanguard", able, 1, 1) : [null]; }
     for (const c of picked) {
-      const to = e.toIf && match(c, e.toIf.filter, env) ? e.toIf.to : e.to; // "call it to (RC) if it is a unit card, and put it into hand if it is a normal order"
+      const to = e.armOne ? (c === armIt ? "arms" : e.armOne) : e.toIf && match(c, e.toIf.filter, env) ? e.toIf.to : e.to; // "call it to (RC) if it is a unit card, and put it into hand if it is a normal order"
+      // "you may [overDress] it on a "X" on your (RC) instead of calling it"
+      if (to === "RC" && e.dressAlt && match(c, e.dressAlt.filter, env)) {
+        const keys = rcOf(side).filter((k) => P(side).slots[k] && match(P(side).slots[k].card, e.dressAlt.on, env));
+        if (keys.length && (await yesNo(pi, `overDress ${c.name} on your rear-guard instead of calling it?`))) {
+          const [k] = await choose(pi, "overDress onto which rear-guard?", keys.map((k) => ({ id: k, label: `${slotName(k)}: ${P(side).slots[k].card.name}`, card: P(side).slots[k].card })), 1, 1);
+          const sl = P(side).slots[k];
+          await dressOnto(side, c, k, [sl.card, ...(sl.under || [])]);
+          continue;
+        }
+      }
       if (pairKeys) await callAnywhere(side, c, fromName, "key:" + pairKeys[Math.min(1, picked.indexOf(c))]);
       else await putCard(side, c, to, pi, fromName);
       if (to === "RC" && e.asRest && !(e.standIf && condOK(pi, e.standIf, ctx))) for (const k of rcOf(side)) if (P(side).slots[k] && P(side).slots[k].card.uid === c.uid) P(side).slots[k].rest = true; // "call it as [Rest]"
@@ -1280,7 +1325,9 @@ const Game = (() => {
   }
   async function pickUnitsRaw(pi, e, ctx) {
     const n = +e.n || 1, f = e.filter, o = 1 - pi, env = { pi, ctx };
-    const self = selfThere(pi, ctx) ? [{ pi, key: ctx.key }] : [];
+    // an ability used from a zone may have called this card itself ("call this card to (RC), and it gets …"): find its circle
+    const calledTo = !ctx.key && ctx.card ? unitsOf(pi).find((k) => P(pi).slots[k] && P(pi).slots[k].card.uid === ctx.card.uid) : null;
+    const self = selfThere(pi, ctx) ? [{ pi, key: ctx.key }] : calledTo ? [{ pi, key: calledTo }] : [];
     const label = `${SCHEMA.effects[e.type].label}${e.amount ? " " + e.amount : ""}: ${TARGETS[e.target] || ""}`;
     switch (e.target || "self") {
       case "self": return self;
@@ -1466,9 +1513,10 @@ const Game = (() => {
         for (const u of us) {
           const s = P(u.pi).slots[u.key];
           if (!s) continue;
-          if (LONG.has(e.dur)) { addMod(u.pi, u.key, { stat: e.type, amount: amt, until: untilOf(pi, e.dur) }); continue; }
-          if (e.type === "power") s[battle ? "powB" : "pow"] += amt;
-          else s[battle ? "critB" : "crit"] += amt;
+          const amtFor = (x) => (e.perGrade ? amt * (+x.card.grade || 0) : amt); // "for each grade of that unit"
+          if (LONG.has(e.dur)) { addMod(u.pi, u.key, { stat: e.type, amount: amtFor(s), until: untilOf(pi, e.dur) }); continue; }
+          if (e.type === "power") s[battle ? "powB" : "pow"] += amtFor(s);
+          else s[battle ? "critB" : "crit"] += amtFor(s);
         }
         return { count: us.length, cards: us.map((u) => P(u.pi).slots[u.key] && P(u.pi).slots[u.key].card).filter(Boolean) };
       }
@@ -2154,21 +2202,8 @@ const Game = (() => {
     log(`${p.name} plays ${card.name}`);
     await resolve(pi, card, ab, found.i, ctx, false);
     await fireAll(pi, "orderPlayed", { subject: card });
-    const vs = p.slots.vc;
     if (card.arms) {
-      // Arms (CR 17.7): attaches to your vanguard if its name matches; only the last one with the same name stays
-      const need = String(card.armsName || "").toLowerCase();
-      const names = [vs.card, vs.heart, vs.mate].filter(Boolean).map((c) => c.name.toLowerCase());
-      if (!need || names.some((n) => n.includes(need))) {
-        vs.arms = vs.arms || [];
-        const same = vs.arms.find((a) => a.name === card.name);
-        if (same) { vs.arms.splice(vs.arms.indexOf(same), 1); p.drop.push(same); }
-        vs.arms.push(card);
-        log(`${card.name} is attached to ${vs.card.name} (Arms)`);
-        collect(pi, null, "armed", { card, zone: "VC", subject: card });
-        await settle();
-        return;
-      }
+      if (canArm(pi, card)) { armCard(pi, card); await settle(); return; }
       log(`${card.name}: no vanguard named "${card.armsName}", it goes to the drop`);
     }
     if (inGauge(pi, card)) return; // it became a plant gauge
@@ -2198,13 +2233,15 @@ const Game = (() => {
   });
   async function dressOnto(pi, card, key, under) {
     const p = P(pi);
-    p.hand.splice(p.hand.indexOf(card), 1);
+    const hi = p.hand.indexOf(card), from = hi >= 0 ? "hand" : "drop";
+    if (hi >= 0) p.hand.splice(hi, 1);
     const old = p.slots[key];
     p.slots[key] = { ...slot(card), rest: old ? old.rest : false, under };
     log(`👗 ${p.name}: ${card.name} ${card.xoverDress ? "XoverDress" : "overDress"} onto ${under.map((c) => c.name).join(" + ")}`);
     sceneOf(pi, card.xoverDress ? "XoverDress" : "overDress", card);
     await beat("dress"); // both screens play the dress scene
     collect(pi, key, "dressed");
+    collect(pi, key, "placedRC", { from, subject: card });
     for (const u of under) collect(pi, null, "originalDress", { card: u, zone: "RC", subject: u });
     for (const k of unitsOf(pi)) if (k !== key && p.slots[k]) collect(pi, k, "allyPlacedRC", { placedKey: key });
     await settle();
@@ -2551,6 +2588,7 @@ const Game = (() => {
     b.guards = [];
     if (b.hitUid && d.slots[b.tgt] && d.slots[b.tgt].card.uid === b.hitUid) { const hc = d.slots[b.tgt].card; if (await retireUnit(1 - ai, b.tgt, ai)) log(`${hc.name} is retired`); }
     for (const x of b.alsoHit || []) if (d.slots[x.key] && d.slots[x.key].card.uid === x.uid) { const hc = d.slots[x.key].card; if (await retireUnit(1 - ai, x.key, ai)) log(`${hc.name} is retired`); }
+    if (!over() && b.att === "vc" && P(ai).slots.vc) collectAll(ai, "vcBattleEnd", { subject: P(ai).slots.vc.card }); // "at the end of the battle your vanguard attacked"
     if (!over()) await fire(ai, b.att, "battleEnd");
     S.players.forEach((pl) => Object.values(pl.slots).forEach((s) => s && (s.powB = 0, s.critB = 0)));
     expire(true);

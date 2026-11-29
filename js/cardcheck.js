@@ -56,11 +56,12 @@ const CardCheck = (() => {
     if (/^this card can only be ridden from /.test(l)) return c.rideFrom ? { ok: "Ride only from (field)" } : { warn: "Paste the text again to set “can only be ridden from”" };
     if (/^sentinel\b/.test(l)) return c.sentinel ? { ok: "Sentinel box" } : { warn: "Tick “Sentinel”" };
     if (/normal ride of this card from a grade 3 card with an aichi icon/.test(l)) return c.personaFromAichi ? { ok: "“Persona Ride from an Aichi grade 3” box" } : { warn: "Tick “Persona Ride from an Aichi grade 3”" };
-    if (/this card'?s \[auto\] ability can be resolved even if you have resolved a regalis piece ability/.test(l)) return c.regalisAgain ? { ok: "Regalis exception (card rule)" } : { warn: "Re-read the card text (Regalis exception)" };
+    if (/this card'?s \[auto\] ability can be resolved even if you have resolved a \[?regalis piece\]? ability/.test(l)) return c.regalisAgain ? { ok: "Regalis exception (card rule)" } : { warn: "Re-read the card text (Regalis exception)" };
     if (/this card cannot be chosen or moved to other zones by any player'?s card abilities/.test(l)) return c.bindLocked ? { ok: "Can't be moved from the bind zone (card rule)" } : { warn: "Re-read the card text (bind zone rule)" };
     if (/^this card cannot be bound other than for the cost of your <[^>]+> ability/.test(l)) return { ok: "only its own deck's costs bind it (nothing to do)" };
     if (/while this card is revealed by an? [^,]+ card'?s ability, this card is regarded as an? /.test(l)) return c.alsoClan ? { ok: "Also counts as " + c.alsoClan.join(", ") + " (card rule)" } : { warn: "Re-read the card text (regarded as)" };
     if (/normal ride of this card from a grade 3 card with a kai icon/.test(l)) return c.personaFromKai ? { ok: "“Persona Ride from a Kai grade 3” box" } : { warn: "Tick “Persona Ride from a Kai grade 3”" };
+    if (/^this unit is (also )?regarded as "/.test(l)) return (c.alias || []).length ? { ok: "Also named " + c.alias.join(", ") + " (card field)" } : { warn: "Re-read the card text (regarded as)" };
     if (/^persona ride/.test(l)) return c.persona ? { ok: "Persona Ride box" } : { warn: "Tick “Persona Ride”" };
     if (/^regalis piece/.test(l)) return c.regalis ? { ok: "Regalis box" } : { warn: "Tick “Regalis Piece”" };
     if (/^ace unit|^\[ace unit\]/.test(l)) return c.ace ? { ok: "Ace box" } : { warn: "Tick “Ace Unit”" };
@@ -80,7 +81,7 @@ const CardCheck = (() => {
   }
   const energyGen = (c) => /put this card into the crest zone/i.test(c.text || "") && /up to ten energy/i.test(c.text || "");
   const kindOf = (l, c) => {
-    l = l.replace(/^([^\[・•\n]{2,40}?)\s*[-–－]\s*(?=\[(auto|act|cont)\])/i, ""); // "magia-[auto]…": the label isn't part of the kind
+    l = l.replace(/^(\[dressboost\]|[^\[・•\n]{2,40}?)\s*[-–－]\s*(?=\[(auto|act|cont)\])/i, ""); // "magia-[auto]…": the label isn't part of the kind
     const m = l.match(/^\[(auto|act|cont)\]/);
     if (m && m[1] === "cont" && /would be|instead/.test(l) && (c.abilities || []).some((ab) => ab.kind === "REPL")) return "REPL";
     if (m) return m[1].toUpperCase();
@@ -98,7 +99,8 @@ const CardCheck = (() => {
     if (type === "SB") n += sum((ab.effects || []).filter((e) => e.type === "rideAltSB").map((e) => +e.n || 1)); // "ride with [Soul-Blast 1] instead"
     return n;
   };
-  function compare(full, ab) {
+  function compare(full0, ab) {
+    const full = full0.replace(/you may \[overdress\] it/g, "overdress it"); // a choice inside the call, not "you may" use the ability
     // numbers inside a quoted ability ("gets "[AUTO]…"") belong to the given ability, a block of its own
     const l = full.replace(/"\[(auto|act|cont)\][^"]*"/gi, "");
     const notes = [];
