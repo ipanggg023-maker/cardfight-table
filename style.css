@@ -108,8 +108,9 @@ a { color: var(--cyan); }
 .panel { background: var(--mat2); border: 1px solid var(--line); border-radius: 14px; padding: 22px; width: min(520px, 100%); display: grid; gap: 14px; text-align: center; }
 .panel h1 { margin: 0; font-family: var(--display); color: var(--gold); }
 .panel .sub { margin: 0; color: var(--muted); }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; text-align: left; }
 .grid2 label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+.grid2 select, .grid2 input { width: 100%; min-width: 0; }
 input, select { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--mat); color: var(--fg); }
 .chk { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: .88rem; }
 .rules { text-align: left; font-size: .85rem; color: var(--muted); }
@@ -1395,3 +1396,15 @@ body.game .hand .hc { position: relative; }
 .vs-word { position: absolute; left: 50%; top: 50%; font: 900 italic clamp(4rem, 14vw, 9rem) var(--display); letter-spacing: -.02em;
   background: linear-gradient(180deg, #fff6c4, #f2b94b 55%, #b8801a); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 4px 0 #000) drop-shadow(0 0 24px #f2b94baa); }
+
+/* ---------- v13.1 camera on checks (2026-11-29): the table swoops onto the trigger check zone ---------- */
+body.cam .plate, body.cam #hand, body.cam .keyhints, body.cam .center .pw, body.cam #rail { opacity: 0; transition: opacity .2s; }
+.plate, #hand, .keyhints, #rail { transition: opacity .25s; }
+body.cam .czoom .czc, body.cam .czoom .czrays, body.cam .czoom::before { opacity: 0 !important; transition: none; }
+body.cam .czoom .czb { font-size: clamp(1.8rem, 6vh, 3.2rem); }
+body.cam #fxsvg { opacity: 0; }
+/* the check card in the zone flips up as it lands */
+.mz.trig .tzc .zc { animation: zcFlip .5s cubic-bezier(.2,.85,.25,1) both; }
+@keyframes zcFlip { from { transform: translateX(-50%) perspective(700px) rotateY(100deg); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .mz.trig .tzc .zc { animation: none; } }
+body.cam #revealBox, body.cam #actions, body.cam .hud-tl { opacity: 0; transition: opacity .2s; } #revealBox, #actions, .hud-tl { transition: opacity .25s; }

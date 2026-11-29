@@ -66,3 +66,5 @@ sounds or screens were copied. Vanguard Table keeps its own look. Earlier notes:
 6. Call effect: a light burst and a ring on the circle.
 7. Markers above hand cards you can play now.
 8. Fighter Log for players (their matches), a CPU-fight setup screen of tiles.
+
+Built 2026-11-29: 1–7, and the camera swoop onto the trigger zone for checks. Not yet: 8.

@@ -1105,19 +1105,54 @@ function countUp(el, from, to, ms = 350) {
 // S.checking (engine): {pi, card, type, n, of, stage "shown" | "trigger", trig {type, power, crit, to}}. Checks are public, so both players see the same.
 const CZ_COLOR = { crit: "#f2b94b", draw: "#5fd0ff", front: "#ff8a5c", heal: "#6fd39a", stand: "#b896ff", over: "#ff5fa2" };
 const CZ = { key: "", uid: null, last: null };
+// the camera (Dear Days 2): a check swoops in, tilted, onto that player's trigger check zone; the card flips there.
+// The whole table element moves (transform only); the plates and the hand, fixed inside it, fade out meanwhile.
+const CAM = { on: false, anim: null };
+function camIn(pi, v) {
+  if (CAM.on || FX_FAST() || document.hidden) return;
+  const root = +pi === v ? $("#me") : $("#opp"), z = root && root._parts && root._parts.trig, t = document.querySelector("main.table");
+  if (!z || !t) return;
+  const tr = t.getBoundingClientRect(), zr = z.getBoundingClientRect();
+  const zx = zr.left + zr.width / 2, zy = zr.top + zr.height / 2;
+  t.style.transformOrigin = `${zx - tr.left}px ${zy - tr.top}px`;
+  const dx = (innerWidth / 2 - zx) * 0.9, dy = (innerHeight / 2 - zy) * 0.9, tilt = +pi === v ? 16 : -16;
+  CAM.on = true;
+  document.body.classList.add("cam");
+  try {
+    CAM.anim = t.animate([{ transform: "none" }, { transform: `translate(${dx}px, ${dy}px) perspective(1400px) rotateX(${tilt}deg) rotateZ(${+pi === v ? -4 : 4}deg) scale(1.9)` }],
+      { duration: 520, easing: "cubic-bezier(.2,.85,.25,1)", fill: "forwards" });
+  } catch { CAM.anim = null; }
+}
+function camOut() {
+  if (!CAM.on) return;
+  CAM.on = false;
+  const t = document.querySelector("main.table"), a = CAM.anim;
+  CAM.anim = null;
+  const done = () => { if (!CAM.on && t) t.style.transformOrigin = ""; if (!CAM.on) document.body.classList.remove("cam"); };
+  if (!t || !a) { done(); return; }
+  const cur = getComputedStyle(t).transform;
+  a.cancel();
+  try {
+    const back = t.animate([{ transform: cur && cur !== "none" ? cur : "none" }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.4,0,.2,1)" });
+    back.onfinish = back.oncancel = done;
+  } catch { done(); }
+}
 function renderCheckZoom(S, v) {
   const box = $("#checkZoom");
   if (!box) return;
   const chk = S.checking;
   if (!chk) {
     if (CZ.uid !== null) checkZoomOut(box, v);
+    camOut();
     return;
   }
+  if (chk.stage !== "shown" || S.pending) camOut(); // a trigger, or a choice: the camera pulls back to the whole table
   // a choice is open ("to which unit?"): the card moves aside so the units you pick from stay visible
   box.classList.toggle("aside", !!S.pending);
   const key = `${chk.card.uid}:${chk.stage}`;
   if (key === CZ.key) return;
   const fresh = CZ.uid !== chk.card.uid;
+  if (fresh && chk.stage === "shown" && !S.pending) camIn(chk.pi, v);
   CZ.key = key; CZ.uid = chk.card.uid; CZ.last = { pi: chk.pi, type: chk.type, trigger: chk.card.trigger };
   const label = chk.type === "Drive" ? `DRIVE CHECK${chk.of > 1 ? ` ${chk.n}/${chk.of}` : ""}` : `DAMAGE CHECK${chk.of > 1 ? ` ${chk.n}/${chk.of}` : ""}`;
   const t = chk.stage === "trigger" && chk.trig ? chk.trig : null;
