@@ -5,6 +5,7 @@ assets/playmat.jpg
 assets/banner.png
 assets/triggers/*
 !assets/triggers/README.txt
+assets/sleeves/
 images/*
 !images/README.txt
 

@@ -58,7 +58,7 @@ const Game = (() => {
       first = i >= 0 ? main.splice(i, 1)[0] : main.shift();
     }
     const p = {
-      name, deckName: deck.name, format: deck.format || "standard", hasRideDeck,
+      name, deckName: deck.name, format: deck.format || "standard", hasRideDeck, sleeve: deck.sleeve || "",
       useEnergy: !!deck.energy, energy: 0, egPlaced: false, // Energy Generator: in the crest zone after your first ride
       deck: shuffle(main), ride,
       hand: [], soul: [], damage: [], drop: [], bind: [], removed: [],
@@ -2593,7 +2593,7 @@ const Game = (() => {
   // the opponent's hand and ride deck, both decks' order, and the opponent's choice options.
   // Card images are left out (sent once at game start) to keep messages small.
   function snapshot(seat = null) {
-    const s = JSON.parse(JSON.stringify({ ...S, used: [...S.used], usedGame: [...S.usedGame] }, (k, v) => (k === "image" ? undefined : v)));
+    const s = JSON.parse(JSON.stringify({ ...S, used: [...S.used], usedGame: [...S.usedGame] }, (k, v) => (k === "image" || (seat !== null && k === "sleeve") ? undefined : v))); // sleeves go to the guest once, at the start (net.js)
     if (seat === null) return s;
     let fake = 0;
     const hide = (cards) => cards.map(() => ({ uid: -(++fake), name: "?", hidden: true, type: "unit", grade: 0, power: 0 }));

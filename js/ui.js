@@ -155,6 +155,7 @@ function onNet(ev) {
     netStatus(`${ev.name} joined with “${ev.deck.name}”. Press Start when ready.`);
     Object.assign($("#startBtn"), { disabled: false, textContent: "Start game" });
   } else if (ev.type === "start") {    // guest: host started the match
+    ui.sleeves = (ev.sleeves || []).map((x) => (/^data:image\//.test(x) ? x : ""));
     Object.assign(ui, { online: { seat: ev.seat }, sel: null, mode: null, attacker: null, unitSel: null, mull: new Set(), pick: new Set() });
     $("#setup").hidden = true;
     $("#win").hidden = true;
@@ -380,12 +381,22 @@ function dmgBox(i, opp) {
   return `top:${opp ? 100 - bot : top}%;height:${bot - top}%;z-index:${i + 1}`;
 }
 const backHTML = (cls = "") => `<span class="cback${cls}"></span>`;
+// a player's card sleeve (their deck's): the --sleeve picture on their half of the table
+const sleeveOf = (pi) => { const S = Game.state(), s = (S && S.players[pi] && S.players[pi].sleeve) || (ui.sleeves && ui.sleeves[pi]) || ""; return /^data:image\//.test(s) ? s : ""; };
+function setSleeve(el, pi) {
+  const s = sleeveOf(pi), key = s ? s.length + s.slice(-24) : "";
+  if (el._slv === key) return;
+  el._slv = key;
+  el.classList.toggle("has-sleeve", !!s);
+  if (s) el.style.setProperty("--sleeve", `url("${s}")`); else el.style.removeProperty("--sleeve");
+}
 // a small picture of a card for the zones (order zone, drop top, trigger zone): hover / right-click works like any card
 const zoneCard = (c, extra = "") => cardHTML(c, {}, null, null, " zc" + extra);
 // Draws one player's half of the table into root (#me or #opp): the Standard mat with every zone on its printed spot.
 // The mat and its zone boxes are built once; later calls only patch what changed (pictures are never re-created).
 function renderSide(root, pi, side) {
   const S = Game.state(), p = S.players[pi], v = view(), opp = side === "opp";
+  setSleeve(root, pi);
   const L = MAT_LAYOUT;
   const skey = `${pi}|v6`;
   if (root._skey !== skey) {
@@ -500,6 +511,8 @@ function renderSide(root, pi, side) {
   const gUp = p.gUp || [], gDown = p.gDeck || [];
   setHTML(P.gzone, `${gDown.length ? backHTML(" g") : ""}${gUp.length ? zoneCard(gUp[gUp.length - 1], " gup") : ""}<small>G zone</small><b>${gDown.length}<em>·</em>${gUp.length}</b>`);
   P.gzone.classList.toggle("has", !!(gUp.length || gDown.length));
+  P.gzone.hidden = !(gUp.length || gDown.length); // it shares the ride deck's place (v14)
+  P.gzone.classList.toggle("both", !P.gzone.hidden && (p.hasRideDeck || p.ride.length > 0));
   const rideMine = pi === v;
   if (rideMine) P.ride.dataset.zone = `${pi}:ride`; else delete P.ride.dataset.zone;
   P.ride.hidden = !p.hasRideDeck && !p.ride.length;
@@ -1005,6 +1018,7 @@ function flyBack(from, to, n) {
   for (let i = 0; i < n; i++) {
     const g = document.createElement("div");
     g.className = "flyback";
+    const sh = from.closest(".has-sleeve"); if (sh) { g.style.backgroundImage = sh.style.getPropertyValue("--sleeve"); g.style.backgroundSize = "cover"; }
     g.style.left = a.left + a.width / 2 + "px"; g.style.top = a.top + a.height / 2 + "px";
     document.body.appendChild(g);
     const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);

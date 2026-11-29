@@ -39,6 +39,10 @@ The UI follows the 'Vanguard Table UI' design canvas (login, lobby, fight table,
 - Banners: one for every phase (`queueBanner`): End Phase (the turn that ended) → Stand & Draw → Main Phase → Battle Phase, "Your turn" / "Opponent's turn".
 - Bot levels Easy / Hard (= "normal") / Very Hard ("veryhard": guards earlier, sentinel at 4); boss levels are labelled Easy / Hard.
 
+## Card-sized zones and sleeves (2026-11-29)
+- MAT_LAYOUT v14: every card place (order, crest / energy, trigger check, drop, ride / G zone, deck) is one card (CSS forces circle-card size, `--cw-8 × --ch-8`), on the two circle rows; slots x 36 / 50 / 64; damage = six full cards sideways, each covering the one before; the G zone shares the ride deck's place (hidden when empty; shrunk if both).
+- Sleeves: `js/sleeves.js` (built-ins from git-ignored `assets/sleeves/index.js`, made by `tools/make-sleeves.ps1` from "D:\Van Card\Sleeves card"; own uploads in localStorage `vt-sleeves`); deck builder row "Card sleeve" saves `deck.sleeve` (small data: jpeg); deckFromLayout → engine `p.sleeve` (left out of guest snapshots; net.js sends `sleeves` once in "start" → `ui.sleeves`); ui `setSleeve` sets `--sleeve` on each half (`.has-sleeve .cback`, face-down damage turned, opponent's draw animation). Official sleeve art is never committed.
+
 ## DD2 deep study, round 3 (2026-11-29, docs/research/dd2-battle-deep.md)
 - Unit stats outside the card: a unit on a circle renders `.cs.ust` ("★N ⚔power", gold) above the card (beside it, upright, when rested); the pill stays for hand / guardians.
 - Fight menu (⚙ `#menuBtn`, key B, drawer `#fightMenu`, `renderFightMenu`): trigger information (`trigInfo`: you = out of the deck / in the list, opponent = seen / ?), switches in `PREF` (localStorage `vt-fight`): cut (Cutscene.setPrefs skips every scene but win / lose; Pace `noCut` shortens those beats to 450 ms), fx (`FX_FAST()`), confirm (`askConfirm` skips "End the … Phase?" and "Take the attack?"), sound; Final Turn (engine `finalTurn(pi)`: own turn, once a turn, `S.finalTurn`, beat `finalTurn` → Cutscene "final"); Concede (engine `concede(pi)`, works mid-choice; net.js lets the guest concede / declare only for itself).
@@ -113,7 +117,7 @@ Field first; everything else sits on the edges so the table stays clear:
 - Zones are small counters next to each field (`.zb`); Bind/Ride/Energy only show when relevant.
 CSS: "HUD layout v3" blocks at the end of style.css. Card size scales with the screen (`--cw` on body.game).
 
-## Table layout (js/mats.js, v6 since 2026-11-19)
+## Table layout (js/mats.js, v6 since 2026-11-19; boxes re-laid in v14, see above)
 - No playmat pictures (the mat picker, custom mat images and `ui.mats` are gone). `MAT_LAYOUT` = one player's half as a box of aspect 1150 : 415, from the user's sketch: Order / Damage left, the six circles in a framed field (`.mz.field`), Trigger check + Energy generator top right, Deck / Drop and Ride deck / G zone (`.mz.gzone`, face-down count · face-up count, opens the G zone viewer) right. The opponent's half mirrors the numbers (100 − x, 100 − y), so the fields line up across the guardian circle.
 - Circles: yellow `assets/mat/rc.png`, blue `vc.png`, green `gc.png` on `#gc`. Damage zone: six sideways places stacked down the box (`dmgSlots`, each card over the one before, the picture turned to lie along it, the name on the visible strip). Drop: the top card over a small pile.
 - Sizes: `--mw` / `--mh` (mh = 0.3609 × mw) on body.game; card `--ch` = 30% of mh. On screens 1100px+ the table is at most `100vw − 470px` wide, so the docked card detail panel always has its column and never covers the opponent's zones. CSS: the "v6 table" blocks at the end of style.css.

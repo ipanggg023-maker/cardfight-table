@@ -557,6 +557,7 @@ function renderDeckForm() {
           <label class="chk" id="deckGRow"><input type="checkbox" id="deckGUnlock" ${d.gUnlock ? "checked" : ""}> My ride deck unlocks a G deck (listed combinations only)</label>
           <label class="chk" id="deckEnergyRow"><input type="checkbox" id="deckEnergy" ${d.energy ? "checked" : ""}> Energy Generator crest (5th ride deck card: +3 energy each ride phase, max 10)</label>
         </div></details>
+        <div class="slvpick" id="slvPick">${typeof Sleeves !== "undefined" ? Sleeves.pickerHTML(d.sleeve || "") : ""}</div>
         <h4 id="dkRideTitle">Ride deck</h4>
         <div class="ridegrid" id="dkRide"></div>
         <div id="dkStats"></div>
@@ -724,6 +725,20 @@ const tile = (c, n) => `<div class="tc${n ? " in" : ""}" data-id="${esc(c.id)}" 
     <div class="tb"><button data-dk="-" data-id="${esc(c.id)}" aria-label="Remove one">−</button><b>${n || 0}</b><button data-dk="+" data-id="${esc(c.id)}" aria-label="Add one">+</button></div>
     <div class="tpips"><span class="pips">${n > 4 ? "◆".repeat(n) : "◆".repeat(n || 0) + "◇".repeat(4 - (n || 0))}</span>${owned ? `<small class="own" title="Copies you own">own ×${owned[c.id] || 0}</small>` : ""}</div>
   </div>`;
+// card sleeve: the choice goes into the deck (saved with "Save deck")
+const repaintSleeves = () => { const b = $("#slvPick"); if (b && curDeck) b.innerHTML = Sleeves.pickerHTML(curDeck.sleeve || ""); };
+$("#deckForm").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-slv]");
+  if (!b || !curDeck) return;
+  curDeck.sleeve = b.dataset.slv || "";
+  repaintSleeves();
+});
+$("#deckForm").addEventListener("change", async (e) => {
+  if (!e.target.matches("[data-slvadd]") || !curDeck) return;
+  const n = await Sleeves.add([...e.target.files]);
+  if (n < 0) alert("This browser's storage is full: the pictures could not be kept.");
+  repaintSleeves();
+});
 $("#deckForm").addEventListener("input", (e) => {
   if (!curDeck) return;
   if (e.target.id === "deckName") { curDeck.name = e.target.value; setHTML($("#dkTitle"), esc(curDeck.name)); }

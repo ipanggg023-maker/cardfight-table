@@ -245,6 +245,7 @@ function deckFromLayout(layout, byId) {
   const gAllowed = gDeckAllowed(layout);
   const deck = {
     name: layout.name, format,
+    sleeve: layout.sleeve || "",
     g: gAllowed ? (layout.g || []).map(get).filter(Boolean) : [],
     energy: rideDeck && !!layout.energy,
     ride: rideDeck ? (layout.ride || []).map(get) : [],

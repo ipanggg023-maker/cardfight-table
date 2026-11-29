@@ -98,7 +98,7 @@ const Net = (() => {
     pushStart();
   }
   function pushStart() {
-    send({ t: "start", seat: GUEST, images, match });
+    send({ t: "start", seat: GUEST, images, match, sleeves: game.decks.map((d) => (d && d.sleeve) || "") });
     pushState();
   }
   const pushState = () => { if (Game.state()) send({ t: "state", s: Game.snapshot(GUEST) }); };
@@ -144,7 +144,7 @@ const Net = (() => {
   function guestData(m) {
     if (!m || typeof m !== "object") return;
     if (m.t === "full") return on({ type: "error", msg: "That room already has two players." });
-    if (m.t === "start") { Object.assign(images, m.images || {}); match = m.match || null; return on({ type: "start", seat: m.seat }); }
+    if (m.t === "start") { Object.assign(images, m.images || {}); match = m.match || null; return on({ type: "start", seat: m.seat, sleeves: Array.isArray(m.sleeves) ? m.sleeves : [] }); }
     if (m.t === "state") return Game.load(m.s);
     if (m.t === "res" && waiting.has(m.id)) { waiting.get(m.id)(m.r); waiting.delete(m.id); }
   }

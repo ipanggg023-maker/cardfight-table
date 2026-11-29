@@ -1416,3 +1416,36 @@ body.cam #revealBox, body.cam #actions, body.cam .hud-tl { opacity: 0; transitio
 .skb.played .skb-art { position: relative; aspect-ratio: 1.397; height: clamp(96px, 17vh, 160px); }
 .skb.played .skb-art img { position: absolute; left: 50%; top: 50%; width: 71.6%; height: 139.7%; transform: translate(-50%, -50%) rotate(-90deg); }
 .mat .slot > .card .cs.ust { position: absolute; left: 50%; flex-wrap: nowrap; white-space: nowrap; }
+
+/* ---------- v14 (2026-11-29): every card place is one card big; cards fill their boxes exactly ---------- */
+.mat.v6 .mz.deck, .mat.v6 .mz.drop, .mat.v6 .mz.ride, .mat.v6 .mz.trig, .mat.v6 .mz.order, .mat.v6 .mz.crest, .mat.v6 .mz.gzone { padding: 0; border-radius: 7px; }
+.mat.v6 .mz.deck .cback, .mat.v6 .mz.ride .cback { inset: 0; }
+.mat.v6 .mz.drop .zc { inset: 0; width: 100%; height: 100%; }
+.mat.v6 .mz.order .ozc { inset: 0; align-items: stretch; }
+.mat.v6 .mz.order .zc, .mat.v6 .mz.order .zc-back { height: 100%; width: 100%; aspect-ratio: auto; }
+.mat.v6 .mz.order .ozc > * + * { margin-left: -70%; }
+.mat.v6 .mz.trig .tzc, .mat.v6.opp .mz.trig .tzc { position: absolute; inset: 0; width: auto; height: auto; left: 0; }
+.mat.v6 .mz.trig .tzc .zc, .mat.v6.opp .mz.trig .tzc .zc { left: 0; top: 0; bottom: auto; transform: none; width: 100%; height: 100%; }
+@keyframes zcFlip { from { transform: perspective(700px) rotateY(100deg); } to { transform: none; } }
+.mat.v6 .mz.trig .tzc .zc.wide, .mat.v6.opp .mz.trig .tzc .zc.wide { left: 50%; top: 50%; width: var(--ch); height: var(--cw); transform: translate(-50%, -50%); }
+.mat.v6 .mz.gzone .cback.g { left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+.mat.v6 .mz.gzone .card.gup { right: 0; bottom: 0; width: 78%; }
+.mat.v6 .mz.gzone.both { transform: scale(.55); transform-origin: 100% 100%; z-index: 3; }
+/* damage zone: six full cards sideways, each covering the one before so its top strip shows */
+.mat.v6 .mz.damage { padding: 0; }
+.mat.v6 .dslot, .mat.v6.opp .dslot { left: 0; right: 0; border-radius: 7px; }
+.mat.v6 .dmgc { inset: 0; padding: 0 6px 2px; border-radius: 7px; }
+.mat.v6 .mz.crest .eg { width: 100%; height: 100%; display: grid; place-items: center; align-content: center; }
+/* exactly the size of a card on a circle (circle cards are --cw-8 × --ch-8), centred on the same spot */
+.mat.v6 .mz.deck, .mat.v6 .mz.drop, .mat.v6 .mz.ride, .mat.v6 .mz.trig, .mat.v6 .mz.order, .mat.v6 .mz.crest, .mat.v6 .mz.gzone {
+  width: calc(var(--cw) - 8px) !important; height: calc(var(--ch) - 8px) !important; margin: 4px; }
+.mat.v6 .dmgc { inset: 4px; }
+
+/* ---------- card sleeves (js/sleeves.js): your picture as the back of your cards ---------- */
+.has-sleeve .cback { background: var(--sleeve) center / cover no-repeat; border-color: #000a; box-shadow: 0 0 0 1px #ffffff30, 0 3px 8px #0008; }
+.has-sleeve .mz.gzone .cback.g { filter: none; }
+/* face-down damage lies sideways: the sleeve turned with it */
+.has-sleeve .cback.side { background: none; container-type: size; overflow: hidden; }
+.has-sleeve .cback.side::after { content: ""; position: absolute; left: 50%; top: 50%; width: 100cqh; height: 100cqw; transform: translate(-50%, -50%) rotate(-90deg); background: var(--sleeve) center / cover no-repeat; }
+.has-sleeve .dmgc .cback.side { position: absolute; inset: 0; width: auto; height: auto; flex: none; } .has-sleeve .dmgc.down::after { display: none; }
+@media (max-height: 600px) { .keyhints { display: none; } }
