@@ -1,214 +1,217 @@
-/* The play-mat look (2026-11-29). Loaded after every other stylesheet.
-   A card mat on a wooden table: matte cloth for each player, printed cream lines, paper cards for anything you read
-   or answer. Flat colour, one accent; state is shown by a solid outline, not by glow. */
+/* The Dear Days 2 look, our own art (2026-11-30, user: "look at DD2, that one is very pretty").
+   Loaded after every other stylesheet. What makes DD2 read as a crafted game rather than a web page:
+   1. one full-screen glowing play mat under everything (not boxes on a flat colour)
+   2. circles as bright medallions (rear-guard red and cream, vanguard blue with a glow)
+   3. zones as black glass with heavy italic white labels
+   4. heavy italic capitals for every heading, gold italic numbers with a black edge
+   5. a white "Information" bar for instructions, black glass name plates with a red edge, red for the selected thing
+   All drawn here with gradients; no picture from the game is used. */
 :root {
-  --wood: #2b211b; --wood2: #382c24; --paper: #f3ecdc; --paper2: #e6dcc4; --ink: #2b211b; --ink2: #6d5f4e;
-  --print: #e9dfc780; --mustard: #e8b04b; --mustard2: #a87a22; --felt: #1f4a45; --felt-op: #5a2f33;
-  --mat: #2b211b; --mat2: #382c24; --line: #e9dfc740; --fg: #f3ecdc; --muted: #bfb29a;
-  --gold: #e8b04b; --cyan: #9fd0c0; --red: #e0705f; --green: #a8c97a; --violet: #c4a8d8;
-  --display: "Alegreya Sans", "IBM Plex Sans Thai", system-ui, sans-serif;
-  --body: "Sarabun", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
+  --dd-red: #e0283e; --dd-red2: #ff4d6d; --dd-blue: #2f6bff; --dd-blue2: #6fb2ff; --dd-gold: #ffd23f; --dd-violet: #8a5cff;
+  --dd-glass: rgba(4, 8, 18, 0.74); --dd-edge: rgba(255, 255, 255, 0.16); --dd-ink: #0e1117;
+  --display: "Kanit", "Sarabun", system-ui, sans-serif;
+  --body: "Sarabun", "Kanit", "Leelawadee UI", Tahoma, sans-serif;
 }
-html, body { background: var(--wood) !important; }
-body::before, body.game::before { background: none !important; }
-body *, body *::before, body *::after { text-shadow: none !important; }
-body h1, body h2, body h3, body h4, body small, body button, body label, body th, body summary, body .muted,
-body .rail span, body .pname, body .zl, body .sl, body b, body .chip, body .tag { letter-spacing: 0 !important; text-transform: none !important; }
+.dd-caps, body.game .rail .ph-head, body.game .rail .ph.on span, body.game .mat .zl, body.game .mat .mz > small,
+body.game .center .pw small, body.game .banner span, .popup .pop-q, .pickbar .pb-q { font-family: var(--display); font-style: italic; text-transform: uppercase; }
 
-/* buttons: a flat tab with a printed edge */
-button, .hud-btn, a.playlink { border-radius: 4px !important; box-shadow: none !important; clip-path: none !important; background-image: none !important; }
-button.go, .pickbar button.go, .dock button.go, .popup .pop button.go {
-  background: var(--mustard) !important; color: var(--ink) !important; border: 0 !important; border-bottom: 3px solid var(--mustard2) !important; font-weight: 800; }
-button.ghost, .pickbar button, .dock button, .popup .pop button.ghost {
-  background: var(--paper) !important; color: var(--ink) !important; border: 0 !important; border-bottom: 3px solid #b9ab8c !important; font-weight: 700; }
-button:active { transform: translateY(1px); }
-button::before, button::after { display: none; }
-button.can-play::before, .hand .hc.can-play::before { display: block; }
-input, select, textarea { border-radius: 3px !important; }
+/* ---------- the mat: deep blue water with a light grid, rings round the middle and a sweep of light ---------- */
+body.game {
+  background-color: #020814 !important;
+  background-image:
+    radial-gradient(ellipse 34% 30% at 50% 50%, #3d8bff40, transparent 70%),
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 52px, #59c3ff1f 53px 55px, transparent 56px 104px),
+    linear-gradient(118deg, transparent 38%, #9fe0ff1a 47%, #ffffff10 50%, transparent 58%),
+    radial-gradient(ellipse 22% 16% at 18% 26%, #1d7bd833, transparent 70%),
+    radial-gradient(ellipse 26% 18% at 84% 74%, #1d7bd833, transparent 70%),
+    linear-gradient(#59c3ff12 1px, transparent 1px), linear-gradient(90deg, #59c3ff12 1px, transparent 1px),
+    radial-gradient(ellipse 80% 70% at 50% 50%, #0b3478 0%, #062055 40%, #03102e 72%, #020814 100%) !important;
+  background-size: auto, auto, auto, auto, auto, 34px 34px, 34px 34px, auto !important;
+  background-attachment: fixed !important;
+}
+body.game::before { background: none !important; }
+body.game .table { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+body.game .mat.v6, body.game .mat.v6.opp { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+body.game .mat.v6 .mz.field, body.game .mat.v6.opp .mz.field { background: none !important; border: 0 !important; box-shadow: none !important; }
 
-/* ---------- the table ---------- */
-body.game .table { background: var(--wood) !important; border: 0 !important; box-shadow: none !important; }
-body.game .mat.v6 { background: var(--felt) !important; border-radius: 10px !important; box-shadow: 0 3px 0 #00000059 !important; }
-body.game .mat.v6.opp { background: var(--felt-op) !important; }
-body.game .mat.v6 .mz, body.game .mat.v6 .mz.field, body.game .mat.v6.opp .mz.field, body.game .mat.v6 .dslot {
-  background: transparent !important; border: 1.5px solid var(--print) !important; border-radius: 4px !important; box-shadow: none !important; }
-body.game .mat.v6 .mz.field { border: 0 !important; }
-body.game .mat.v6 .mz.damage { border: 0 !important; }
-body.game .mat .zl, body.game .mat .mz > small, body.game .mat .slot .sl, body.game .mat .dslot > i, body.game .mat .eg small { color: #e9dfc7b3 !important; font-weight: 700; }
-/* the circles are printed on the mat */
-body.game .mat .slot::before { background-image: none !important; border: 2px solid var(--print) !important; border-radius: 50% !important; aspect-ratio: 1; height: auto !important; box-shadow: none !important; opacity: 1 !important; }
-body.game .mat .slot.vcs::before { border-width: 4px !important; border-style: double !important; }
-body.game .center .gc { background: none !important; border: 2px dashed var(--print) !important; border-radius: 50% !important; box-shadow: none !important; aspect-ratio: 1; width: auto !important; justify-self: center; }
-body.game .center .gc .gl { color: #e9dfc7b3; }
-/* attack and defense: two paper slips */
-body.game .center .pw { background: var(--paper) !important; color: var(--ink) !important; border: 0 !important; border-radius: 4px !important; clip-path: none !important; box-shadow: 0 2px 0 #0006 !important; }
-body.game .center .pw small, body.game .center .pw .bsub, body.game .center .pw .gsh, body.game .center .pw .perfect { color: var(--ink2) !important; }
-body.game .center .pw b { color: var(--ink) !important; font-style: normal !important; }
-body.game .center .pw.atk { border-left: 5px solid var(--mustard) !important; }
-body.game .center .pw.def { border-left: 5px solid var(--felt-op) !important; }
+/* ---------- zones: black glass, heavy italic labels ---------- */
+body.game .mat.v6 .mz:not(.field), body.game .mat.v6 .dslot {
+  background: var(--dd-glass) !important; border: 1px solid var(--dd-edge) !important; border-radius: 6px !important;
+  box-shadow: inset 0 1px 0 #ffffff14, 0 6px 16px #0007 !important; }
+body.game .mat.v6 .mz.damage { background: none !important; border: 0 !important; box-shadow: none !important; }
+body.game .mat.v6 .mz.trig { border-color: #ffd23f80 !important; }
+body.game .mat .zl, body.game .mat .mz > small { color: #fff !important; font-weight: 800; font-size: .62rem !important; letter-spacing: .02em; text-shadow: 0 2px 0 #000; opacity: .9; }
+body.game .mat .mz > b { font: 800 italic 1.05rem var(--display) !important; color: #fff !important; text-shadow: 0 2px 0 #000; }
+body.game .mat .dslot > i { color: #ffffff59 !important; font: 800 italic .8rem var(--display) !important; }
+
+/* ---------- circles: medallions ---------- */
+body.game .mat .slot::before {
+  background: radial-gradient(circle closest-side, #2b0b12 0 50%, #f6ead6 51% 54%, #c4202f 55% 73%, #f6ead6 74% 76%, #7c0f1b 77% 95%, transparent 96%) !important;
+  border: 3px dotted #f6ead6cc !important; border-radius: 50% !important; opacity: 1 !important;
+  width: calc(var(--cw) * 1.34) !important; height: auto !important; aspect-ratio: 1; box-shadow: 0 0 0 2px #00000080, 0 8px 18px #000a !important; }
+body.game .mat .slot.vcs::before {
+  background: radial-gradient(circle closest-side, #071a4d 0 50%, #e8f2ff 51% 54%, #2f6bff 55% 73%, #e8f2ff 74% 76%, #1438b8 77% 95%, transparent 96%) !important;
+  border-color: #e8f2ffd9 !important; width: calc(var(--cw) * 1.62) !important;
+  box-shadow: 0 0 0 2px #00000080, 0 0 28px #3d7bffaa, 0 0 60px #3d7bff55 !important; }
+body.game .mat .slot .sl { position: absolute; left: 50%; top: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); z-index: 0;
+  font: 800 italic calc(var(--cw) * .34) var(--display) !important; color: #f6ead6 !important; text-shadow: 0 2px 0 #000; opacity: .95; }
+body.game .center .gc {
+  background: radial-gradient(circle closest-side, #1a0f3d 0 52%, #ece4ff 53% 56%, #7a4cff 57% 76%, #ece4ff 77% 79%, #3d1fa8 80% 96%, transparent 97%) !important;
+  border: 3px dotted #ece4ffcc !important; border-radius: 50% !important; aspect-ratio: 1; width: auto !important; justify-self: center;
+  box-shadow: 0 0 26px #8a5cff88 !important; }
+body.game .center .gc .gl { font: 800 italic 1.1rem var(--display); color: #fff; text-shadow: 0 2px 0 #000; }
+/* state: a bright ring on the medallion, the card lifted */
+body.game .slot.can-attack::before, body.game .slot.can-choose::before, body.game .slot.can-drop::before { box-shadow: 0 0 0 3px #ffd23f, 0 0 26px #ffd23f !important; }
+body.game .slot.can-target::before, body.game .slot.targeted::before { box-shadow: 0 0 0 3px var(--dd-red2), 0 0 28px var(--dd-red) !important; }
+body.game .slot.attacking > .card, body.game .slot.picked > .card { box-shadow: 0 0 0 3px #ffd23f, 0 0 24px #ffd23f99 !important; }
+
+/* unit stats over each card: gold italic digits with a black edge */
+body.game .mat .cs.ust { background: none !important; border: 0 !important; box-shadow: none !important; }
+body.game .mat .cs.ust, body.game .mat .cs.ust * { color: var(--dd-gold) !important; font: 800 italic .95rem var(--display) !important;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 3px 4px #000 !important; }
+
+/* ---------- phase: YOUR TURN n, the phase huge in italic caps over a red slash ---------- */
+body.game .rail { pointer-events: none; }
+body.game .rail .ph-head { color: #fff !important; font-weight: 700; font-size: .9rem !important; text-shadow: 0 2px 0 #000; border: 0 !important; padding: 0 !important; }
+body.game .rail .ph-head b { color: #fff !important; font-size: 1.6rem !important; }
+body.game .rail .ph:not(.on) { display: none !important; }
+body.game .rail .ph.on { position: relative; background: none !important; border: 0 !important; padding: 0 0 6px !important; margin: 0 !important; box-shadow: none !important; clip-path: none !important; }
+body.game .rail .ph.on span { display: block; font-weight: 800 !important; font-size: 2.7rem !important; line-height: 1 !important; color: #fff !important; letter-spacing: .01em;
+  text-shadow: 0 3px 0 #000, 0 0 18px #ff4d6d66 !important; border: 0 !important; }
+body.game .rail .ph.on::after { content: ""; display: block; height: 6px; width: 92%; margin-top: 2px; transform: skewX(-24deg);
+  background: linear-gradient(90deg, var(--dd-red), var(--dd-red2) 60%, transparent); }
+body.game .rail .ph-hint { display: block !important; color: #fff !important; font: 600 italic .8rem var(--display) !important; text-shadow: 0 2px 0 #000; margin-top: 4px; }
+body.game .rail .ph span::before { display: none !important; }
+
+/* ---------- name plates: black glass, a red edge, the avatar in a ring ---------- */
+body.game .plate, body.game.plate-out .plate { background: linear-gradient(90deg, #000000e6, #0b1220d9) !important; border: 0 !important; border-radius: 4px !important;
+  box-shadow: inset 0 2px 0 var(--dd-red), 0 8px 20px #000a !important; color: #fff !important; }
+body.game .plate::before { display: none !important; }
+body.game .plate * { color: #fff !important; }
+body.game .plate .cp-av { display: grid !important; border: 3px solid var(--dd-red) !important; box-shadow: 0 0 12px #e0283e88 !important; font: 800 italic 1.1rem var(--display) !important; }
+body.game .mat.me .plate .cp-av { border-color: var(--dd-blue) !important; box-shadow: 0 0 12px #2f6bff88 !important; }
+body.game .mat.me .plate { box-shadow: inset 0 2px 0 var(--dd-blue), 0 8px 20px #000a !important; }
+body.game .plate .pname { font: 800 italic .95rem var(--display) !important; }
+body.game .plate .st b { font: 800 italic 1.15rem var(--display) !important; }
+body.game .plate .st.dmg b { color: var(--dd-red2) !important; }
+body.game .plate .st small, body.game .plate .chip small { font: 700 italic .58rem var(--display) !important; text-transform: uppercase; opacity: .75; }
+body.game .plate .turnmark { background: var(--dd-red) !important; color: #fff !important; font: 800 italic .62rem var(--display) !important; text-transform: uppercase; }
+body.game .plate .cp-dmg i { background: #ffffff26 !important; } body.game .plate .cp-dmg i.u, body.game .plate .cp-dmg i.d { background: var(--dd-red2) !important; }
+
+/* ---------- attack / defense: black bars with gold digits, a sword / a shield line ---------- */
+body.game .center .pw { background: linear-gradient(90deg, #000000e0, #0b1220d0) !important; border: 0 !important; border-radius: 3px !important; clip-path: none !important;
+  box-shadow: inset 4px 0 0 var(--dd-gold), 0 8px 18px #000a !important; }
+body.game .center .pw.def { box-shadow: inset 4px 0 0 var(--dd-blue2), 0 8px 18px #000a !important; }
+body.game .center .pw small { color: #ffffffb3 !important; font-weight: 700; font-size: .66rem; }
+body.game .center .pw b { color: var(--dd-gold) !important; font: 800 italic 2.1rem/1 var(--display) !important; text-shadow: 0 3px 0 #000; }
+body.game .center .pw.def b { color: #fff !important; }
+body.game .center .pw .bsub, body.game .center .pw .gsh, body.game .center .pw .perfect { color: #ffffffcc !important; font-style: italic; }
 body.game .center .pw:empty { display: none; }
-body.game .mat .cs.ust { background: var(--paper) !important; color: var(--ink) !important; border: 0 !important; border-radius: 3px !important; }
-body.game .mat .cs.ust * { color: var(--ink) !important; }
-/* state is a solid ring, not a glow */
-body.game .slot.can-drop, body.game .slot.can-attack, body.game .slot.can-choose, body.game .slot.picked, body.game .slot.chosen,
-body.game .slot.attacking, body.game .slot.targeted, body.game .slot.can-target, body.game .slot.boosting { box-shadow: none !important; animation: none !important; }
-body.game .slot.can-attack > .card, body.game .slot.picked > .card, body.game .slot.attacking > .card { outline: 3px solid var(--mustard); outline-offset: 1px; box-shadow: none !important; }
-body.game .slot.targeted > .card, body.game .slot.can-target > .card { outline: 3px solid var(--red); outline-offset: 1px; box-shadow: none !important; }
-body.game .slot.can-choose > .card, body.game .slot.chosen > .card, body.game .hand .hc.can-choose > .card { outline: 3px solid #fff; outline-offset: 1px; box-shadow: none !important; }
-body.game .hand .hc.chosen > .card { outline: 3px solid var(--mustard); box-shadow: none !important; }
-body.game .slot.can-drop:not(:has(> .card))::before, body.game .slot.can-choose:not(:has(> .card))::before, body.game .slot.can-target:not(:has(> .card))::before { border-color: var(--mustard) !important; border-style: solid !important; }
-body.game .slot.aura > .card, body.game .hand .hc.aura > .card, body.game .mz.order .card.aura, body.game .mz.drop.aura, body.game .soulb.aura { animation: none !important; box-shadow: none !important; outline: 3px dashed var(--mustard); outline-offset: 2px; }
-body.game .slot.asking > .card, body.game .hand .hc.asking > .card { box-shadow: none !important; outline: 4px solid #fff; }
 
-/* the phase list: words on the wood */
-body.game .rail, body.game .rail .ph, body.game .rail .ph.on, body.game .rail .ph-head { background: none !important; border: 0 !important; box-shadow: none !important; clip-path: none !important; }
-body.game .rail .ph-head, body.game .rail .ph-head b { color: var(--paper) !important; }
-body.game .rail .ph span { color: #e9dfc770 !important; font-weight: 500; }
-body.game .rail .ph.done span { color: #e9dfc7a8 !important; }
-body.game .rail .ph.on span { color: var(--paper) !important; font-size: 1.35rem; font-style: normal !important; font-weight: 800; border-bottom: 3px solid var(--mustard); }
-body.game .rail .ph span::before, body.game .rail .ph-hint { display: none !important; }
+/* ---------- the Information bar (instructions) ---------- */
+.pickbar { background: linear-gradient(#f6f8fb, #dfe4ec) !important; color: var(--dd-ink) !important; border: 0 !important; border-radius: 3px !important; box-shadow: 0 8px 22px #000a !important; overflow: visible !important; }
+.pickbar::before { content: "Information" !important; display: block !important; position: absolute; left: 10px; top: -15px; right: auto; height: auto; width: auto;
+  padding: 1px 12px 2px; background: #111 !important; color: #fff; border-radius: 3px 3px 0 0; font: 700 italic .62rem var(--display); text-transform: uppercase; letter-spacing: .04em; }
+.pickbar::after, .pickbar .pb-q::before { display: none !important; }
+.pickbar .pb-q { color: var(--dd-ink) !important; font-weight: 700; font-style: normal; text-transform: none; text-shadow: none !important; }
+.pickbar small { color: #4b5363 !important; }
+.pickbar button { background: #1a1f29 !important; color: #fff !important; border: 0 !important; border-radius: 4px !important; clip-path: none !important; font: 700 italic .82rem var(--display); }
+.pickbar button.go { background: var(--dd-red) !important; color: #fff !important; }
+.pickbar .gcount .gcn { background: #0e111712 !important; } .pickbar .gcount .gcn b { color: var(--dd-ink) !important; }
 
-/* name cards */
-body.game .plate, body.game.plate-out .plate { background: var(--paper) !important; color: var(--ink) !important; border: 0 !important; border-radius: 4px !important; box-shadow: 0 3px 0 #0006 !important; }
-body.game .plate::before, body.game .plate .cp-av, body.game .plate .cp-dmg { display: none !important; }
-body.game .plate * { color: var(--ink) !important; background: transparent !important; box-shadow: none !important; animation: none !important; }
-body.game .plate .pname { border: 0; font-weight: 800; }
-body.game .plate .st, body.game .plate .chip { border: 0 !important; border-top: 1.5px solid #2b211b30 !important; border-radius: 0 !important; }
-body.game .plate .st.dmg.hot b { color: #a8322a !important; }
-body.game .plate.acting { outline: 3px solid var(--mustard); }
-body.game .plate .turnmark { background: var(--mustard) !important; border-radius: 3px; padding: 0 6px; }
-body.game .plate .actmark { display: none; }
-
-body.game .hud-btn { background: transparent !important; border: 1.5px solid var(--print) !important; color: var(--paper) !important; display: grid; place-items: center; }
+/* ---------- buttons at the bottom: dark keys; the main one red ---------- */
+body.game .dock button { background: #000000c2 !important; color: #fff !important; border: 1px solid #ffffff40 !important; border-radius: 6px !important; clip-path: none !important;
+  font: 700 italic .95rem var(--display) !important; text-transform: uppercase; box-shadow: 0 6px 14px #0008 !important; }
+body.game .dock button.go { background: linear-gradient(#ff3d55, var(--dd-red)) !important; border-color: #ffb3bf !important; }
+body.game .dock .hint { display: none; }
+body.game .hud-btn { background: #000000b3 !important; border: 1px solid #ffffff38 !important; color: #fff !important; border-radius: 6px !important; display: grid; place-items: center; }
 .hud-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hud-btn.off svg .wave { display: none; }
+
+/* ---------- windows in the middle (confirm, ability, choose): black glass, a white text box, red for the chosen answer ---------- */
+.popup::before { background: radial-gradient(ellipse at 50% 50%, #000000b3, #00000066 70%) !important; }
+.popup .pop { background: linear-gradient(#11151ef5, #07090ef5) !important; color: #fff !important; border: 1px solid #ffffff33 !important; border-radius: 6px !important;
+  box-shadow: 0 0 0 1px #000, 0 24px 60px #000c !important; }
+.popup .pop::before { display: none !important; }
+.popup .pop-q { color: #fff !important; font-weight: 800; text-shadow: 0 2px 0 #000; }
+.popup .pop-text { background: #f4f6fa !important; color: var(--dd-ink) !important; border: 0 !important; }
+.popup .pop .pop-tag { background: #1fa35a !important; color: #fff !important; font: 800 italic .7rem var(--display); }
+.popup .pop .pop-head b, .popup .pop-tray h3 { color: #fff !important; font-family: var(--display); font-style: italic; }
+.popup .pop .pop-btns button, .popup .pop .pop-choices button { clip-path: none !important; border-radius: 4px !important; font: 700 italic .9rem var(--display) !important; text-transform: uppercase; }
+.popup .pop button.ghost { background: #1d232f !important; color: #fff !important; border: 1px solid #ffffff2e !important; }
+.popup .pop button.go { background: #1d232f !important; color: #fff !important; border: 2px solid var(--dd-red) !important; box-shadow: 0 0 14px #e0283e88 !important; }
+.popup .pop .pop-choices button.go { text-transform: none; text-align: left; }
+.popup .pop button.pop-peek { background: none !important; border: 0 !important; box-shadow: none !important; color: #ffffff99 !important; text-transform: none; }
+.popup .pop button.pop-pick.on { border-color: var(--dd-gold) !important; }
+.rps-box { background: linear-gradient(#11151ef5, #07090ef5) !important; border: 1px solid #ffffff33 !important; color: #fff !important; }
+.rps-side { background: #0e1320 !important; border: 2px solid #ffffff26 !important; }
+.rps-side.win { border-color: var(--dd-gold) !important; box-shadow: 0 0 18px #ffd23f66 !important; }
+.rps-side svg { width: 64px; height: 64px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.rps-side b, .rps-side small, .rps-box p, .rps-row > em { color: #fff !important; }
+.rps-box h2 { font: 800 italic 2.2rem var(--display) !important; text-transform: uppercase; }
+.rps-box h2.won { color: var(--dd-gold) !important; } .rps-box h2.lost { color: var(--dd-red2) !important; } .rps-box h2.tie { color: #c9d6ea !important; }
+
+/* ---------- phase banner: a wide band, red on your turn, blue on theirs ---------- */
+body.game .banner span { background: linear-gradient(90deg, transparent, #c4203acc 18%, #ff4d6de6 50%, #c4203acc 82%, transparent) !important; color: #fff !important;
+  font-weight: 800 !important; border: 0 !important; box-shadow: none !important; clip-path: none !important; text-shadow: 0 3px 0 #000 !important; }
+body.game .banner.theirs span { background: linear-gradient(90deg, transparent, #1c48c4cc 18%, #4f86ffe6 50%, #1c48c4cc 82%, transparent) !important; }
+
+/* ---------- hand: cards on the dark edge of the mat ---------- */
+body.game .hand .hc.can-play::before { background: var(--dd-gold) !important; }
 body.game .keyhints { display: none !important; }
 
-/* ---------- things you read and answer: paper ---------- */
-.popup::before, .rps, .cinfo { background: #1a120dcc !important; }
-.popup .pop, .rps-box, .cinfo .ci-box, .pickbar, body.game .drawer, body.game #zone .panel, body.game #win .panel {
-  background: var(--paper) !important; color: var(--ink) !important; border: 0 !important; border-radius: 5px !important; box-shadow: 0 6px 0 #0007 !important; }
-.popup .pop::before, .pickbar::before, .pickbar::after, .pickbar .pb-q::before { display: none !important; }
-.popup .pop :is(h2, h3, b, p, small, span, summary), .rps-box :is(h2, b, p, small, span), .cinfo .ci-box :is(h2, p, b, small, summary, .ci-stat, .ci-no, .ci-text), .pickbar :is(.pb-q, small, .gcount), body.game .drawer :is(b, li, p, small, h3, h4, span, label), body.game #zone h2, body.game #win h1, body.game #win p { color: var(--ink) !important; }
-.popup .pop-text, .cinfo .ci-text { background: #fffaf0 !important; border: 1px solid #2b211b26 !important; color: var(--ink) !important; }
-.popup .pop .pop-tag { background: var(--ink) !important; color: var(--paper) !important; }
-.popup .pop button.pop-peek { background: none !important; border: 0 !important; color: var(--ink2) !important; }
-.popup .pop button.pop-pick { background: #0002 !important; border: 2px solid transparent !important; }
-.popup .pop button.pop-pick.on { border-color: var(--mustard) !important; }
-.popup .pop .pop-choices button.go { text-align: left; }
-.pickbar .gcount .gcn { background: #2b211b14 !important; }
-.pickbar .gcount .gcn b { color: var(--ink) !important; }
-.cinfo .ci-stat { font-weight: 700; }
-body.game .drawer button:not(.go) { background: var(--paper2) !important; color: var(--ink) !important; border: 0 !important; }
-
-/* rock, paper, scissors: drawn, no emoji */
-.rps-side { background: #fffaf0 !important; border: 2px solid #2b211b26 !important; box-shadow: none !important; }
-.rps-side.win { border-color: var(--mustard) !important; border-width: 4px !important; }
-.rps-side svg { width: 64px; height: 64px; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.rps-row > em { color: var(--ink2) !important; font-style: normal; }
-.rps-box h2 { font-style: normal !important; }
-.rps-box h2.won { color: #3d6b2a !important; } .rps-box h2.lost { color: #a8322a !important; }
-
-/* banners, skill cards, checks: plain slips that slide in; no rays, sparks or shine */
-.czrays, .cs-rays, .cs-sparks, .skb-shine, .skb-glint { display: none !important; }
-body.game .banner span { background: var(--paper) !important; color: var(--ink) !important; border: 0 !important; border-radius: 3px !important; font-style: normal !important; box-shadow: 0 4px 0 #0006 !important; clip-path: none !important; }
-body.game .banner.theirs span { background: var(--felt-op) !important; color: var(--paper) !important; }
-.skb .skb-band { background: var(--paper) !important; border: 0 !important; box-shadow: 0 6px 0 #0007 !important; }
-.skb.theirs .skb-band { background: var(--paper2) !important; }
-.skb :is(.skb-name, .skb-text, .skb-who) { color: var(--ink) !important; font-style: normal !important; }
-.skb .skb-kind, .skb .skb-sp { background: var(--ink) !important; color: var(--paper) !important; border-radius: 3px !important; box-shadow: none !important; }
-.skb .skb-art { box-shadow: 0 8px 20px #000a !important; border: 0 !important; }
-.czoom .czb { background: var(--paper) !important; color: var(--ink) !important; border: 0 !important; font-style: normal !important; }
-.czoom .czt { background: var(--paper) !important; color: var(--ink) !important; border: 0 !important; box-shadow: 0 4px 0 #0006 !important; }
-.czoom .czt :is(small, b) { color: var(--ink) !important; }
-
-/* ---------- lobby, login, store, editor ---------- */
-body:not(.game) .panel, body:not(.game) .card-panel, body:not(.game) .tile, body:not(.game) .prod, body:not(.game) fieldset { box-shadow: none !important; border-radius: 5px !important; background-image: none !important; }
-.brand::before, .brand::after, .rings, .steps i { display: none !important; }
-
-/* ---------- upright phones keep their compact plate ---------- */
-body.game.tall .plate.acting { outline: 2px solid var(--mustard); box-shadow: none !important; }
-
-/* buttons inside paper slips need their own shade */
-.popup .pop button.ghost, .pickbar button:not(.go), .popup .pop .pop-btns button:not(.go) { background: var(--paper2) !important; }
-body.game .rail .ph-head { color: var(--paper) !important; font-weight: 800; }
-
-/* ---------- lobby: a list on the table, the play mat as the way in ---------- */
-body.page { background: var(--wood) !important; }
-.lobby .hero-card { position: relative; border: 0 !important; border-radius: 10px !important; clip-path: none !important; background: var(--felt) !important; color: var(--paper) !important; box-shadow: 0 4px 0 #00000066 !important; overflow: hidden; }
-.lobby .hero-card .big-title { font-style: normal !important; font-weight: 800; color: var(--paper) !important; }
-.lobby .hero-card .eyebrow { display: none; }
-.lobby .hero-card .muted { color: #e9dfc7d9 !important; }
-.lobby .hero-card .hero-mat { opacity: .35; }
-.lobby .hero-card:hover { outline: 3px solid var(--mustard); }
-.lobby .tiles { display: flex; flex-direction: column; gap: 0; }
-.lobby .tile { flex-direction: row !important; align-items: center; gap: 14px; min-height: 0 !important; padding: 12px 6px !important; border: 0 !important; border-bottom: 1.5px solid var(--print) !important; border-radius: 0 !important; background: none !important; }
-.lobby .tile svg { stroke: var(--paper) !important; width: 22px; height: 22px; flex: none; }
-.lobby .tile b { font: 800 1.1rem var(--display); min-width: 9em; }
-.lobby .tile .muted { margin-left: auto; text-align: right; font-size: .85rem; }
-.lobby .tile:hover, .lobby .tile:focus-visible { background: var(--paper) !important; color: var(--ink) !important; }
-.lobby .tile:hover .muted, .lobby .tile:focus-visible .muted { color: var(--ink2) !important; }
-.lobby .tile:hover svg, .lobby .tile:focus-visible svg { stroke: var(--ink) !important; }
-.lobby .tile.boss-tile { border-left: 4px solid var(--red) !important; padding-left: 10px !important; }
-.lobby-main h1 { font-style: normal !important; font-weight: 800; }
-.feature { display: grid; justify-items: center; gap: 10px; padding: 10px 0 4px; }
-.ft-pic { width: min(270px, 68%); aspect-ratio: .716; border-radius: 10px; overflow: hidden; transform: rotate(2deg); box-shadow: 0 10px 18px #0008; }
-.ft-pic img, .ft-pic .foiled { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ft-pic:has(img.wide) { aspect-ratio: 1.4; width: min(400px, 92%); transform: none; }
-.ft-cap small { display: none; }
-.ft-cap b { font: 700 1rem var(--display); text-align: center; display: block; }
-.lobby .deck-row { border: 0 !important; border-radius: 5px !important; background: var(--wood2) !important; }
-.lobby .deck-row:hover { outline: 2px solid var(--mustard); }
-.lobby .deck-art { background-size: cover; background-position: center 20%; }
-body.page.lobby { overflow-x: clip; }
-@media (max-width: 700px) { .lobby .tile .muted { display: none; } .ft-pic { width: min(220px, 60%); } }
-
-/* ---------- login ---------- */
-.hero-rings, .login .steps { display: none !important; }
-.login-card, .lmodes { box-shadow: none !important; border-radius: 6px !important; }
-.login-card { background: var(--paper) !important; color: var(--ink) !important; border: 0 !important; }
-.login-card :is(h1, h2, label, p, small, b, span, .muted) { color: var(--ink) !important; }
-.login-card input { background: #fffaf0 !important; color: var(--ink) !important; border: 1.5px solid #2b211b40 !important; }
-.lmodes { background: var(--paper2) !important; border: 0 !important; }
-.lmodes button { background: transparent !important; border: 0 !important; color: var(--ink) !important; }
-.lmodes button.on, .lmodes button[aria-selected="true"] { background: var(--mustard) !important; }
-.lobby .hero-card { min-height: 140px !important; }
-.brand span { letter-spacing: 0 !important; text-transform: none !important; }
-#coins .cp, .coins .cp { margin-left: 10px; }
-.deck-tile .ribbon, .dktile .fmt, .fmt-ribbon { background: var(--paper) !important; color: var(--ink) !important; }
-.cpbal { margin-left: 10px; }
-.dtile .dt-fmt { background: var(--paper) !important; color: var(--ink) !important; border-radius: 0 4px 0 4px; }
-#fxsvg .chev, #fxsvg .chev.bst { stroke: var(--mustard) !important; filter: none !important; animation: none !important; stroke-width: 6; }
-.cinfo .rar { background: var(--paper2) !important; color: var(--ink) !important; }
-body.page.lobby .tile { border-radius: 0 !important; }
-body.game .center .reveal .rv { background: none !important; color: var(--ink) !important; border: 0 !important; padding: 0 !important; font-size: .7rem; line-height: 1.2; }
-@media (max-width: 700px) { body.page.lobby .skinbar { position: static; margin: 12px 16px; } }
-
-/* the font's ordinary (lining) figures: "G0", not "Go" */
-body, body * { font-feature-settings: "lnum" 1 !important; }
-
-/* ---------- full-screen moments: a card laid on the table and a paper slip ---------- */
-.cscene .cs-bg { background: #1a120de6 !important; }
-.cscene .cs-band, .cscene .cs-flash { display: none !important; }
-.cscene .cs-art { box-shadow: 0 18px 30px #000c !important; border: 0 !important; height: min(70vh, 110vw) !important; }
-.cscene .cs-text { top: auto !important; bottom: 7vh; transform: none !important; gap: 0 !important; }
-.cscene .cs-title { background: var(--paper); color: var(--ink) !important; font: 800 clamp(1.8rem, 5vw, 3.4rem)/1.1 var(--display) !important; font-style: normal !important; padding: 6px 28px; border-radius: 4px 4px 0 0; box-shadow: 0 5px 0 #0007; }
-.cscene .cs-name { background: var(--paper); color: var(--ink) !important; font: 700 clamp(.95rem, 2.2vw, 1.4rem) var(--display) !important; padding: 0 28px 8px; border-radius: 0 0 4px 4px; opacity: 1 !important; text-align: center; max-width: 92vw; }
-.cscene .cs-sub { color: var(--paper) !important; font: 600 1rem var(--body) !important; margin-top: 10px; opacity: 1 !important; }
-.cscene.wide-art .cs-art { height: min(52vh, 62vw) !important; }
-.cscene.theirs .cs-title, .cscene.theirs .cs-name { background: var(--felt-op); color: var(--paper) !important; }
-.cscene.vsc { background: var(--wood) !important; }
-.cscene .vs-half { width: 50% !important; clip-path: none !important; }
-.cscene .vs-half.l { background: var(--felt) !important; }
-.cscene .vs-half.r { background: var(--felt-op) !important; }
-.cscene .vs-card { box-shadow: 0 14px 24px #000a !important; }
-.cscene .vs-name { background: var(--paper) !important; border: 0 !important; border-radius: 4px !important; padding: 4px 22px !important; clip-path: none !important; }
-.cscene .vs-name b { color: var(--ink) !important; font-style: normal !important; }
-.cscene .vs-word { color: var(--paper) !important; background: none !important; -webkit-text-fill-color: var(--paper); font: 800 3rem var(--display) !important; transform: translate(-50%, -50%); }
-
-/* a small drawn shield before a card's shield value */
+/* small screens keep their compact plate */
+body.game.tall .plate .cp-av { display: none !important; }
+@media (orientation: landscape) and (max-height: 600px) { body.game .rail .ph.on span { font-size: 1.5rem !important; } body.game .center .pw b { font-size: 1.4rem !important; } }
+/* drawn shield before a shield value (card faces) */
 .shi { display: inline-block; width: .75em; height: .9em; margin-right: 2px; vertical-align: -.08em; background: currentColor; clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); }
-/* hits and guards are named quietly, on a slip */
-body .fxb { background: var(--paper) !important; color: var(--ink) !important; border: 0 !important; border-radius: 3px !important; padding: 2px 12px !important; font: 800 1.05rem var(--display) !important; font-style: normal !important; -webkit-text-stroke: 0 !important; box-shadow: 0 3px 0 #0006 !important; }
-body .fxring, body .slash, body .porb { display: none !important; }
-.cscene .cs-sub, .cscene .cs-title, .cscene .cs-name, .cscene .vs-word { letter-spacing: 0 !important; text-transform: none !important; }
+
+/* empty circles: a small printed mark, not a big word */
+body.game .mat .slot .sl { font-size: calc(var(--cw) * .2) !important; opacity: .7 !important; }
+
+/* ---------- pages: near-black, red for the selected tab and the main button ---------- */
+body.page { background-color: #07080c !important; }
+body.page .topbar { background: linear-gradient(90deg, #000, #0b0d14) !important; border-bottom: 2px solid var(--dd-red) !important; }
+body.page h1, body.page h2 { font-family: var(--display); font-style: italic; font-weight: 800; letter-spacing: .01em; }
+body.page button.go, body.page .btn.go { background: linear-gradient(#ff3d55, var(--dd-red)) !important; color: #fff !important; border: 0 !important; clip-path: none !important; font-family: var(--display); font-style: italic; text-transform: uppercase; }
+body.page .tabs button.on, body.page nav button.on, body.page .tabbar .on, body.page .shop-tabs .on { background: var(--dd-red) !important; color: #fff !important; border-color: #ffb3bf !important; }
+
+/* ---------- lobby: the DD2 menu: black list on the left, red diagonal with the featured card on the right ---------- */
+body.page.lobby {
+  background:
+    radial-gradient(circle at 76% 46%, #ffffff40 0 13%, transparent 30%),
+    repeating-linear-gradient(60deg, #ffffff08 0 2px, transparent 2px 22px),
+    linear-gradient(104deg, #07080c 0 50%, #5c0a15 50% 50.6%, #b3132a 50.6% 100%) fixed !important; }
+.lobby-main h1 { font: 800 italic 2.2rem var(--display) !important; text-transform: uppercase; color: #fff; text-shadow: 0 3px 0 #000 !important; }
+.lobby .hero-card { border: 0 !important; border-radius: 0 !important; min-height: 0 !important; padding: 18px 26px !important; box-shadow: none !important;
+  clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%) !important;
+  background: linear-gradient(90deg, #e0283e 0%, #ff4d6d 62%, #ff4d6d00 100%) !important; color: #fff !important; }
+.lobby .hero-card::after, .lobby .hero-card .hero-mat { display: none !important; }
+.lobby .hero-card .eyebrow { display: none !important; }
+.lobby .hero-card .big-title { font: 800 italic 2.4rem var(--display) !important; text-transform: uppercase; color: #fff !important; text-shadow: 0 3px 0 #0006 !important; }
+.lobby .hero-card .muted { color: #fff !important; font-weight: 600; }
+.lobby .tiles { gap: 2px !important; }
+.lobby .tile { background: none !important; box-shadow: none !important; clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%) !important; padding: 10px 26px !important; border: 0 !important; }
+.lobby .tile::before { background: linear-gradient(90deg, #e0283e, #ff4d6d 60%, #ff4d6d00) !important; }
+.lobby .tile b { font: 700 italic 1.45rem var(--display) !important; text-transform: uppercase; color: #ffffffd9; letter-spacing: .01em; min-width: 0 !important; }
+.lobby .tile svg { display: none !important; }
+.lobby .tile .muted { opacity: 0; transition: opacity .15s; color: #fff !important; }
+.lobby .tile:hover b, .lobby .tile:focus-visible b { color: #fff; }
+.lobby .tile:hover .muted, .lobby .tile:focus-visible .muted { opacity: 1; }
+.lobby .tile.boss-tile { box-shadow: inset 4px 0 0 var(--dd-red2) !important; }
+.feature::before { display: none !important; }
+.ft-pic { border-radius: 50% !important; aspect-ratio: 1 !important; width: min(400px, 82%) !important; transform: none !important; animation: none !important;
+  box-shadow: 0 0 0 6px #ffffff40, 0 0 0 14px #ffffff14, 0 0 70px #fff8 !important; background: #fff; }
+.ft-pic img, .ft-pic .foiled { object-fit: cover; object-position: 50% 28%; }
+.ft-pic:has(img.wide) { border-radius: 50% !important; aspect-ratio: 1 !important; width: min(400px, 82%) !important; }
+.ft-cap small { display: none !important; }
+.ft-cap b { font: 800 italic 1.15rem var(--display) !important; text-transform: uppercase; color: #fff; text-shadow: 0 2px 0 #000; }
+.lobby .deck-row { background: #000000b8 !important; border-radius: 4px !important; box-shadow: inset 3px 0 0 #ffffff33 !important; }
+.lobby .deck-row:hover { box-shadow: inset 3px 0 0 #fff, 0 0 0 1px #ffffff66 !important; }
+.lobby .side-head h2 { color: #fff; text-transform: uppercase; }
+@media (max-width: 860px) { body.page.lobby { background: linear-gradient(180deg, #07080c 0 60%, #b3132a 60%) !important; } }
+/* upright phones: a compact phase line that stays clear of the opponent's deck */
+body.game.tall .rail .ph.on span { font-size: 1.05rem !important; }
+body.game.tall .rail .ph.on::after { height: 3px; }
+body.game.tall .rail .ph-hint, body.game.tall .rail .ph-head { display: none !important; }
+body.game.tall .rail { top: 44px !important; }
